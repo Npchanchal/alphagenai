@@ -22,6 +22,7 @@ Dated, checkable commitments that are **not** numeric GCI guidance: commissionin
 3. Every closing state needs a proof citation (quote, link, date). `quietly_dropped` needs two silent disclosure cycles after the last mention.
 4. Public reads show accepted rows only. Summary is a sentence of counts — never a 0–100 number.
 5. The company dossier shows the Commitment Record under its own heading, beside the GCI. An empty record is visible on a desk seat. A guest sees the panel only when a reviewed commitment exists.
+6. Ledger credit watch (`?credit_only=true`) reads accepted `capex` and `balance_sheet` rows from this store (`credit_watch_rows`). Margin and cash-flow guidance stay on the numeric ledger. The watch returns a count and citations. It does not write a GCI.
 
 ## Coverage (A0 measure, 2026-10-03)
 

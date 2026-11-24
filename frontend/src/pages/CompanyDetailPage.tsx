@@ -26,6 +26,7 @@ import {
   downloadIcAuditPdf,
   downloadLedgerPdf,
   fetchCompanyAnalytics,
+  type CreditCommitment,
   fetchCompanyChanges,
   fetchCompanyCommitments,
   fetchNinjaProfile,
@@ -176,8 +177,19 @@ export default function CompanyDetailPage() {
     filter?: string;
   } | null>(null);
   const [ledgerRows, setLedgerRows] = useState<
-    { period?: string; metric?: string; status?: string; source_url?: string | null }[]
+    {
+      period?: string;
+      metric?: string;
+      status?: string;
+      source_url?: string | null;
+      guidance_source_url?: string | null;
+    }[]
   >([]);
+  const [openLedgerRows, setOpenLedgerRows] = useState<
+    { period?: string; metric?: string; source_url?: string | null }[]
+  >([]);
+  const [creditCommitments, setCreditCommitments] = useState<CreditCommitment[]>([]);
+  const [creditSentence, setCreditSentence] = useState<string | null>(null);
   const [mirrorNote, setMirrorNote] = useState<string | null>(null);
   const [vernacularDigest, setVernacularDigest] = useState<{
     text: string;
@@ -284,14 +296,27 @@ export default function CompanyDetailPage() {
             filter: led.filter,
           });
           setLedgerRows(
-            (led.closed_promises as { period?: string; metric?: string; status?: string; source_url?: string | null }[]).slice(
-              0,
-              12,
-            ),
+            (
+              led.closed_promises as {
+                period?: string;
+                metric?: string;
+                status?: string;
+                source_url?: string | null;
+                guidance_source_url?: string | null;
+              }[]
+            ).slice(0, 12),
           );
+          setOpenLedgerRows(
+            (led.open_promises as { period?: string; metric?: string; source_url?: string | null }[]).slice(0, 8),
+          );
+          setCreditCommitments(led.credit_commitments || []);
+          setCreditSentence(led.summary.credit_sentence || null);
         } else {
           setLedgerSummary(null);
           setLedgerRows([]);
+          setOpenLedgerRows([]);
+          setCreditCommitments([]);
+          setCreditSentence(null);
         }
         setVernacularDigest(
           vdig ? { text: vdig.text, sources: vdig.sources || [] } : null,
@@ -443,7 +468,15 @@ export default function CompanyDetailPage() {
             <span>
               <strong>{detail.ticker}</strong> · {detail.sector}
             </span>
-            <QualityBadge quality={detail.data_quality} />
+            {detail.gci_score == null &&
+            detail.coverage_status &&
+            detail.coverage_status !== "scored" ? (
+              <span className="quality-badge scaffold" data-testid="coverage-status-badge">
+                {t(`coverage.status.${detail.coverage_status}`)}
+              </span>
+            ) : (
+              <QualityBadge quality={detail.data_quality} />
+            )}
             {detail.confidence_tier && (
               <span data-testid="confidence-tier">
                 <TierBadge tier={detail.confidence_tier} />
@@ -765,7 +798,10 @@ export default function CompanyDetailPage() {
         </p>
         {detail.status === "not_yet_scored" && detail.outcomes.length === 0 ? (
           <div className="empty" data-testid="empty-state">
-            {t("ui.CompanyDetailPage.evidence.notScored")}
+            {detail.coverage_reason ||
+              (detail.coverage_status
+                ? t(`coverage.status.${detail.coverage_status}`)
+                : t("ui.CompanyDetailPage.evidence.notScored"))}
           </div>
         ) : detail.status === "insufficient_data" || detail.outcomes.length === 0 ? (
           <div className="empty" data-testid="empty-state">
@@ -880,11 +916,9 @@ export default function CompanyDetailPage() {
               closed: ledgerSummary.closed_count,
               open: ledgerSummary.open_promise_count,
             })}
-            {ledgerSummary.filter
-              ? t("ui.CompanyDetailPage.ledger.filter", { filter: ledgerSummary.filter })
-              : ""}
           </p>
         )}
+        {creditOnly && creditSentence ? <p data-testid="ledger-credit-sentence">{creditSentence}</p> : null}
         <div className="queue-ingest-row" style={{ flexWrap: "wrap", gap: 8 }}>
           <label className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <input
@@ -955,7 +989,25 @@ export default function CompanyDetailPage() {
           <ul className="radar-list" data-testid="ledger-rows">
             {ledgerRows.map((r, i) => (
               <li key={`${r.period}-${r.metric}-${i}`}>
-                <strong>{r.status}</strong> · {r.period} · {r.metric}
+                <strong>{r.status}</strong> · {r.period} · {metricDisplayName(r.metric || "")}
+                {r.guidance_source_url && (
+                  <>
+                    {" "}
+                    <button
+                      type="button"
+                      className="linkish"
+                      onClick={() =>
+                        openSource({
+                          title: `${r.period} ${metricDisplayName(r.metric || "")}`,
+                          source_url: r.guidance_source_url,
+                          highlight_url: withTextHighlight(r.guidance_source_url),
+                        })
+                      }
+                    >
+                      {t("ui.CompanyDetailPage.ledger.guidanceFiling")}
+                    </button>
+                  </>
+                )}
                 {r.source_url && (
                   <>
                     {" "}
@@ -964,19 +1016,101 @@ export default function CompanyDetailPage() {
                       className="linkish"
                       onClick={() =>
                         openSource({
-                          title: `${r.period} ${r.metric}`,
+                          title: `${r.period} ${metricDisplayName(r.metric || "")}`,
                           source_url: r.source_url,
                           highlight_url: withTextHighlight(r.source_url),
                         })
                       }
                     >
-                      {t("ui.CompanyDetailPage.ledger.source")}
+                      {creditOnly
+                        ? t("ui.CompanyDetailPage.ledger.laterFiling")
+                        : t("ui.CompanyDetailPage.ledger.source")}
                     </button>
                   </>
                 )}
               </li>
             ))}
           </ul>
+        )}
+        {creditOnly && openLedgerRows.length > 0 && (
+          <>
+            <h3 style={{ marginBottom: 4 }}>{t("ui.CompanyDetailPage.ledger.openGuidance")}</h3>
+            <ul className="radar-list" data-testid="ledger-open-rows">
+              {openLedgerRows.map((r, i) => (
+                <li key={`${r.period}-${r.metric}-${i}`}>
+                  {r.period} · {metricDisplayName(r.metric || "")}
+                  {r.source_url && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        className="linkish"
+                        onClick={() =>
+                          openSource({
+                            title: `${r.period} ${metricDisplayName(r.metric || "")}`,
+                            source_url: r.source_url,
+                            highlight_url: withTextHighlight(r.source_url),
+                          })
+                        }
+                      >
+                        {t("ui.CompanyDetailPage.ledger.guidanceFiling")}
+                      </button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {creditOnly && creditCommitments.length > 0 && (
+          <div style={{ marginTop: 16 }} data-testid="ledger-credit-commitments">
+            <h3 style={{ marginBottom: 4 }}>{t("ui.CompanyDetailPage.ledger.creditCommitments")}</h3>
+            <ul className="radar-list">
+                {creditCommitments.map((row) => {
+                  const quote = row.quote.length > 240 ? `${row.quote.slice(0, 237)}...` : row.quote;
+                  return (
+                    <li key={row.id || `${row.due_period}-${row.subject}`}>
+                      <strong>{row.state_label}</strong> · {row.type_label} · {row.due_period}
+                      <div>{row.subject}</div>
+                      {quote ? <p className="muted" style={{ margin: "4px 0" }}>{quote}</p> : null}
+                      {row.source_url && (
+                        <button
+                          type="button"
+                          className="linkish"
+                          onClick={() =>
+                            openSource({
+                              title: row.subject,
+                              source_url: row.source_url,
+                              highlight_url: withTextHighlight(row.source_url),
+                            })
+                          }
+                        >
+                          {t("ui.CompanyDetailPage.ledger.guidanceFiling")}
+                        </button>
+                      )}
+                      {row.proof_source_url && (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            className="linkish"
+                            onClick={() =>
+                              openSource({
+                                title: row.subject,
+                                source_url: row.proof_source_url,
+                                highlight_url: withTextHighlight(row.proof_source_url),
+                              })
+                            }
+                          >
+                            {t("ui.CompanyDetailPage.ledger.laterFiling")}
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+          </div>
         )}
         {nci && (
           <div style={{ marginTop: 16 }} data-testid="nci-block">

@@ -78,6 +78,8 @@ Base: FastAPI `backend/app/api/routes.py`. Public OpenAPI (`/docs`, `/openapi.js
 | GET | `/api/ledger/mirror/{company_id}` | IR Mirror (`IR_MIRROR=1`) |
 | GET | `/api/cite/tiers` · `/api/cite/usage` | Cite API commercial tiers |
 | GET | `/api/data/export/outcomes` | Bulk outcomes JSON/CSV/Parquet |
+| GET | `/api/data/eval/contract` | Field list for the guidance evaluation file |
+| GET | `/api/data/export/eval` | Evaluation file JSON/CSV (`em_export`) |
 | GET | `/api/digest/vernacular/{company_id}` | Factual vernacular digest |
 | GET | `/api/data/kpi-dictionary` | Metric ontology |
 | GET | `/api/score/narrative-consistency/{id}` | NCI beta |

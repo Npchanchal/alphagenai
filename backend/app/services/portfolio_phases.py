@@ -16,7 +16,7 @@ from app.services import repository
 from app.services.pdf_minimal import text_to_pdf
 from app.services.research import promise_brief
 
-# Credit-adjacent commitment metrics (capex, margin floors, leverage proxies)
+# Credit-adjacent guidance metrics (capex, margin floors, leverage proxies)
 CREDIT_ADJACENT_METRICS = frozenset(
     {
         "capex_guidance",
@@ -33,6 +33,16 @@ CREDIT_ADJACENT_METRICS = frozenset(
         "capital_expenditure",
     }
 )
+
+_CREDIT_TOKENS = ("capex", "margin", "fcf", "leverage", "debt", "loan")
+
+
+def is_credit_metric(metric: str) -> bool:
+    """True when a guidance metric belongs on the credit watch."""
+    name = str(metric or "").lower()
+    if name in CREDIT_ADJACENT_METRICS:
+        return True
+    return any(tok in name for tok in _CREDIT_TOKENS)
 
 CITE_TIERS: List[Dict[str, Any]] = [
     {
@@ -182,23 +192,28 @@ def company_ledger_filtered(
     base = company_ledger(company_id)
     if credit_only:
         base["closed_promises"] = [
-            r
-            for r in base.get("closed_promises", [])
-            if str(r.get("metric") or "").lower() in CREDIT_ADJACENT_METRICS
-            or any(
-                tok in str(r.get("metric") or "").lower()
-                for tok in ("capex", "margin", "fcf", "leverage", "debt", "loan")
-            )
+            r for r in base.get("closed_promises", []) if is_credit_metric(str(r.get("metric") or ""))
         ]
         base["open_promises"] = [
-            r
-            for r in base.get("open_promises", [])
-            if str(r.get("metric") or "").lower() in CREDIT_ADJACENT_METRICS
-            or any(
-                tok in str(r.get("metric") or "").lower()
-                for tok in ("capex", "margin", "fcf", "leverage", "debt", "loan")
-            )
+            r for r in base.get("open_promises", []) if is_credit_metric(str(r.get("metric") or ""))
         ]
+        closed = base["closed_promises"]
+        by_status: Dict[str, int] = {}
+        for row in closed:
+            st = str(row.get("status") or "unknown")
+            by_status[st] = by_status.get(st, 0) + 1
+        from app.services import commitment_store
+        from app.services.commitments import credit_watch_rows, credit_watch_sentence
+
+        credit_rows = credit_watch_rows(commitment_store.list_commitments(company_id))
+        summary = dict(base.get("summary") or {})
+        summary["closed_count"] = len(closed)
+        summary["open_promise_count"] = len(base["open_promises"])
+        summary["by_status"] = by_status
+        summary["credit_commitment_count"] = len(credit_rows)
+        summary["credit_sentence"] = credit_watch_sentence(credit_rows)
+        base["summary"] = summary
+        base["credit_commitments"] = credit_rows
         base["filter"] = "credit_adjacent"
     if mirror:
         base["product"] = "CiteAlpha Ledger — IR Mirror"
@@ -251,6 +266,16 @@ def ledger_pdf_bytes(company_id: str, *, credit_only: bool = False) -> bytes:
             f"{row.get('period')} | {row.get('metric')} | pending | "
             f"guided {row.get('guided_value')} | {row.get('guided_text', '')[:80]}"
         )
+    if credit_only:
+        lines.extend(["", "=== Capex and leverage commitments ===", led.get("summary", {}).get("credit_sentence") or ""])
+        for row in led.get("credit_commitments") or []:
+            quote = " ".join(str(row.get("quote") or "").split())
+            if len(quote) > 180:
+                quote = quote[:177] + "..."
+            lines.append(
+                f"{row.get('due_period')} | {row.get('type_label')} | {row.get('state_label')} | "
+                f"{row.get('subject')} | {quote} | {row.get('source_url') or '—'}"
+            )
     lines.extend(["", led.get("disclaimer") or "Not investment advice."])
     return text_to_pdf(lines, title=f"Promise Ledger · {led.get('ticker')}")
 
@@ -370,6 +395,198 @@ def bulk_outcomes_export(
             }
 
     return {**meta, "error": "format must be json, csv, or parquet"}
+
+
+_EVAL_SKIP_LABELS = frozenset({"pending", "unmapped"})
+
+EVAL_FIELDS: List[Dict[str, str]] = [
+    {"field": "question", "meaning": "The check: guided band, then the later reported figure", "when_null": "Never null"},
+    {"field": "metric", "meaning": "Catalog metric id", "when_null": "Never null"},
+    {"field": "metric_name", "meaning": "Metric name", "when_null": "Never null"},
+    {"field": "period", "meaning": "Fiscal period of the promise", "when_null": "Never null"},
+    {"field": "guided_low", "meaning": "Low end of the guided band", "when_null": "A point guide has no band"},
+    {"field": "guided_high", "meaning": "High end of the guided band", "when_null": "A point guide has no band"},
+    {"field": "actual_value", "meaning": "Reported figure", "when_null": "Guidance was dropped before a figure was reported"},
+    {"field": "label", "meaning": "Outcome: met, exceeded, missed, or dropped", "when_null": "Never null"},
+    {"field": "guidance_quote", "meaning": "Promise, verbatim from the filing", "when_null": "Never null. A row without it is left out"},
+    {"field": "guidance_source_url", "meaning": "Filing that set the guidance", "when_null": "Never null"},
+    {"field": "guidance_as_of", "meaning": "Date of the promise", "when_null": "Never null"},
+    {"field": "actual_quote", "meaning": "Later filing, verbatim", "when_null": "Never null"},
+    {"field": "actual_source_url", "meaning": "Filing that reported the actual", "when_null": "Never null"},
+    {"field": "actual_as_of", "meaning": "Date of the result", "when_null": "Never null"},
+    {"field": "reviewed_by", "meaning": "Analyst who accepted the row", "when_null": "Reviewer id was not stored"},
+    {"field": "reviewed_at", "meaning": "Day the row was accepted", "when_null": "Review date was not stored"},
+]
+
+
+def eval_corpus_contract() -> Dict[str, Any]:
+    """Public description of the evaluation file. No row text."""
+    return {
+        "product": "CiteAlpha Data",
+        "feature": "eval_corpus",
+        "title": "Guidance evaluation file",
+        "inclusion": (
+            "Analyst-reviewed companies only. A row is included when both citations "
+            "are stored: the guidance quote with its date and link, and the later "
+            "filing quote with its date and link. Pending rows are left out."
+        ),
+        "source": "The same stored outcomes as the point-in-time file. No second extract.",
+        "path": "/api/data/export/eval",
+        "formats": ["json", "csv"],
+        "license": "Enterprise data file",
+        "fields": EVAL_FIELDS,
+        "disclaimer": "Not investment advice. Each row is a cited delivery record.",
+    }
+
+
+def eval_row_from_outcome(company: Dict[str, Any], outcome: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """One evaluation row, or None when the stored outcome is not citeable enough."""
+    if company.get("data_quality") != "hand_labeled":
+        return None
+    label = str(outcome.get("label") or "")
+    if not label or label in _EVAL_SKIP_LABELS:
+        return None
+    guidance_url = str(outcome.get("guidance_source_url") or "").strip()
+    guidance_quote = str(outcome.get("guidance_quote") or "").strip()
+    guidance_as_of = str(outcome.get("guidance_as_of") or "").strip()
+    actual_url = str(outcome.get("source_url") or "").strip()
+    actual_quote = str(outcome.get("quote_span") or "").strip()
+    actual_as_of = str(outcome.get("as_of") or "").strip()
+    if not all((guidance_url, guidance_quote, guidance_as_of, actual_url, actual_quote, actual_as_of)):
+        return None
+    if outcome.get("actual_value") is None and label != "dropped":
+        return None
+    metric = str(outcome.get("metric") or "").strip()
+    period = str(outcome.get("period") or "").strip()
+    if not metric or not period:
+        return None
+    from app.data.metric_catalog import display_name_for
+
+    company_id = str(company.get("company_id") or "")
+    name = str(company.get("name") or company.get("ticker") or company_id)
+    metric_name = display_name_for(metric)
+    return {
+        "row_id": f"{company_id}|{period}|{metric}|{guidance_as_of}",
+        "task": "guidance_vs_actual",
+        "question": (
+            f"What did {name} guide for {metric_name} in {period}, "
+            "and what did the later filing report?"
+        ),
+        "company_id": company_id,
+        "ticker": company.get("ticker") or "",
+        "name": name,
+        "period": period,
+        "metric": metric,
+        "metric_name": metric_name,
+        "guided_low": outcome.get("guided_low"),
+        "guided_high": outcome.get("guided_high"),
+        "actual_value": outcome.get("actual_value"),
+        "label": label,
+        "guidance_quote": guidance_quote,
+        "guidance_source_url": guidance_url,
+        "guidance_as_of": guidance_as_of,
+        "actual_quote": actual_quote,
+        "actual_source_url": actual_url,
+        "actual_as_of": actual_as_of,
+        "data_quality": "hand_labeled",
+        "reviewed_by": outcome.get("reviewed_by") or None,
+        "reviewed_at": outcome.get("reviewed_at") or None,
+    }
+
+
+def eval_corpus_export(
+    *,
+    format: str = "json",
+    limit: int = 500,
+    in_scope: Optional[Callable[[str], bool]] = None,
+) -> Dict[str, Any]:
+    """Evaluation file over stored hand-labeled outcomes. Does not fetch or score."""
+    fmt = (format or "json").lower()
+    limit = max(1, min(int(limit), 5000))
+    rows: List[Dict[str, Any]] = []
+    for c in repository.list_company_summaries():
+        if in_scope is not None and not in_scope(c.id):
+            continue
+        try:
+            detail = repository.get_company_gci(c.id)
+        except Exception:
+            continue
+        company = {
+            "company_id": c.id,
+            "ticker": c.ticker,
+            "name": detail.name,
+            "data_quality": detail.data_quality,
+        }
+        for o in detail.outcomes:
+            row = eval_row_from_outcome(
+                company,
+                {
+                    "period": o.period,
+                    "metric": o.metric,
+                    "label": o.label,
+                    "guided_low": o.guided_low,
+                    "guided_high": o.guided_high,
+                    "actual_value": o.actual_value,
+                    "guidance_source_url": o.guidance_source_url,
+                    "guidance_quote": o.guidance_quote,
+                    "guidance_as_of": o.guidance_as_of,
+                    "source_url": o.source_url,
+                    "quote_span": o.quote_span,
+                    "as_of": o.as_of,
+                    "reviewed_by": o.reviewed_by,
+                    "reviewed_at": o.reviewed_at,
+                },
+            )
+            if row is None:
+                continue
+            rows.append(row)
+            if len(rows) >= limit:
+                break
+        if len(rows) >= limit:
+            break
+
+    meta = {
+        "product": "CiteAlpha Data",
+        "export": "eval_corpus",
+        "format": fmt,
+        "row_count": len(rows),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "inclusion": eval_corpus_contract()["inclusion"],
+        "disclaimer": "Not investment advice. Each row is a cited delivery record.",
+    }
+    if fmt == "json":
+        return {**meta, "rows": rows}
+    if fmt == "csv":
+        buf = io.StringIO()
+        fields = [
+            "row_id",
+            "task",
+            "question",
+            "company_id",
+            "ticker",
+            "name",
+            "period",
+            "metric",
+            "metric_name",
+            "guided_low",
+            "guided_high",
+            "actual_value",
+            "label",
+            "guidance_quote",
+            "guidance_source_url",
+            "guidance_as_of",
+            "actual_quote",
+            "actual_source_url",
+            "actual_as_of",
+            "data_quality",
+            "reviewed_by",
+            "reviewed_at",
+        ]
+        writer = csv.DictWriter(buf, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+        return {"meta": meta, "csv": buf.getvalue()}
+    return {**meta, "error": "format must be json or csv"}
 
 
 def vernacular_digest(company_id: str, lang: str = "hi") -> Dict[str, Any]:

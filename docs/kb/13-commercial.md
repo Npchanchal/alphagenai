@@ -19,7 +19,7 @@
 | Cite | Citations + Research |
 | Radar | Change feed |
 | Ledger | Promise dossier |
-| Data | PIT / factor license |
+| Data | PIT / factor license, plus the guidance evaluation file (`em_export`) |
 | Sights | India disclosure research OS (`/sights`) |
 | Holdings | Holdings-weighted published GCI (`/holdings`), plus delivery tilt and the scheme change from values in the file. Open on an approved pilot term and on Desk / Enterprise / One-Stop |
 | Financial Ninja | Desk module at `/ninja`: valuation worksheets, layer indices, and delivery counts. Not a separate price and not a published GCI |

@@ -82,10 +82,21 @@ def test_p32_ledger_mirror_when_enabled(monkeypatch):
 
 
 def test_p33_ledger_credit_filter():
+    from app.services.portfolio_phases import is_credit_metric
+
     cid = _first_company_id()
     r = client.get(f"/api/ledger/{cid}", params={"credit_only": "true"})
     assert r.status_code == 200
-    assert r.json().get("filter") == "credit_adjacent"
+    body = r.json()
+    assert body.get("filter") == "credit_adjacent"
+    assert "credit_sentence" in body["summary"]
+    assert isinstance(body.get("credit_commitments"), list)
+    for row in body["credit_commitments"]:
+        assert row["type"] in ("capex", "balance_sheet")
+        assert row["quote"] and row["source_url"]
+    for row in body["closed_promises"]:
+        assert is_credit_metric(row["metric"])
+    assert body["summary"]["closed_count"] == len(body["closed_promises"])
 
 
 # --- P4 Cite / Data ---
@@ -114,6 +125,75 @@ def test_p42_data_export_json():
 def test_p42_data_export_csv_requires_key():
     r = client.get("/api/data/export/outcomes", params={"format": "csv"})
     assert r.status_code == 401
+
+
+def test_eval_row_keeps_only_cited_hand_labeled_outcomes():
+    from app.services.portfolio_phases import eval_row_from_outcome, is_credit_metric
+
+    company = {
+        "company_id": "stub",
+        "ticker": "STUB",
+        "name": "Stub Co",
+        "data_quality": "hand_labeled",
+    }
+    full = {
+        "period": "FY26",
+        "metric": "capex_guidance",
+        "label": "met",
+        "guided_low": 100,
+        "guided_high": 110,
+        "actual_value": 105,
+        "guidance_source_url": "https://example.invalid/guidance",
+        "guidance_quote": "Capex of 100 to 110 crore.",
+        "guidance_as_of": "2025-05-01",
+        "source_url": "https://example.invalid/result",
+        "quote_span": "Capex was 105 crore.",
+        "as_of": "2026-05-01",
+        "reviewed_by": "analyst",
+        "reviewed_at": "2026-05-02",
+    }
+    row = eval_row_from_outcome(company, full)
+    assert row is not None
+    assert row["label"] == "met"
+    assert row["metric_name"] == "Capex guidance"
+    assert row["question"].startswith("What did Stub Co guide for Capex guidance")
+    assert eval_row_from_outcome({**company, "data_quality": "demo_structured"}, full) is None
+    assert eval_row_from_outcome(company, {**full, "guidance_quote": ""}) is None
+    assert eval_row_from_outcome(company, {**full, "label": "pending"}) is None
+    assert eval_row_from_outcome(company, {**full, "actual_value": None, "label": "met"}) is None
+    assert is_credit_metric("operating_margin_pct")
+    assert is_credit_metric("net_debt_ebitda")
+    assert not is_credit_metric("revenue_growth_pct")
+
+
+def test_eval_contract_is_public_and_file_is_enterprise():
+    r = client.get("/api/data/eval/contract")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["feature"] == "eval_corpus"
+    assert "rows" not in body
+    assert any(f["field"] == "guidance_quote" for f in body["fields"])
+
+    denied = client.get("/api/data/export/eval")
+    assert denied.status_code == 401
+
+    allowed = client.get("/api/data/export/eval", headers={"X-API-Key": "intellens-onestop"})
+    assert allowed.status_code == 200
+    exported = allowed.json()
+    assert exported["export"] == "eval_corpus"
+    for row in exported["rows"]:
+        assert row["data_quality"] == "hand_labeled"
+        assert row["guidance_quote"] and row["actual_quote"]
+        assert row["guidance_source_url"] and row["actual_source_url"]
+
+    csv_file = client.get(
+        "/api/data/export/eval",
+        params={"format": "csv", "limit": 5},
+        headers={"X-API-Key": "intellens-onestop"},
+    )
+    assert csv_file.status_code == 200
+    assert "text/csv" in csv_file.headers["content-type"]
+    assert csv_file.text.splitlines()[0].startswith("row_id,task,question")
 
 
 def test_p42_data_export_csv_with_key():

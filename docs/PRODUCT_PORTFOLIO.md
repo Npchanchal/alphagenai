@@ -63,7 +63,7 @@ Implementation phases: [`PORTFOLIO_ROADMAP.md`](PORTFOLIO_ROADMAP.md).
 | 9 | Promise Ledger | What was promised, by whom, when, status |
 | 10 | IR Credibility Mirror | How the street would score *your* IR history |
 | 11 | Board / Independent Director Brief | Open / missed / dropped promises pack |
-| 12 | Credit / Covenant Adjacent Watch | Capex, leverage, margin-floor commitments vs delivery |
+| 12 | Credit / Covenant Adjacent Watch | Capex, margin, cash flow and leverage guidance, plus reviewed capex and leverage commitments |
 | 13 | Narrative Consistency Index | Cross-doc story conflict flags (later) |
 
 ### Inside Data
@@ -71,6 +71,7 @@ Implementation phases: [`PORTFOLIO_ROADMAP.md`](PORTFOLIO_ROADMAP.md).
 | # | Line | One-line |
 |---|---|---|
 | 14 | PIT Guidance Outcome Dataset | Guided band, actual, label, confidence — backtestable |
+| 14b | Guidance evaluation file | Same analyst-reviewed rows, both citations required, for model and copilot checks |
 | 15 | KPI Dictionary / Metric Normalizer | India sector metric ontology (infrastructure, later) |
 
 ### Inside Sights

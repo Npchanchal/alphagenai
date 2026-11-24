@@ -516,6 +516,44 @@ def data_export_outcomes(
     return result
 
 
+@router.get("/api/data/eval/contract")
+def data_eval_contract() -> Dict[str, Any]:
+    """Field list for the guidance evaluation file. No row text."""
+    from app.services import portfolio_phases as phases
+
+    return phases.eval_corpus_contract()
+
+
+@router.get("/api/data/export/eval")
+def data_export_eval(
+    format: str = "json",
+    limit: int = 500,
+    auth=Depends(resolve_actor),
+) -> Any:
+    """Cited guidance rows for model and copilot checks. Enterprise file."""
+    from fastapi.responses import Response
+
+    from app.services import portfolio_phases as phases
+
+    if auth.get("source") == "guest":
+        raise HTTPException(status_code=401, detail="X-API-Key required for the evaluation file")
+    if not has_feature(auth, "em_export"):
+        raise HTTPException(status_code=403, detail="The evaluation file requires Enterprise")
+    from app.services import market_scope
+
+    fmt = (format or "json").lower()
+    result = phases.eval_corpus_export(
+        format=fmt, limit=limit, in_scope=market_scope.predicate(auth)
+    )
+    if fmt == "csv":
+        return Response(
+            content=result.get("csv") or "",
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="guidance_eval.csv"'},
+        )
+    return result
+
+
 @router.get("/api/digest/vernacular/{company_id}")
 def digest_vernacular(company_id: str, lang: str = "hi") -> Dict[str, Any]:
     from app.services import portfolio_phases as phases

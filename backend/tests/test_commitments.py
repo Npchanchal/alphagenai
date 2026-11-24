@@ -158,3 +158,25 @@ def test_store_propose_review_transition_and_public_view():
     view = commitment_store.company_view("infy", include_unreviewed=False, as_of="2026-06-30")
     assert view["summary"]["delivered"] == 1
     assert view["commitments"][0]["state_label"] == "Delivered"
+
+
+def test_credit_watch_keeps_accepted_capex_and_leverage():
+    rows = rules.credit_watch_rows(
+        [
+            {
+                **_row(type="capex", subject="Stub capex"),
+                "review_status": "accepted",
+                "state": "open",
+                "id": "c1",
+            },
+            {**_row(type="launch"), "review_status": "accepted", "state": "delivered", "id": "c2"},
+            {**_row(type="balance_sheet"), "review_status": "unreviewed", "id": "c3"},
+        ]
+    )
+    assert [r["type"] for r in rows] == ["capex"]
+    assert rows[0]["type_label"] == "Capital expenditure"
+    assert rows[0]["state_label"] == "Open"
+    sentence = rules.credit_watch_sentence(rows)
+    assert sentence.startswith("1 reviewed capex or leverage")
+    assert "0 delivered, 1 still open" in sentence
+    assert rules.credit_watch_sentence([]).startswith("No reviewed capex")

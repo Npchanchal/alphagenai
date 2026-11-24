@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Disclaimer from "../components/Disclaimer";
 import { useI18n } from "../i18n";
-import { downloadOutcomesExport, fetchCompanyGci } from "../lib/api";
+import { downloadEvalExport, downloadOutcomesExport, fetchCompanyGci, fetchEvalContract, type EvalField } from "../lib/api";
 import { useEntitlements } from "../lib/entitlements";
 import { metricDisplayName } from "../lib/score";
 
@@ -32,6 +32,10 @@ export default function DevelopersPage() {
   const [fields, setFields] = useState<Field[] | null>(null);
   const [file, setFile] = useState<{ sha: string; bytes: number } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [evalFields, setEvalFields] = useState<EvalField[] | null>(null);
+  const [evalNote, setEvalNote] = useState<string | null>(null);
+  const [evalFile, setEvalFile] = useState<{ sha: string; bytes: number } | null>(null);
+  const [evalError, setEvalError] = useState<string | null>(null);
   const canFile = has("em_export");
 
   useEffect(() => {
@@ -55,6 +59,12 @@ export default function DevelopersPage() {
         ]);
       })
       .catch(() => setFields(null));
+    void fetchEvalContract()
+      .then((contract) => {
+        setEvalFields(contract.fields);
+        setEvalNote(contract.inclusion);
+      })
+      .catch(() => setEvalFields(null));
   }, []);
 
   async function download() {
@@ -70,6 +80,22 @@ export default function DevelopersPage() {
       URL.revokeObjectURL(url);
     } catch (err) {
       setFileError(err instanceof Error ? err.message : "Download failed");
+    }
+  }
+
+  async function downloadEval() {
+    setEvalError(null);
+    try {
+      const blob = await downloadEvalExport("csv", 500);
+      setEvalFile({ sha: await sha256Hex(blob), bytes: blob.size });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "guidance_eval.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setEvalError(err instanceof Error ? err.message : "Download failed");
     }
   }
 
@@ -125,6 +151,55 @@ export default function DevelopersPage() {
           </div>
         ) : (
           <p data-testid="developers-enterprise">The file is on the Enterprise plan.</p>
+        )}
+      </div>
+      <div className="panel" data-testid="developers-eval">
+        <h2 style={{ marginTop: 0 }}>Guidance evaluation file</h2>
+        <p className="muted">
+          One row is one guided band and the figure the later filing reported. Both quotes are stored on the
+          outcome already. This file does not read a filing again.
+        </p>
+        {evalNote ? <p>{evalNote}</p> : null}
+        {evalFields ? (
+          <div className="table-scroll">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Meaning</th>
+                  <th>When null</th>
+                </tr>
+              </thead>
+              <tbody>
+                {evalFields.map((f) => (
+                  <tr key={f.field}>
+                    <td>
+                      <code>{f.field}</code>
+                    </td>
+                    <td>{f.meaning}</td>
+                    <td className="muted">{f.when_null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">The field list loads from the data catalog.</p>
+        )}
+        {canFile ? (
+          <div className="row gap" style={{ marginTop: 12 }}>
+            <button type="button" className="btn-primary" data-testid="developers-eval-download" onClick={() => void downloadEval()}>
+              Download the evaluation file (CSV)
+            </button>
+            {evalFile ? (
+              <span className="muted" data-testid="developers-eval-sha">
+                sha256 <code>{evalFile.sha}</code> · {evalFile.bytes.toLocaleString()} bytes
+              </span>
+            ) : null}
+            {evalError ? <span className="error">{evalError}</span> : null}
+          </div>
+        ) : (
+          <p data-testid="developers-eval-enterprise">The evaluation file is on the Enterprise plan.</p>
         )}
       </div>
       <div className="panel">

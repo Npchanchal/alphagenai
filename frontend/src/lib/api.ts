@@ -2143,6 +2143,59 @@ export function fetchRadarFeed(opts?: {
   return getJson(`/api/radar/feed${qs ? `?${qs}` : ""}`);
 }
 
+export type CreditCommitment = {
+  id?: string;
+  type: string;
+  type_label: string;
+  subject: string;
+  outcome: string;
+  due_period: string;
+  state: string;
+  state_label: string;
+  quote: string;
+  source_url: string;
+  as_of: string;
+  proof_quote?: string;
+  proof_source_url?: string;
+  proof_as_of?: string;
+};
+
+export type EvalField = { field: string; meaning: string; when_null: string };
+
+export function fetchEvalContract(): Promise<{
+  product: string;
+  feature: string;
+  title: string;
+  inclusion: string;
+  source: string;
+  path: string;
+  formats: string[];
+  license: string;
+  fields: EvalField[];
+  disclaimer: string;
+}> {
+  return getJson("/api/data/eval/contract");
+}
+
+export async function downloadEvalExport(format: "json" | "csv" = "csv", limit = 500): Promise<Blob> {
+  const headers: Record<string, string> = { "X-API-Key": API_KEY };
+  try {
+    const tkn = localStorage.getItem("intellens.auth.token");
+    if (tkn) headers.Authorization = `Bearer ${tkn}`;
+  } catch {
+    /* ignore */
+  }
+  const res = await fetch(
+    `${API_BASE}/api/data/export/eval?format=${format}&limit=${limit}`,
+    { headers },
+  );
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err || `Evaluation file failed (${res.status})`);
+  }
+  return res.blob();
+}
+
 export function fetchCompanyLedger(
   companyId: string,
   opts?: { creditOnly?: boolean; mirror?: boolean },
@@ -2160,9 +2213,12 @@ export function fetchCompanyLedger(
     closed_count: number;
     open_promise_count: number;
     by_status: Record<string, number>;
+    credit_commitment_count?: number;
+    credit_sentence?: string;
   };
   closed_promises: Record<string, unknown>[];
   open_promises: Record<string, unknown>[];
+  credit_commitments?: CreditCommitment[];
   note: string;
   disclaimer: string;
 }> {

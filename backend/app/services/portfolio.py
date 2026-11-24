@@ -80,7 +80,7 @@ PRODUCTS: List[Dict[str, Any]] = [
     {
         "id": "data",
         "name": "CiteAlpha Data",
-        "job": "PIT guidance-outcome dataset + factor export",
+        "job": "PIT guidance outcomes, factor export, and a cited evaluation file",
         "status": "live",
         "buyer": "Quant / alt-data / platforms",
         "endpoints": [
@@ -94,6 +94,8 @@ PRODUCTS: List[Dict[str, Any]] = [
         "phase": "P4",
         "endpoints_extended": [
             "/api/data/export/outcomes",
+            "/api/data/eval/contract",
+            "/api/data/export/eval",
             "/api/cite/usage",
             "/api/cite/tiers",
             "/api/digest/vernacular/{company_id}",
@@ -328,6 +330,9 @@ def company_ledger(company_id: str) -> Dict[str, Any]:
                 "quote_span": o.quote_span,
                 "citation_id": getattr(o, "citation_id", None),
                 "as_of": o.as_of,
+                "guidance_source_url": o.guidance_source_url,
+                "guidance_quote": o.guidance_quote,
+                "guidance_as_of": o.guidance_as_of,
                 "thread_id": o.thread_id,
                 "dropped": o.dropped,
             }
@@ -417,6 +422,21 @@ def data_catalog() -> Dict[str, Any]:
                 "path": "/api/data/export/outcomes",
                 "format": "json|csv|parquet",
                 "description": "Bulk guidance outcomes export",
+            },
+            {
+                "id": "eval_contract",
+                "path": "/api/data/eval/contract",
+                "format": "json",
+                "description": "Field list for the guidance evaluation file",
+            },
+            {
+                "id": "eval_corpus",
+                "path": "/api/data/export/eval",
+                "format": "json|csv",
+                "description": (
+                    "Analyst-reviewed guidance rows with both citations, "
+                    "for model and copilot checks. Enterprise file."
+                ),
             },
             {
                 "id": "kpi_dictionary",

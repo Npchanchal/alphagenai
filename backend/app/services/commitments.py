@@ -28,6 +28,9 @@ COMMITMENT_TYPES: tuple[str, ...] = (
     "esg",
 )
 
+#: Capex programmes and leverage targets. Margin floors stay on the numeric guidance ledger.
+CREDIT_WATCH_TYPES: tuple[str, ...] = ("capex", "balance_sheet")
+
 TYPE_LABELS: Dict[str, str] = {
     "capacity": "Capacity / commissioning",
     "capex": "Capital expenditure",
@@ -230,6 +233,55 @@ def detect_quiet_drops(
 # ── Summary (plain counts, never an index level) ─────────────────────────────
 
 _DELIVERED = ("delivered", "delivered_late")
+
+
+def credit_watch_rows(commitments: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Accepted capex and leverage commitments, for the Ledger credit watch.
+
+    Public fields only. Unreviewed and rejected rows stay out. This is a count
+    and a citation list, never a score.
+    """
+    out: List[Dict[str, Any]] = []
+    for row in commitments:
+        if row.get("review_status") != "accepted":
+            continue
+        kind = row.get("type")
+        if kind not in CREDIT_WATCH_TYPES:
+            continue
+        state = str(row.get("state") or OPEN)
+        proof = row.get("proof") if isinstance(row.get("proof"), dict) else {}
+        out.append(
+            {
+                "id": row.get("id"),
+                "type": kind,
+                "type_label": TYPE_LABELS.get(str(kind), str(kind)),
+                "subject": row.get("subject") or "",
+                "outcome": row.get("outcome") or "",
+                "due_period": row.get("due_period") or "",
+                "state": state,
+                "state_label": STATE_LABELS.get(state, state),
+                "quote": row.get("quote") or "",
+                "source_url": row.get("source_url") or "",
+                "as_of": row.get("as_of") or "",
+                "proof_quote": proof.get("quote") or "",
+                "proof_source_url": proof.get("source_url") or "",
+                "proof_as_of": proof.get("as_of") or "",
+            }
+        )
+    return out
+
+
+def credit_watch_sentence(rows: Sequence[Dict[str, Any]]) -> str:
+    """Plain count of the credit-watch commitments."""
+    n = len(rows)
+    if n == 0:
+        return "No reviewed capex or leverage commitment on this company."
+    delivered = sum(1 for r in rows if r.get("state") in _DELIVERED)
+    still_open = sum(1 for r in rows if r.get("state") == OPEN)
+    return (
+        f"{n} reviewed capex or leverage commitments: "
+        f"{delivered} delivered, {still_open} still open."
+    )
 
 
 def delivery_summary(commitments: Iterable[Dict[str, Any]], *, as_of: str) -> Dict[str, Any]:

@@ -6,7 +6,13 @@
 
 **Promise Ledger / Accountability Dossier** — for each company: what was promised, by whom, when, status (open / met / exceeded / missed / dropped), and source links. Score is optional; many buyers want the **audit trail**, not a 0–100.
 
-Extends to **IR Mirror** (corporate), **board briefs**, and **credit-adjacent** commitment watches.
+Extends to **IR Mirror** (corporate), **board briefs**, and a **credit watch**.
+
+## Credit watch
+
+On the company dossier (desk seat), Credit watch keeps guidance rows whose metric is capex, margin, cash flow, or leverage, and lists accepted capex and leverage commitments from the Commitment Record. Each commitment shows its quote, the filing it came from, and the later filing when a reviewer has closed it. The summary is a count. It does not produce a score or a credit opinion.
+
+Workflow: a reviewer accepts the commitment in the existing queue → a credit analyst opens the dossier and turns on Credit watch → the PDF download uses the same filter (`?credit_only=true`).
 
 ## Who it’s for
 
