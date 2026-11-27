@@ -233,6 +233,10 @@ def llm_extract(
     ]
     tier = service_tier()
     ask = dict(max_tokens=8192, reasoning="low", timeout=FLEX_TIMEOUT_S if tier == "flex" else 180.0)
+    model = (os.environ.get("INTELLENS_DISCLOSURE_MODEL") or "").strip()
+    # Bedrock when a disclosure model is set: bearer key if present, else task-role IAM.
+    if model:
+        ask["bedrock_model"] = model
     for wait in RETRY_WAITS:
         try:
             raw = llm_client.chat_completion(messages, service_tier=tier, **ask)
@@ -566,10 +570,17 @@ def _statements(
     blob: Dict[str, Any],
     market_id: str,
     fy_end_mmdd: Optional[str],
-) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, int]]:
-    """Checked guidance and result statements across every read filing."""
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, int], List[Dict[str, Any]]]:
+    """Checked guidance and result statements across every read filing.
+
+    Unknown-metric / no-period drops are also tagged as GRIL Narrative Only stubs
+    (captured, not scored).
+    """
+    from app.services.gril import REASON_NARRATIVE_ONLY, REASON_NO_PERIOD, REASON_NOT_IN_TAXONOMY, narrative_stub
+
     guidance: List[Dict[str, Any]] = []
     results: List[Dict[str, Any]] = []
+    narrative: List[Dict[str, Any]] = []
     dropped = {"unknown_metric": 0, "bad_period": 0, "not_verbatim": 0, "number_not_in_quote": 0}
     seen = set()
     allowed = {m["id"] for m in metrics_for_market(market_id)}
@@ -581,6 +592,23 @@ def _statements(
                 checked, why = _check_item(kind, item, text, market_id, fy_end_mmdd, allowed)
                 if checked is None:
                     dropped[str(why)] += 1
+                    if why in ("unknown_metric", "bad_period") and kind == "guidance":
+                        quote = re.sub(r"\s+", " ", str(item.get("quote") or "")).strip()[:MAX_QUOTE_CHARS]
+                        if quote:
+                            reason = (
+                                REASON_NOT_IN_TAXONOMY if why == "unknown_metric" else REASON_NO_PERIOD
+                            )
+                            if not str(item.get("metric") or "").strip() and why == "unknown_metric":
+                                reason = REASON_NARRATIVE_ONLY
+                            narrative.append(
+                                narrative_stub(
+                                    quote=quote,
+                                    doc_id=doc_id,
+                                    url=str(doc.get("url") or entry.get("url") or ""),
+                                    date=doc_date,
+                                    reason=reason,
+                                )
+                            )
                     continue
                 key = (kind, checked["metric"], checked["period"], tuple(checked["numbers"]), doc_id)
                 if key in seen:
@@ -600,7 +628,7 @@ def _statements(
                     guidance.append({**row, "low": checked["low"], "high": checked["high"]})
                 else:
                     results.append({**row, "value": checked["numbers"][0]})
-    return guidance, results, dropped
+    return guidance, results, dropped, narrative
 
 
 #: GAP-17: which of two same-day statements on one metric and period stands. Lower wins.
@@ -714,7 +742,7 @@ def reconcile(
     """Outcome rows from read filings. Pure: same inputs, same rows."""
     reviewed_on = today or datetime.now(timezone.utc).date().isoformat()
     docs_by_id = {str(d.get("doc_id") or d.get("url") or ""): d for d in docs}
-    guidance, results, dropped = _statements(docs_by_id, blob, market_id, fy_end_mmdd)
+    guidance, results, dropped, narrative = _statements(docs_by_id, blob, market_id, fy_end_mmdd)
 
     by_key: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
     for g in guidance:
@@ -802,10 +830,12 @@ def reconcile(
             "review_status": "pending",
         }
         from app.data.metric_catalog import metric_basis
+        from app.services.gril import annotate_outcome
 
         basis = metric_basis(metric)
         if basis:
             row["reporting_basis"] = basis
+        row = annotate_outcome(row, listed=True)
         actual = actual_by_key.get((period, metric))
         if actual is not None and unit_conflict(metric, opening["quote"], actual["quote"]):
             _add_conflict(
@@ -862,6 +892,8 @@ def reconcile(
         "dropped": dropped,
         "conflicts": conflicts,
         "quiet_drops": quiet_drop_proposals(kept),
+        # GRIL Non-Relevant captures (audit only; never applied to outcomes).
+        "narrative_only": narrative,
     }
 
 

@@ -112,6 +112,13 @@ class GuidanceOutcome:
     condition_state: Optional[str] = None
     #: Later restated figure for the same period. Shown, never scored (D-25).
     restated_actual_value: Optional[float] = None
+    # GRIL (relevance layer). Blank = not classified yet; classifiers fill these.
+    #: direct | indirect | conditional | non_relevant
+    relevance_class: Optional[str] = None
+    #: no_numeric_value | no_period | narrative_only | not_in_taxonomy | …
+    relevance_reason: Optional[str] = None
+    #: Formula-graph edge {metric, part, default_class, formulas}; audit only.
+    formula_link: Optional[Dict[str, Any]] = field(default=None, hash=False)
 
 
 @dataclass

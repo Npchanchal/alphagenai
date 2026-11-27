@@ -422,6 +422,9 @@ def outcome_from_dict(d: Dict[str, Any]) -> GuidanceOutcome:
         restated_actual_value=None
         if d.get("restated_actual_value") is None
         else float(d["restated_actual_value"]),
+        relevance_class=d.get("relevance_class"),
+        relevance_reason=d.get("relevance_reason"),
+        formula_link=dict(d["formula_link"]) if isinstance(d.get("formula_link"), dict) else None,
     )
 
 

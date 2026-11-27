@@ -26,10 +26,16 @@ COMMITMENT_TYPES: tuple[str, ...] = (
     "corporate_action",
     "operational",
     "esg",
+    # GRIL §13 / §16: personal wealth and control moves — never company GCI return.
+    "personal",
+    "governance",
 )
 
 #: Capex programmes and leverage targets. Margin floors stay on the numeric guidance ledger.
 CREDIT_WATCH_TYPES: tuple[str, ...] = ("capex", "balance_sheet")
+
+#: Out of Qual and out of published GCI (GRIL personal / governance threads).
+NON_GCI_TYPES: tuple[str, ...] = ("personal", "governance")
 
 TYPE_LABELS: Dict[str, str] = {
     "capacity": "Capacity / commissioning",
@@ -40,6 +46,8 @@ TYPE_LABELS: Dict[str, str] = {
     "corporate_action": "Corporate action",
     "operational": "Operational target",
     "esg": "ESG target",
+    "personal": "Personal / founder thread",
+    "governance": "Governance / control",
 }
 
 OPEN = "open"
@@ -365,8 +373,11 @@ def qual_family(c: Dict[str, Any], *, as_of: str) -> Optional[Dict[str, Any]]:
     The scope contract (§10.2) maps onto the record: subject = action, outcome =
     acceptance predicate, due_period = deadline, quote + source = evidence. A
     family is scored only once due; ``low``/``high`` stay None with a reason otherwise.
+    Personal and governance threads stay on the Commitment Record only (GRIL).
     """
     if c.get("review_status") != "accepted":
+        return None
+    if str(c.get("type") or "") in NON_GCI_TYPES:
         return None
     comps = (c.get("proof") or {}).get("components")
     end = period_end(str(c.get("due_period") or ""))

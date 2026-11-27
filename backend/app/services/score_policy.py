@@ -270,6 +270,14 @@ CORE_REASON_CODES = (
     # v2.4-R2
     "SCALE_FLOOR_APPLIED",
     "PRE_PERIOD_GUIDANCE",
+    # GRIL relevance layer (CiteAlpha extensions)
+    "NARRATIVE_ONLY",
+    "NO_NUMERIC_VALUE",
+    "NO_PERIOD",
+    "NOT_IN_TAXONOMY",
+    "PERSONAL_THREAD",
+    "GOVERNANCE_TRACK",
+    "PRIVATE_ISSUER",
 )
 
 #: HC-03: furthest stage a guidance record has reached; each stage implies the earlier ones.
@@ -297,6 +305,17 @@ def core_record_state(reason_code: Optional[str], calculation_status: str, *, pu
 
 _CONDITION_BLOCKS = {"not_activated": "CONDITION_NOT_ACTIVATED", "unknown": "CONDITION_UNKNOWN"}
 
+#: GRIL non-relevant reasons → Core reason codes (spec v2.0 §3, §14).
+_GRIL_NON_RELEVANT = {
+    "narrative_only": "NARRATIVE_ONLY",
+    "no_numeric_value": "NO_NUMERIC_VALUE",
+    "no_period": "NO_PERIOD",
+    "not_in_taxonomy": "NOT_IN_TAXONOMY",
+    "personal_thread": "PERSONAL_THREAD",
+    "governance_track": "GOVERNANCE_TRACK",
+    "private_issuer": "PRIVATE_ISSUER",
+}
+
 
 def core_route(outcome: object) -> tuple:
     """``(route, reason_code | None)`` for one guidance row under GCI Core.
@@ -304,6 +323,7 @@ def core_route(outcome: object) -> tuple:
     Only ``QUANT`` rows are scored. Every other route carries the reason a
     reviewer sees next to the row. Same governance as v4: a row v4 excludes,
     Core excludes too, with a named reason instead of a silent drop.
+    GRIL ``non_relevant`` and pending ``conditional`` never enter Quant.
     """
     from app.data.metric_catalog import normalize_basis
 
@@ -312,6 +332,20 @@ def core_route(outcome: object) -> tuple:
         return ROUTE_COMMITMENT_RECORD, "NO_ELIGIBLE_PROMISE"
     if g("dropped"):
         return ROUTE_WITHDRAWN, "WITHDRAWN"
+    rel = str(g("relevance_class") or "").strip().lower()
+    if rel == "non_relevant":
+        reason = _GRIL_NON_RELEVANT.get(
+            str(g("relevance_reason") or "").strip().lower(),
+            "NARRATIVE_ONLY",
+        )
+        return ROUTE_COMMITMENT_RECORD, reason
+    if rel == "conditional":
+        # Pending until the trigger fires (GRIL §3). Blank state → unknown.
+        state = str(g("condition_state") or "unknown").strip().lower() or "unknown"
+        if state in _CONDITION_BLOCKS:
+            return ROUTE_UNSCORABLE, _CONDITION_BLOCKS[state]
+        if state not in ("satisfied", "unconditional"):
+            return ROUTE_UNSCORABLE, "CONDITION_UNKNOWN"
     condition = _CONDITION_BLOCKS.get(str(g("condition_state") or "").strip().lower())
     if condition:
         return ROUTE_UNSCORABLE, condition

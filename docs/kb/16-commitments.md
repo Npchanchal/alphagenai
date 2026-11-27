@@ -1,6 +1,6 @@
 # 16 — Commitment Record
 
-Dated, checkable commitments that are **not** numeric GCI guidance: commissioning dates, capex, deleveraging, order book, launches, corporate actions, operational and ESG targets. Plan: `docs/PLAN_CITEALPHA_ANALYST.md` §3.
+Dated, checkable commitments that are **not** numeric GCI guidance: commissioning dates, capex, deleveraging, order book, launches, corporate actions, operational and ESG targets, plus GRIL **personal** (founder/personal wealth) and **governance** (control / voting) threads. Plan: `docs/PLAN_CITEALPHA_ANALYST.md` §3 · GRIL: `docs/PLAN_GRIL.md`. Types `personal` and `governance` never enter Core Qual (`qual_family` returns None).
 
 **Never part of the GCI.** No ledger or changelog entry is needed for commitment changes; the GCI does not read this store (`test_commitments_do_not_change_gci`).
 
