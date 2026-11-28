@@ -10,7 +10,7 @@ describe("deskTabVisible", () => {
   const labeler = allow("desk", "labeling", "feedback");
   const analyst = allow("desk", "desk_write", "wordmap", "ic_export", "feedback");
 
-  it("lets a labeler read the queue and label, and keeps write tabs off", () => {
+  it("keeps write tabs off for a labeler; labeling lives at /labeling", () => {
     expect(deskTabVisible("review", labeler)).toBe(true);
     expect(deskTabVisible("labeling", labeler)).toBe(true);
     expect(deskTabVisible("wordmap", labeler)).toBe(false);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import ChangeChip from "../components/ChangeChip";
 import {
   BarChart,
@@ -14,7 +14,6 @@ import DeskConsole from "../components/DeskConsole";
 import Disclaimer from "../components/Disclaimer";
 import InfoTip from "../components/InfoTip";
 import PilotChecklistPanel from "../components/PilotChecklistPanel";
-import LabelWorkbench from "../components/LabelWorkbench";
 import FeedbackInbox from "../components/FeedbackInbox";
 import CorePreviewPanel from "../components/CorePreviewPanel";
 import MethodLabPanel from "../components/MethodLabPanel";
@@ -37,8 +36,6 @@ import {
   postAlphaHunterImport,
   fetchAlphaHunterStatus,
   postAlphaHunterLive,
-  fetchNiftyMilestones,
-  postNiftyEnqueueLabeling,
   fetchCsmDashboard,
   postCsmTicket,
   postExtract,
@@ -64,9 +61,6 @@ import {
   fetchPitHistoryV1,
   postEnsureCitations,
   postTierFoundation,
-  fetchLabelingQueue,
-  postLabelingQueue,
-  patchLabelingQueue,
   fetchEmFactorCsvUrl,
   type BadgePayload,
   type CompanyGCIDetail,
@@ -77,7 +71,6 @@ import {
   type ReviewRecord,
   type VernacularPayload,
   type WordmapPayload,
-  type LabelingQueueItem,
 } from "../lib/api";
 import { deskTabVisible } from "../lib/deskTabs";
 import { formatScore, formatCompanyScore, metricDisplayName } from "../lib/score";
@@ -97,7 +90,6 @@ const TABS = [
   { id: "parameters", labelKey: "ui.DeskPage.tab.parameters", title: tipText("gci_parameter") },
   { id: "wordmap", labelKey: "ui.DeskPage.tab.wordmap", title: tipText("sentiment") },
   { id: "vernacular", labelKey: "ui.DeskPage.tab.vernacular", title: tipText("gci") },
-  { id: "labeling", labelKey: "ui.DeskPage.tab.labeling", title: tipText("labeling_queue") },
   { id: "core", labelKey: "ui.DeskPage.tab.core", titleKey: "ui.DeskPage.tab.coreTitle" },
   { id: "lab", labelKey: "ui.DeskPage.tab.lab", titleKey: "ui.DeskPage.tab.labTitle" },
   { id: "feedback", labelKey: "ui.DeskPage.tab.feedback", titleKey: "ui.DeskPage.tab.feedbackTitle" },
@@ -114,7 +106,6 @@ const MORE_TAB_IDS = new Set([
   "parameters",
   "wordmap",
   "vernacular",
-  "labeling",
   "core",
   "lab",
   "feedback",
@@ -192,19 +183,11 @@ export default function DeskPage() {
   }, [uiLang]);
   const [badge, setBadge] = useState<BadgePayload | null>(null);
   const [org, setOrg] = useState<OrgPayload | null>(null);
-  const [labelQueue, setLabelQueue] = useState<LabelingQueueItem[]>([]);
   const [factsJson, setFactsJson] = useState(DEFAULT_FACTS);
   const [ahStatus, setAhStatus] = useState<{
     configured: boolean;
     note: string;
     url_host: string | null;
-  } | null>(null);
-  const [niftyMs, setNiftyMs] = useState<{
-    milestones: Array<{ id: string; title: string; target: string; status: string }>;
-    counts: Record<string, number>;
-    nifty_extra_ids?: string[];
-    note: string;
-    progress: { done: number; total: number };
   } | null>(null);
   const [csmDash, setCsmDash] = useState<Awaited<ReturnType<typeof fetchCsmDashboard>> | null>(
     null,
@@ -253,8 +236,6 @@ export default function DeskPage() {
     note?: string;
     checklist?: Record<string, boolean>;
   } | null>(null);
-  const [labelNiftyOnly, setLabelNiftyOnly] = useState(false);
-
   const { market, markets } = useMarketChoice();
   const index = preferences?.default_index ?? "SENSEX";
 
@@ -275,23 +256,9 @@ export default function DeskPage() {
     fetchOrg("demo")
       .then(setOrg)
       .catch(() => setOrg(null));
-    fetchLabelingQueue()
-      .then((r) => setLabelQueue(r.items || []))
-      .catch(() => setLabelQueue([]));
     fetchAlphaHunterStatus()
       .then(setAhStatus)
       .catch(() => setAhStatus(null));
-    fetchNiftyMilestones()
-      .then((r) =>
-        setNiftyMs({
-          milestones: r.milestones,
-          counts: r.counts as Record<string, number>,
-          nifty_extra_ids: r.nifty_extra_ids,
-          note: r.note,
-          progress: r.progress,
-        }),
-      )
-      .catch(() => setNiftyMs(null));
     fetchCsmDashboard("demo")
       .then(setCsmDash)
       .catch(() => setCsmDash(null));
@@ -481,6 +448,12 @@ export default function DeskPage() {
     title: "titleKey" in x ? t(x.titleKey) : x.title,
   });
 
+  // Old bookmarks: Desk?tab=labeling → dedicated Labeling page
+  if (tabParam === "labeling") {
+    const qs = companyId ? `?company=${encodeURIComponent(companyId)}` : "";
+    return <Navigate to={`/labeling${qs}`} replace />;
+  }
+
   return (
     <PlanAccessGate
       feature="desk"
@@ -546,6 +519,7 @@ export default function DeskPage() {
             if (id === "tracker") navigate("/tracker");
             else if (id === "sectors") navigate("/tracker?tab=sectors");
             else if (id === "evidence") navigate(`/companies/${companyId}`);
+            else if (id === "labeling") navigate(`/labeling?company=${encodeURIComponent(companyId)}`);
             else if (TABS.some((x) => x.id === id)) setTab(id as TabId);
           }}
         />
@@ -1751,165 +1725,6 @@ export default function DeskPage() {
             </div>
           )}
         </div>
-      )}
-
-      {tab === "labeling" && (
-        <>
-          {has("labeling") && <LabelWorkbench companyId={companyId} />}
-        <div className="panel desk-panel" data-testid="labeling-queue-panel">
-          <h2 style={{ marginTop: 0 }}>
-            {t("ui.DeskPage.labeling.title")} <InfoTip termId="labeling_queue" />
-          </h2>
-          <p className="muted">
-            {t("ui.DeskPage.labeling.lede.before")}{" "}
-            <code>docs/LABELING_PLAYBOOK.md</code> {t("ui.DeskPage.labeling.lede.after")}
-          </p>
-          <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}>
-            <input
-              type="checkbox"
-              checked={labelNiftyOnly}
-              onChange={(e) => setLabelNiftyOnly(e.target.checked)}
-              data-testid="label-nifty-filter"
-            />
-            <span className="muted">{t("ui.DeskPage.labeling.niftyOnly")}</span>
-          </label>
-          {niftyMs && (
-            <div style={{ marginBottom: 16 }}>
-              <h3 style={{ marginTop: 0 }}>{t("ui.DeskPage.labeling.milestonesTitle")}</h3>
-              <p className="muted">{niftyMs.note}</p>
-              <p className="muted">
-                {t("ui.DeskPage.labeling.progress", {
-                  done: niftyMs.progress.done,
-                  total: niftyMs.progress.total,
-                  sensex: niftyMs.counts.sensex_hand_labeled ?? "—",
-                  nifty: niftyMs.counts.nifty_hand_labeled ?? 0,
-                  queued: niftyMs.counts.nifty_queued ?? 0,
-                })}
-              </p>
-              <ul className="package-steps">
-                {niftyMs.milestones.map((m) => (
-                  <li key={m.id}>
-                    <strong>{m.id}</strong> · {m.title} · {m.status} — {m.target}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                className="btn"
-                style={{ marginTop: 8 }}
-                onClick={async () => {
-                  try {
-                    const res = await postNiftyEnqueueLabeling();
-                    setMsg(t("ui.DeskPage.labeling.enqueuedToast", { n: res.enqueued }));
-                    const q = await fetchLabelingQueue();
-                    setLabelQueue(q.items || []);
-                    const ms = await fetchNiftyMilestones();
-                    setNiftyMs({
-                      milestones: ms.milestones,
-                      counts: ms.counts as Record<string, number>,
-                      nifty_extra_ids: ms.nifty_extra_ids,
-                      note: ms.note,
-                      progress: ms.progress,
-                    });
-                  } catch (e) {
-                    setMsg((e as Error).message);
-                  }
-                }}
-              >
-                {t("ui.DeskPage.labeling.enqueueNifty")}
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            className="btn"
-            onClick={async () => {
-              try {
-                await postLabelingQueue({
-                  company_id: companyId,
-                  priority: "high",
-                  note: "Desk request",
-                });
-                const q = await fetchLabelingQueue();
-                setLabelQueue(q.items || []);
-                setMsg(t("ui.DeskPage.labeling.queuedToast"));
-              } catch (e) {
-                setMsg((e as Error).message);
-              }
-            }}
-          >
-            {t("ui.DeskPage.labeling.queueBtn", { company: companyId })}
-          </button>
-          <ul className="package-steps" style={{ marginTop: 16 }}>
-            {(labelQueue || [])
-              .filter((item) => {
-                if (!labelNiftyOnly) return true;
-                const ids = new Set(niftyMs?.nifty_extra_ids || []);
-                if (ids.size && item.company_id && ids.has(String(item.company_id))) return true;
-                const note = `${item.note || ""}`.toLowerCase();
-                return note.includes("nifty");
-              })
-              .slice(0, 20)
-              .map((item) => {
-                const kindLabel =
-                  item.kind === "match_conflict"
-                    ? t("ui.DeskPage.labeling.conflict")
-                    : item.kind === "guidance_drop_suggestion"
-                      ? t("ui.DeskPage.labeling.drop")
-                      : "";
-                return (
-              <li key={item.id} data-testid={`queue-item-${item.id}`}>
-                <strong>{item.company_name || item.company_id}</strong>
-                {item.period ? ` · ${item.period}` : ""}
-                {item.metric ? ` · ${metricDisplayName(item.metric)}` : ""}
-                {kindLabel ? ` · ${kindLabel}` : ""}
-                {" · "}
-                {item.priority} · {item.status}
-                {item.note ? <p className="muted queue-quote">{item.note}</p> : null}
-                {item.status === "queued" || item.status === "in_progress" ? (
-                  <span style={{ display: "inline-flex", gap: 8, marginLeft: 8 }}>
-                    <button
-                      type="button"
-                      className="btn ghost small"
-                      data-testid={`queue-done-${item.id}`}
-                      onClick={async () => {
-                        try {
-                          await patchLabelingQueue(item.id, "done");
-                          setLabelQueue((await fetchLabelingQueue()).items || []);
-                        } catch (e) {
-                          setMsg((e as Error).message);
-                        }
-                      }}
-                    >
-                      {t("ui.DeskPage.labeling.markDone")}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn ghost small"
-                      data-testid={`queue-dismiss-${item.id}`}
-                      onClick={async () => {
-                        try {
-                          await patchLabelingQueue(item.id, "cancelled");
-                          setLabelQueue((await fetchLabelingQueue()).items || []);
-                        } catch (e) {
-                          setMsg((e as Error).message);
-                        }
-                      }}
-                    >
-                      {t("ui.DeskPage.labeling.dismiss")}
-                    </button>
-                  </span>
-                ) : null}
-              </li>
-                );
-              })}
-            {!labelQueue?.length && <li className="muted">{t("ui.DeskPage.labeling.empty")}</li>}
-          </ul>
-          <p className="muted" style={{ fontSize: 12 }}>
-            {t("ui.DeskPage.labeling.m3m4Note")}
-          </p>
-        </div>
-        </>
       )}
 
       {tab === "core" && <CorePreviewPanel companyId={companyId} />}

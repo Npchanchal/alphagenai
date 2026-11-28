@@ -61,7 +61,12 @@ Public mirror: `/changelog` ← `GET /api/v1/index/changelog` (source `backend/a
 
 ### GRIL (relevance layer)
 
-Spec v2.0 · plan `docs/PLAN_GRIL.md` · owner `services/gril.py`. A statement is GCI-Relevant iff it moves a return or margin formula component. Classes: `direct` · `indirect` · `conditional` · `non_relevant`. Formula link is stored on the row for audit. `non_relevant` and pending `conditional` never enter Core Quant (`NARRATIVE_ONLY`, `CONDITION_*`, …). Blank `relevance_class` on older rows keeps prior behaviour. **Does not move published v4 levels.**
+Spec v2.0 · plan `docs/PLAN_GRIL.md` · owner `services/gril.py`.
+
+- **Needed** (`INTELLENS_GRIL`, default on): `non_relevant` and pending `conditional` never enter Core Quant; personal / governance commitments stay off Qual.
+- **Optional** (`INTELLENS_GRIL_EXTENDED`, default off): Direct/Indirect labels, formula links, Narrative Only capture, extended catalog metrics — for customers who want the full layer.
+
+Blank `relevance_class` on older rows keeps prior behaviour. **Does not move published v4 levels.**
 
 ### v3 / v4 highlights
 

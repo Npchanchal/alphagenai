@@ -420,3 +420,200 @@ def import_csv(text: str, *, actor: Dict[str, Any]) -> Dict[str, Any]:
         except HTTPException as e:
             errors.append({"line": i, "detail": e.detail})
     return {"ok": True, "created": len(created), "drafts": created, "errors": errors}
+
+
+# Pipeline stages for the Labeling board (runbook steps 3–7).
+STAGES = (
+    "needs_label",
+    "in_draft",
+    "peer_review",
+    "deepen",
+    "ranked",
+    "queued",
+    "scaffold",
+)
+
+STAGE_LABEL = {
+    "needs_label": "Needs label",
+    "in_draft": "In draft",
+    "peer_review": "Peer review",
+    "deepen": "Deepen (not ranked)",
+    "ranked": "Ranked",
+    "queued": "Queued",
+    "scaffold": "Out of scope",
+}
+
+
+def _stage_for(
+    *,
+    quality: str,
+    tier: Optional[str],
+    drafts_draft: int,
+    drafts_submitted: int,
+    queue_open: bool,
+) -> str:
+    from app.services.score_policy import RANKABLE_TIERS
+
+    q = (quality or "").lower()
+    if q == "market_scaffold":
+        return "scaffold"
+    if drafts_submitted > 0:
+        return "peer_review"
+    if drafts_draft > 0:
+        return "in_draft"
+    if q == "hand_labeled":
+        if tier in RANKABLE_TIERS:
+            return "ranked"
+        return "deepen"
+    if q == "extracted_verified":
+        return "deepen"
+    if queue_open:
+        return "queued"
+    return "needs_label"
+
+
+def _actions_for(stage: str, company_id: str) -> List[Dict[str, str]]:
+    """Role-tagged next steps. UI shows only actions the seat can use."""
+    dossier = f"/companies/{company_id}"
+    label = f"/labeling?company={company_id}"
+    review = f"/desk?tab=review&company={company_id}"
+    changelog = f"/changelog?company={company_id}"
+    common_view = [
+        {"id": "dossier", "label": "Open dossier", "href": dossier, "role": "any"},
+    ]
+    if stage == "scaffold":
+        return common_view
+    if stage == "needs_label":
+        return [
+            {"id": "label", "label": "Start labeling", "href": label, "role": "labeler"},
+            {"id": "queue", "label": "Queue priority", "href": label, "role": "labeler"},
+            *common_view,
+        ]
+    if stage == "queued":
+        return [
+            {"id": "label", "label": "Label now", "href": label, "role": "labeler"},
+            *common_view,
+        ]
+    if stage == "in_draft":
+        return [
+            {"id": "continue", "label": "Finish draft", "href": label, "role": "labeler"},
+            {"id": "submit", "label": "Submit for review", "href": label, "role": "labeler"},
+            *common_view,
+        ]
+    if stage == "peer_review":
+        return [
+            {"id": "accept", "label": "Review & accept", "href": label, "role": "reviewer"},
+            {"id": "extract", "label": "Check filings", "href": review, "role": "reviewer"},
+            *common_view,
+        ]
+    if stage == "deepen":
+        return [
+            {"id": "deepen", "label": "Add periods / metrics", "href": label, "role": "labeler"},
+            {"id": "tier", "label": "Check tier", "href": dossier, "role": "any"},
+            {"id": "rankings", "label": "Public Snapshot", "href": "/rankings", "role": "steward"},
+            *common_view,
+        ]
+    # ranked
+    return [
+        {"id": "rankings", "label": "Public Snapshot", "href": "/rankings", "role": "steward"},
+        {"id": "changelog", "label": "Changelog", "href": changelog, "role": "steward"},
+        {"id": "deepen", "label": "Add more evidence", "href": label, "role": "labeler"},
+        *common_view,
+    ]
+
+
+def board(
+    *,
+    org_id: Optional[str] = None,
+    limit: int = 120,
+    stage: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Stock × pipeline stage matrix for the Labeling page."""
+    from app.services import labeling_queue as lq
+    from app.services import repository
+    from app.services.score_policy import is_rankable
+
+    drafts = list_drafts(org_id=org_id)
+    by_company_drafts: Dict[str, Dict[str, int]] = {}
+    for d in drafts:
+        cid = str(d.get("company_id") or "")
+        if not cid:
+            continue
+        bucket = by_company_drafts.setdefault(cid, {"draft": 0, "submitted": 0, "accepted": 0, "rejected": 0})
+        st = str(d.get("status") or "draft")
+        if st in bucket:
+            bucket[st] += 1
+
+    open_queue: Dict[str, Dict[str, Any]] = {}
+    for item in lq.list_queue(org_id=org_id):
+        if item.get("status") not in ("queued", "in_progress"):
+            continue
+        cid = str(item.get("company_id") or "")
+        if cid and cid not in open_queue:
+            open_queue[cid] = item
+
+    all_rows: List[Dict[str, Any]] = []
+
+    for c in repository.list_company_summaries()[:800]:
+        cid = c.id
+        dcounts = by_company_drafts.get(cid) or {"draft": 0, "submitted": 0, "accepted": 0, "rejected": 0}
+        q_item = open_queue.get(cid)
+        st = _stage_for(
+            quality=c.data_quality or "",
+            tier=c.confidence_tier,
+            drafts_draft=int(dcounts.get("draft") or 0),
+            drafts_submitted=int(dcounts.get("submitted") or 0),
+            queue_open=bool(q_item),
+        )
+        # Skip empty scaffolds; keep every name that is in the labeling pipeline.
+        if st == "scaffold" and not dcounts.get("draft") and not dcounts.get("submitted") and not q_item:
+            continue
+        all_rows.append(
+            {
+                "company_id": cid,
+                "ticker": c.ticker,
+                "name": c.name,
+                "data_quality": c.data_quality,
+                "gci_score": c.gci_score,
+                "confidence_tier": c.confidence_tier,
+                "closed_periods": int(c.closed_periods or 0),
+                "metrics_scored": int(getattr(c, "metrics_scored", 0) or 0),
+                "as_of": c.as_of,
+                "stage": st,
+                "stage_label": STAGE_LABEL.get(st, st),
+                "rankable": is_rankable(c.confidence_tier),
+                "drafts": dcounts,
+                "queue_status": (q_item or {}).get("status"),
+                "queue_priority": (q_item or {}).get("priority"),
+                "actions": _actions_for(st, cid),
+            }
+        )
+
+    if stage:
+        all_rows = [r for r in all_rows if r["stage"] == stage]
+
+    stage_order = {s: i for i, s in enumerate(STAGES)}
+    all_rows.sort(
+        key=lambda r: (
+            stage_order.get(r["stage"], 99),
+            0 if r.get("queue_priority") == "high" else 1,
+            (r.get("ticker") or "").upper(),
+        )
+    )
+    rows = all_rows[: max(1, int(limit))]
+    counts = {s: 0 for s in STAGES}
+    for r in all_rows:
+        counts[r["stage"]] = counts.get(r["stage"], 0) + 1
+
+    return {
+        "count": len(rows),
+        "total": len(all_rows),
+        "counts_by_stage": counts,
+        "stages": [{"id": s, "label": STAGE_LABEL[s]} for s in STAGES],
+        "rows": rows,
+        "note": (
+            "Labeler drafts and submits; a different reviewer accepts. "
+            "Desk Review is for extract/filing accept, not the hand-label merge. "
+            "Ranked names need an established or deep confidence tier."
+        ),
+    }

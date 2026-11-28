@@ -369,7 +369,7 @@ METRICS: List[Dict[str, Any]] = [
         "direction": "two_sided",
         "markets": ["US"],
     },
-    # GRIL universal / operating drivers (v2.0). New ids only; no published row uses them yet.
+    # Optional GRIL extended metrics (INTELLENS_GRIL_EXTENDED=1). Not in extract until then.
     {
         "id": "tax_rate_pct",
         "display_name": "Effective tax rate %",
@@ -380,6 +380,7 @@ METRICS: List[Dict[str, Any]] = [
         "tier": "core",
         "bands_preferred": True,
         "direction": "two_sided",
+        "gril_extended": True,
     },
     {
         "id": "roce_pct",
@@ -390,6 +391,7 @@ METRICS: List[Dict[str, Any]] = [
         "aliases": ["roce", "return_on_capital_employed"],
         "tier": "core",
         "bands_preferred": True,
+        "gril_extended": True,
     },
     {
         "id": "roe_pct",
@@ -400,6 +402,7 @@ METRICS: List[Dict[str, Any]] = [
         "aliases": ["roe", "return_on_equity"],
         "tier": "core",
         "bands_preferred": True,
+        "gril_extended": True,
     },
     {
         "id": "shares_change_pct",
@@ -411,6 +414,7 @@ METRICS: List[Dict[str, Any]] = [
         "tier": "core",
         "bands_preferred": True,
         "direction": "two_sided",
+        "gril_extended": True,
     },
     {
         "id": "dividend_payout_pct",
@@ -422,6 +426,7 @@ METRICS: List[Dict[str, Any]] = [
         "tier": "core",
         "bands_preferred": True,
         "direction": "two_sided",
+        "gril_extended": True,
     },
     {
         "id": "asp_growth_pct",
@@ -432,6 +437,7 @@ METRICS: List[Dict[str, Any]] = [
         "aliases": ["asp_growth", "price_realisation_growth", "realisation_growth_pct"],
         "tier": "sector",
         "bands_preferred": True,
+        "gril_extended": True,
     },
     {
         "id": "headcount_growth_pct",
@@ -443,6 +449,7 @@ METRICS: List[Dict[str, Any]] = [
         "tier": "sector",
         "bands_preferred": True,
         "direction": "two_sided",
+        "gril_extended": True,
     },
 ]
 
@@ -454,9 +461,28 @@ def metric_markets(metric: Dict[str, Any]) -> Optional[Sequence[str]]:
     return metric.get("markets") or _UNIT_MARKETS.get(str(metric.get("unit") or ""))
 
 
-def metrics_for_market(market_id: str) -> List[Dict[str, Any]]:
+def metrics_for_market(market_id: str, *, include_gril_extended: Optional[bool] = None) -> List[Dict[str, Any]]:
+    """Metrics eligible for extract in ``market_id``.
+
+    Extended GRIL metrics (``gril_extended: True``) stay out of the extract prompt
+    unless ``INTELLENS_GRIL_EXTENDED=1`` or ``include_gril_extended=True``.
+    """
     mid = (market_id or "").upper()
-    return [m for m in METRICS if not metric_markets(m) or mid in (metric_markets(m) or ())]
+    if include_gril_extended is None:
+        try:
+            from app.services.feature_flags import gril_extended_enabled
+
+            include_gril_extended = gril_extended_enabled()
+        except Exception:
+            include_gril_extended = False
+    out: List[Dict[str, Any]] = []
+    for m in METRICS:
+        if metric_markets(m) and mid not in (metric_markets(m) or ()):
+            continue
+        if m.get("gril_extended") and not include_gril_extended:
+            continue
+        out.append(m)
+    return out
 
 #: Which side of the guided range is good news. ``higher`` (default): above the
 #: range is a beat. ``lower``: below the range is a beat (costs, days).

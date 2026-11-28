@@ -52,7 +52,7 @@ A company with no quantified guidance keeps one `coverage_reason` sentence. Its 
 | Withdrawal flag | `services/guidance_flags.py` | −15 only after `set_by` |
 | Scoreboard | `jobs/guidance_coverage.py` | Same command |
 | Dossier thread | `frontend/src/components/ThreadTimeline.tsx`, `EvidenceTable.tsx`, `RecordSentence.tsx` | Guest anatomy in rule `frontend-ux`: header, delivery record, evidence, revisions, how-calculated, links |
-| Workbench | `frontend/src/pages/DeskPage.tsx` `?tab=labeling` and `?tab=review` | Guests do not see Run extract |
+| Workbench | `/labeling` (`LabelingPage`) · Desk `?tab=review` | Guests do not see Run extract; old Desk `?tab=labeling` redirects |
 
 Map: `docs/kb/19-reuse-and-source-once.md`. Filing walk behaviour: `docs/kb/18-filing-walk.md`.
 

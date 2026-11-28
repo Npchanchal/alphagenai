@@ -209,7 +209,7 @@ export const GLOSSARY: Record<string, GlossaryTerm> = {
   labeling_queue: {
     id: "labeling_queue",
     term: "Labeling priority queue",
-    tip: "Enterprise backlog for priority hand-labeling. Queues a company for analyst labeling; no actuals are invented.",
+    tip: "Desk backlog for hand-checking guidance vs actual from the IR filing. Queuing a company does not invent numbers.",
   },
   one_stop: {
     id: "one_stop",

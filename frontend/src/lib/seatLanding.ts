@@ -18,7 +18,7 @@ export function seatLanding(role?: string | null, companyScope?: string[] | null
     case "reviewer":
       return "/desk?tab=review";
     case "labeler":
-      return "/desk?tab=labeling";
+      return "/labeling";
     default:
       return "/tracker";
   }

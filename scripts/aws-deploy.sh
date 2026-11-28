@@ -56,6 +56,9 @@ _load_tf_env() {
       GEMINI_API_KEY)
         [[ -z "${TF_VAR_gemini_api_key:-}" ]] && export TF_VAR_gemini_api_key="$val"
         ;;
+      AWS_BEARER_TOKEN_BEDROCK|INTELLENS_BEDROCK_API_KEY)
+        [[ -z "${TF_VAR_bedrock_api_key:-}" ]] && export TF_VAR_bedrock_api_key="$val"
+        ;;
       FORCE_HTTPS)
         v="$(printf '%s' "$val" | tr '[:upper:]' '[:lower:]')"
         case "$v" in true|1|yes|on) export TF_VAR_force_https=true ;; esac

@@ -16,7 +16,7 @@
 | Org seats / plan entitlements | **Shipped** — Pilot 5 / Desk 25 / One-Stop 40 |
 | Soft API rate limits | **Shipped** — `RATE_LIMIT_RPM` (default 300, per visitor IP or API key) |
 | SSO OIDC | **Shipped** — authorize → token → session when `OIDC_*` set; HTML bridge for browser; see `docs/OIDC.md` |
-| Labeling priority queue | **Shipped** — Desk tab + `/api/labeling/queue` |
+| Labeling priority queue | **Shipped** — `/labeling` + `/api/labeling/queue` |
 | Research estimates | **Shipped** — no silent demo street (`ALLOW_DEMO_STREET`) |
 | Charts / market tape | **Honest** — FMP when `INTELLENS_FMP_API_KEY` set on ECS; else demo |
 | Live AlphaHunter | **Shipped** — `ALPHAHUNTER_API_URL` live pull + paste fallback |

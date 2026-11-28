@@ -1520,6 +1520,16 @@ export type PortfolioProduct = {
   endpoints: string[];
   ui: string[];
   docs: string;
+  available?: string[];
+  missing?: string[];
+  not_offered?: string[];
+  note?: string;
+};
+
+export type PortfolioNotOffered = {
+  id: string;
+  name: string;
+  reason: string;
 };
 
 export function fetchProductsCatalog(): Promise<{
@@ -1530,6 +1540,7 @@ export function fetchProductsCatalog(): Promise<{
   catalog_doc: string;
   roadmap_doc: string;
   products: PortfolioProduct[];
+  not_offered?: PortfolioNotOffered[];
 }> {
   return getJson("/api/products");
 }
@@ -4758,6 +4769,52 @@ export function fetchLabelCompanies(): Promise<{
   }[];
 }> {
   return getJson("/api/labeling/companies", { headers: authHeaders() });
+}
+
+export type LabelBoardAction = {
+  id: string;
+  label: string;
+  href: string;
+  role: "labeler" | "reviewer" | "steward" | "any" | string;
+};
+
+export type LabelBoardRow = {
+  company_id: string;
+  ticker: string;
+  name: string;
+  data_quality?: string | null;
+  gci_score?: number | null;
+  confidence_tier?: string | null;
+  closed_periods?: number;
+  metrics_scored?: number;
+  as_of?: string | null;
+  stage: string;
+  stage_label: string;
+  rankable?: boolean;
+  drafts?: { draft?: number; submitted?: number; accepted?: number; rejected?: number };
+  queue_status?: string | null;
+  queue_priority?: string | null;
+  actions: LabelBoardAction[];
+};
+
+export function fetchLabelBoard(opts?: {
+  limit?: number;
+  stage?: string;
+}): Promise<{
+  count: number;
+  total: number;
+  counts_by_stage: Record<string, number>;
+  stages: { id: string; label: string }[];
+  rows: LabelBoardRow[];
+  note: string;
+}> {
+  const params = new URLSearchParams();
+  if (opts?.limit != null) params.set("limit", String(opts.limit));
+  if (opts?.stage) params.set("stage", opts.stage);
+  const qs = params.toString();
+  return getJson(`/api/labeling/board${qs ? `?${qs}` : ""}`, {
+    headers: authHeaders(),
+  });
 }
 
 export function fetchLabelDrafts(opts?: {

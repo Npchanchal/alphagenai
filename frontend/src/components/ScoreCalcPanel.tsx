@@ -20,11 +20,12 @@ export default function ScoreCalcPanel({
   const closed = (detail.outcomes ?? []).filter((o) => o.actual_value != null);
   const pending = (detail.outcomes ?? []).filter((o) => o.label === "pending").length;
   const deduction = detail.audit_deduction ?? 0;
+  const scoreLabel = formatCompanyScore(detail.gci_score, 1, detail.coverage_status);
 
   return (
     <div className="landing-example-calc" data-testid={testId}>
       <strong>
-        {t("landing.example.calcTitle", { score: formatCompanyScore(detail.gci_score) })}
+        {t("landing.example.calcTitle", { score: scoreLabel })}
       </strong>
       <ul>
         {Object.entries(detail.by_metric).map(([m, s]) => (
@@ -50,7 +51,7 @@ export default function ScoreCalcPanel({
       <p className="muted">
         {t(deduction > 0 ? "landing.example.calcTotalDeduction" : "landing.example.calcTotal", {
           deduction,
-          score: formatCompanyScore(detail.gci_score),
+          score: scoreLabel,
         })}
         {pending > 0 ? ` ${t("landing.example.calcPending", { n: pending })}` : ""}
         {showMethodLink ? (

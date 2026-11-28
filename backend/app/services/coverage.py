@@ -32,9 +32,9 @@ COVERAGE_STATUSES = frozenset(
 # sentence from coverage_reason() replaces these wherever one can be built.
 COVERAGE_LABELS = {
     SCORED: "Scored",
-    OPEN_PERIOD: "Guided year not yet closed",
-    FILING_IN_REVIEW: "Filings being checked",
-    NO_QUANTIFIED_GUIDANCE: "No numeric guidance found",
+    OPEN_PERIOD: "Guided year still open",
+    FILING_IN_REVIEW: "Filings still being read",
+    NO_QUANTIFIED_GUIDANCE: "No numeric guidance",
     LISTED_ONLY: "Filings not yet read",
 }
 
@@ -245,6 +245,20 @@ def coverage_status_for(
     if persisted.get("status") in COVERAGE_STATUSES and persisted.get("status") != LISTED_ONLY:
         return str(persisted["status"])
     return LISTED_ONLY
+
+
+STATUS_SORT = {
+    SCORED: 0,
+    OPEN_PERIOD: 1,
+    FILING_IN_REVIEW: 2,
+    NO_QUANTIFIED_GUIDANCE: 3,
+    LISTED_ONLY: 4,
+}
+
+
+def listing_status_rank(status: Optional[str]) -> int:
+    """Screener order: a score, then an open guided year, then filings still being read."""
+    return STATUS_SORT.get(status or "", len(STATUS_SORT))
 
 
 def coverage_label(status: Optional[str]) -> str:

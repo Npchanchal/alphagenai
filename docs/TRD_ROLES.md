@@ -151,7 +151,7 @@ Copy hygiene: extend `backend/tests/test_public_copy_hygiene.py` if a banned str
 | oversight | `/org/settings?section=audit` |
 | analyst | `/analyst` |
 | reviewer | `/desk?tab=review` |
-| labeler | `/desk?tab=labeling` |
+| labeler | `/labeling` |
 | viewer, guest | `/tracker` |
 | owner, admin | `/tracker` |
 

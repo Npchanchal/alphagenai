@@ -8,7 +8,7 @@ describe("seat landing", () => {
     expect(seatLanding("oversight")).toBe("/org/settings?section=audit");
     expect(seatLanding("analyst")).toBe("/analyst");
     expect(seatLanding("reviewer")).toBe("/desk?tab=review");
-    expect(seatLanding("labeler")).toBe("/desk?tab=labeling");
+    expect(seatLanding("labeler")).toBe("/labeling");
     expect(seatLanding("viewer")).toBe("/tracker");
     expect(seatLanding("owner")).toBe("/tracker");
     expect(seatLanding(undefined)).toBe("/tracker");

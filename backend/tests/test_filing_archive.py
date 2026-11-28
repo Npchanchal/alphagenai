@@ -163,6 +163,20 @@ def test_browse_filters_and_counts():
     assert [d["doc_id"] for d in dated["documents"]] == [docs["nse"]["doc_id"]]
 
 
+def test_filing_text_comes_from_s3_when_the_volume_copy_is_gone(_store, monkeypatch):
+    docs = _seed()
+    s3 = FakeS3()
+    filing_archive.archive_pending(client=s3)
+    text_file = docs["nse"].get("text_file")
+    if text_file:
+        (_store / "doc_text" / text_file).unlink()
+    doc_store._TEXT_CACHE.clear()
+    monkeypatch.setattr(filing_archive, "_s3_client", lambda: s3)
+    held = doc_store.get_document(docs["nse"]["doc_id"])
+    assert docs["nse"]["text"] in held["text"]
+    assert len(held["text"]) > 4000 or held["text"] == docs["nse"]["text"]
+
+
 def test_original_comes_from_s3_when_the_volume_copy_is_gone(_store):
     docs = _seed()
     s3 = FakeS3()

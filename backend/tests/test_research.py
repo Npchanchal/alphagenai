@@ -13,8 +13,13 @@ def test_search_skips_sample_transcripts():
     docs = research.build_documents()
     assert docs
     assert all(d.get("source") != "sample_transcript" for d in docs)
+    assert all("sample concall" not in (d.get("title") or "").lower() for d in docs)
     res = research.search_documents("constant currency", company_id="infy", limit=25)
     assert all(r.get("source") != "sample_transcript" for r in res["results"])
+    assert all("sample concall" not in (r.get("title") or "").lower() for r in res["results"])
+    assert research._is_sample_document(
+        {"source": "hand_labeled", "title": "INFY sample concall"}
+    )
 
 
 def test_chat_returns_citations_or_fallback():

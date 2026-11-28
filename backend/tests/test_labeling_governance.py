@@ -36,6 +36,33 @@ def test_scored_rows_carry_reviewer_and_dossier_stamp():
         assert o["reviewed_at"]
 
 
+def test_labeling_board_returns_stages_and_actions():
+    headers = {"X-API-Key": "intellens-onestop-labeler"}
+    res = client.get("/api/labeling/board?limit=40", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["count"] >= 1
+    assert "needs_label" in body["counts_by_stage"] or "ranked" in body["counts_by_stage"]
+    assert body["stages"]
+    row = body["rows"][0]
+    assert row["company_id"] and row["stage"] and row["stage_label"]
+    assert isinstance(row["actions"], list) and row["actions"]
+    assert all("href" in a and "role" in a for a in row["actions"])
+    # Infosys is hand-labeled Sensex — should appear as ranked or deepen.
+    infy = next((r for r in body["rows"] if r["company_id"] == "infy"), None)
+    if infy is None:
+        # May be beyond limit when filtering; fetch without limit pressure via stage
+        deep = client.get("/api/labeling/board?stage=ranked&limit=80", headers=headers).json()
+        deepen = client.get("/api/labeling/board?stage=deepen&limit=80", headers=headers).json()
+        infy = next(
+            (r for r in (deep.get("rows") or []) + (deepen.get("rows") or []) if r["company_id"] == "infy"),
+            None,
+        )
+    assert infy is not None
+    assert infy["stage"] in ("ranked", "deepen", "peer_review", "in_draft")
+    assert infy["data_quality"] == "hand_labeled"
+
+
 def test_accept_draft_writes_label_accept(tmp_path, monkeypatch):
     from app.data import audit_log
 

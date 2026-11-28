@@ -182,6 +182,87 @@ def test_bedrock_has_no_web_search(monkeypatch):
     assert llm_client.web_search_links("infosys investor relations") == []
 
 
+def test_titan_embeddings_use_the_runtime_key(monkeypatch):
+    monkeypatch.setenv("AWS_BEARER_TOKEN_BEDROCK", "runtime-key")
+    monkeypatch.setenv("INTELLENS_EMBED_MODEL", "amazon.titan-embed-text-v2:0")
+    monkeypatch.setenv("INTELLENS_BEDROCK_REGION", "ap-south-1")
+    sent = []
+
+    def fake(url, payload, key, timeout):
+        sent.append((url, payload, key))
+        return {"embedding": [0.1, 0.2]}
+
+    monkeypatch.setattr(llm_client, "_bedrock_bearer_post", fake)
+    assert llm_client.embed_texts(["filing text"]) == [[0.1, 0.2]]
+    assert sent[0][2] == "runtime-key"
+    assert sent[0][0].endswith("/model/amazon.titan-embed-text-v2%3A0/invoke")
+    assert sent[0][1]["dimensions"] == 1024
+
+
+def test_disclosure_model_uses_the_runtime_key_and_keeps_the_answer_text(monkeypatch):
+    monkeypatch.setenv("AWS_BEARER_TOKEN_BEDROCK", "runtime-key")
+    monkeypatch.setenv("INTELLENS_BEDROCK_REGION", "ap-south-1")
+    captured = {}
+
+    def fake(url, payload, key, timeout):
+        captured["url"] = url
+        captured["payload"] = payload
+        captured["key"] = key
+        captured["timeout"] = timeout
+        return {
+            "output": {"message": {"content": [
+                {"reasoningContent": {"reasoningText": {"text": "think"}}},
+                {"text": " ok "},
+            ]}},
+            "stopReason": "end_turn",
+            "usage": {"inputTokens": 3, "outputTokens": 4},
+        }
+
+    monkeypatch.setattr(llm_client, "_bedrock_bearer_post", fake)
+    monkeypatch.setattr(llm_client, "_bedrock", lambda timeout: (_ for _ in ()).throw(AssertionError("IAM client used")))
+    out = llm_client.chat_completion(
+        [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}],
+        max_tokens=300,
+        reasoning="low",
+        service_tier="flex",
+        bedrock_model="openai.gpt-oss-120b-1:0",
+    )
+    assert out == "ok"
+    assert captured["key"] == "runtime-key"
+    assert captured["url"] == (
+        "https://bedrock-runtime.ap-south-1.amazonaws.com"
+        "/model/openai.gpt-oss-120b-1%3A0/converse"
+    )
+    assert "modelId" not in captured["payload"]
+    assert captured["payload"]["serviceTier"] == {"type": "flex"}
+    assert captured["payload"]["additionalModelRequestFields"] == {"reasoning_effort": "low"}
+    assert llm_client.last_usage() == {"input": 3, "output": 4}
+
+
+def test_disclosure_model_falls_back_to_task_role_when_no_runtime_key(monkeypatch):
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+    monkeypatch.delenv("INTELLENS_BEDROCK_API_KEY", raising=False)
+    monkeypatch.setenv("INTELLENS_BEDROCK_REGION", "ap-south-1")
+    sent = {}
+
+    class FakeClient:
+        def converse(self, **kwargs):
+            sent.update(kwargs)
+            return {
+                "output": {"message": {"content": [{"text": "ok"}]}},
+                "stopReason": "end_turn",
+                "usage": {"inputTokens": 2, "outputTokens": 1},
+            }
+
+    monkeypatch.setattr(llm_client, "_bedrock", lambda timeout: FakeClient())
+    out = llm_client.chat_completion(
+        [{"role": "user", "content": "u"}],
+        bedrock_model="openai.gpt-oss-120b-1:0",
+    )
+    assert out == "ok"
+    assert sent["modelId"] == "openai.gpt-oss-120b-1:0"
+
+
 def test_extract_drops_unknown_metrics_and_keeps_the_rest(monkeypatch):
     reply = (
         '[{"metric": "capex_guidance", "guided_value": 26000, "quote_span": "capex of INR26,000 crore"},'

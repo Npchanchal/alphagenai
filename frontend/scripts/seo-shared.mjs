@@ -645,7 +645,18 @@ export function marketingBodyHtml(routePath, opts = {}) {
         <li>Accept or reject an extracted figure before it can enter a published score.</li>
         <li>Export cited reports, and point-in-time GCI history through the API, beside your market terminal.</li>
       </ul>
-      <p><a href="${SITE}/tracker">Open GCI Screener</a> · <a href="${SITE}/products#features">Tier features</a> · <a href="${SITE}/products#plans">Packages</a></p>
+      <p><a href="${SITE}/tracker">Open GCI Screener</a> · <a href="${SITE}/labeling">Guidance labeling</a> · <a href="${SITE}/products#plans">Packages</a></p>
+    </main>`,
+    "/labeling": `<main>
+      <h1>Guidance Labeling: Record Guided Ranges vs Results — CiteAlpha</h1>
+      <p class="seo-speakable">Dedicated hand-label desk for recording management guidance and reported results from IR filings. A second reviewer must accept before a row can enter a published GCI. Never invents actuals. Not investment advice.</p>
+      <h2>What labeling is for</h2>
+      <ul>
+        <li>Pick a company and period, then copy the guided range and the reported result from the IR source.</li>
+        <li>Attach the source URL and a short quote so a second reviewer can check the row.</li>
+        <li>Queue names that need priority hand-labeling; the queue does not invent numbers.</li>
+      </ul>
+      <p><a href="${SITE}/desk">Analyst Workbench</a> · <a href="${SITE}/tracker">GCI Screener</a> · <a href="${SITE}/products#plans">Packages</a></p>
     </main>`,
     "/research": `<main>
       <h1>Filing Search: Cite-Only Search of Indian Company Filings — CiteAlpha</h1>

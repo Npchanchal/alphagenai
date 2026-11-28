@@ -29,34 +29,52 @@ def _dual_cited(o) -> bool:
     return not is_pending_guidance_cite(o) and not is_source_verify_fail(o)
 
 
-def record_sentence(outcomes, metrics=None) -> str:
+def record_sentence(outcomes, metrics=None, periods_by_metric=None) -> str:
     return _sentence(
         [(o, classify_outcome(o).value) for o in outcomes if o.actual_value is not None and _dual_cited(o)],
         metrics=metrics,
+        periods_by_metric=periods_by_metric,
     )
 
 
-def record_sentence_from_views(views, metrics=None) -> str:
+def record_sentence_from_views(views, metrics=None, periods_by_metric=None) -> str:
     """Same sentence from dossier ``OutcomeView`` rows, whose ``label`` already excludes uncited rows."""
-    return _sentence([(o, o.label) for o in views if o.actual_value is not None], metrics=metrics)
+    return _sentence(
+        [(o, o.label) for o in views if o.actual_value is not None],
+        metrics=metrics,
+        periods_by_metric=periods_by_metric,
+    )
 
 
-def _sentence(labelled, metrics=None) -> str:
+def _primary_metric_id(closed_rows, metrics=None, periods_by_metric=None) -> Optional[str]:
+    """One metric for the sentence — the scored metric with the most closed periods."""
+    wanted = [m for m in (metrics or []) if m]
+    counts: Dict[str, int] = {}
+    for o, _lab in closed_rows:
+        mid = o.metric or ""
+        if not mid:
+            continue
+        if wanted and mid not in wanted:
+            continue
+        counts[mid] = counts.get(mid, 0) + 1
+    if not counts and wanted:
+        return wanted[0]
+    if not counts:
+        revenue = [o.metric for o, _ in closed_rows if "revenue" in (o.metric or "")]
+        return revenue[0] if revenue else (closed_rows[0][0].metric if closed_rows else None)
+    periods = periods_by_metric or {}
+    return max(counts, key=lambda m: (int(periods.get(m) or 0), counts[m], m))
+
+
+def _sentence(labelled, metrics=None, periods_by_metric=None) -> str:
     closed_rows = [(o, lab) for o, lab in labelled if lab in CLOSED]
-    wanted = {m for m in (metrics or []) if m}
-    scored = [r for r in closed_rows if r[0].metric in wanted] if wanted else []
-    if scored:
-        focus = scored
-    elif wanted:
-        focus = closed_rows
-    else:
-        revenue = [r for r in closed_rows if "revenue" in (r[0].metric or "")]
-        focus = revenue or closed_rows
+    primary = _primary_metric_id(closed_rows, metrics=metrics, periods_by_metric=periods_by_metric)
+    focus = [r for r in closed_rows if r[0].metric == primary] if primary else []
     if not focus:
         return "No closed, dual-cited results yet."
     missed = sorted({r[0].period for r in focus if r[1] == OutcomeLabel.MISSED.value})
     met_or_beat = sum(1 for r in focus if r[1] in (OutcomeLabel.MET.value, OutcomeLabel.EXCEEDED.value))
-    metric_label = display_name_for(focus[0][0].metric)
+    metric_label = display_name_for(primary or focus[0][0].metric)
     closed = len(focus)
     if met_or_beat == 0:
         if closed == 1:
@@ -139,7 +157,11 @@ def list_indexable_dossiers() -> List[Dict[str, Any]]:
         gci = meta.get("gci_score")
         if gci is None:
             continue
-        sentence = record_sentence(outcomes, metrics=list(meta.get("by_metric") or {}))
+        sentence = record_sentence(
+            outcomes,
+            metrics=list(meta.get("by_metric") or {}),
+            periods_by_metric=meta.get("periods_by_metric") or {},
+        )
         as_of = meta.get("as_of")
         tier = meta.get("confidence_tier")
         rows.append(

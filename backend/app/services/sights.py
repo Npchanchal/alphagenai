@@ -210,9 +210,11 @@ def delivery_themes(
     by_metric: Dict[str, Counter[str]] = defaultdict(Counter)
     rows_out: List[Dict[str, Any]] = []
 
+    from app.data.markets import company_market_id
     from app.data.seed import list_companies
 
-    companies = list_companies()
+    # Disclosure Explorer is the India compare surface; other markets stay off this list.
+    companies = [c for c in list_companies() if company_market_id(c) == "IN"]
     for c in companies:
         if company_id and c["id"] != company_id:
             continue

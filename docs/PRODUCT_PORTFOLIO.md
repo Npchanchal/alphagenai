@@ -17,13 +17,16 @@ Every SKU must:
 
 | Bundle | Hero job | Primary buyer | Status |
 |---|---|---|---|
-| **CiteAlpha Score** | GCI 0–100 + peer delivery benchmarks | Buy-side / sell-side | Live (core) |
-| **CiteAlpha Cite** | Mandatory primary citations + Research Terminal | Research ops / AI copilots | Live (core) · API packaging |
-| **CiteAlpha Radar** | Guidance change / miss / drop / withdrawal feed | PMs, risk, IR-watch | Live alerts · productize |
-| **CiteAlpha Ledger** | Promise ledger / accountability dossier | Compliance, credit, IR, board | Partial (`promise_brief`) · expand |
-| **CiteAlpha Data** | PIT guidance-outcome dataset + factor export | Quant / alt-data | Live PIT · license packaging |
-| **CiteAlpha Sights** | India disclosure research OS (search, cite GenAI, grids, agents) | India equity desks | Live · `/sights` |
+| **CiteAlpha Score** | GCI 0–100 + peer delivery benchmarks | Buy-side / sell-side | Live (core) · India only; most Sensex still unscored |
+| **CiteAlpha Cite** | Mandatory primary citations + Research Terminal | Research ops / AI copilots | Live (core) · vernacular digest still missing as a packaged product |
+| **CiteAlpha Radar** | Guidance change / miss / drop / withdrawal feed | PMs, risk, IR-watch | Live alerts · digests/webhooks live in Analyst (Radar digest APIs retired) |
+| **CiteAlpha Ledger** | Promise ledger / accountability dossier | Compliance, credit, IR, board | Partial · board pack and Narrative Consistency still missing |
+| **CiteAlpha Data** | PIT guidance-outcome dataset + factor export | Quant / alt-data | Live PIT · KPI dictionary depth still thin |
+| **CiteAlpha Sights** | Disclosure Explorer (themes, street, field, grid, deep dive) | India equity desks | Partial · `/sights` · Search/Ask/Boards/Agents retired into Research/Analyst |
 | **CiteAlpha Holdings** | Holdings-weighted published GCI, coverage, residual assets | MF, PMS, AIF, pension | Live · `/holdings` · admin-approved 30/45/60 day pilot, then a paid seat |
+| **Financial Ninja** | Desk valuation worksheets + delivery counts | Desk analysts | Desk module · `/ninja` · not a separate price, not a published GCI |
+
+Honest availability (live / missing / not offered) is on `GET /api/products` and the Product list on `/products`.
 
 One-pagers: [`docs/customer/skus/`](customer/skus/).
 
@@ -74,14 +77,14 @@ Implementation phases: [`PORTFOLIO_ROADMAP.md`](PORTFOLIO_ROADMAP.md).
 | 14b | Guidance evaluation file | Same analyst-reviewed rows, both citations required, for model and copilot checks |
 | 15 | KPI Dictionary / Metric Normalizer | India sector metric ontology (infrastructure, later) |
 
-### Inside Sights
+### Inside Sights (Disclosure Explorer)
 
 | # | Line | One-line |
 |---|---|---|
-| 16 | Sights Search + Business Lexicon | India IR search with synonym expand |
-| 17 | Sights Ask / Deep Dive / Compare Grid | Cite-only GenAI over disclosure corpus |
-| 18 | Street Context + Field Evidence | Public street vs guidance; labeled outcomes trail |
-| 19 | Desk Agents + Cite Export + Notify Hooks | Templated briefs, MD/CSV export, Radar hooks |
+| 16 | Themes + Street + Field | Live on `/sights` |
+| 17 | Deep Dive / Compare Grid | Live on `/sights` (flags on) |
+| 18 | Search / Ask / Boards | **Retired** → Filing Search (`/research`) |
+| 19 | Desk Agents + Cite Export + Notify Hooks | **Retired** → CiteAlpha Analyst (`/analyst`) |
 
 ### Channel (not standalone consumer)
 

@@ -35,7 +35,7 @@ def _api_embed_scores(query: str, docs: List[Dict[str, Any]]) -> Optional[List[f
         missing_texts = []
         vectors: List[Optional[List[float]]] = [None] * len(docs)
         for i, d in enumerate(docs):
-            did = str(d.get("id") or i)
+            did = f"{llm_client.embed_model()}:{d.get('id') or i}"
             if did in _EMBED_CACHE:
                 vectors[i] = _EMBED_CACHE[did]
             else:
@@ -44,7 +44,7 @@ def _api_embed_scores(query: str, docs: List[Dict[str, Any]]) -> Optional[List[f
         if missing_texts:
             new_vecs = llm_client.embed_texts(missing_texts)
             for j, vec in zip(missing_idx, new_vecs):
-                did = str(docs[j].get("id") or j)
+                did = f"{llm_client.embed_model()}:{docs[j].get('id') or j}"
                 _EMBED_CACHE[did] = vec
                 vectors[j] = vec
         qv = llm_client.embed_texts([query[:4000]])[0]
@@ -94,12 +94,23 @@ def ensure_doc_store_seeded() -> None:
         doc_store.seed_from_outcomes_and_transcripts()
 
 
+def _is_sample_document(doc: Dict[str, Any]) -> bool:
+    """Sample / catalog placeholders must not appear in Filing Search."""
+    source = str(doc.get("source") or "").strip().lower()
+    if source in {"sample_transcript", "ir_catalog"}:
+        return True
+    title = str(doc.get("title") or "").strip().lower()
+    if "sample" in title and ("concall" in title or "transcript" in title):
+        return True
+    return False
+
+
 def build_documents() -> List[Dict[str, Any]]:
     ensure_doc_store_seeded()
     cos = {c["id"]: c for c in get_data()["companies"]}
     docs = []
     for d in doc_store.list_documents():
-        if d.get("source") in {"sample_transcript", "ir_catalog"}:
+        if _is_sample_document(d):
             continue
         c = cos.get(d["company_id"], {})
         docs.append(

@@ -50,9 +50,24 @@ def _pit_len(cid: str) -> int:
 def test_public_list_deltas_only_when_citeable_pit():
     for r in _companies():
         n = _pit_len(r["id"])
-        if n < 4:
+        if n < 4 or r.get("confidence_tier") not in RANKABLE_TIERS:
             for k in HORIZONS:
-                assert r.get(k) is None, (r["id"], k, r.get(k))
+                assert r.get(k) is None, (r["id"], k, r.get(k), r.get("confidence_tier"))
+
+
+def test_provisional_scores_never_publish_delta_chips():
+    from app.services.repository import gci_change_bundle_for
+    from app.services.score_policy import TIER_PROVISIONAL
+
+    for r in _companies():
+        if r.get("confidence_tier") != TIER_PROVISIONAL:
+            continue
+        for k in HORIZONS:
+            assert r.get(k) is None, (r["id"], k, r.get(k))
+        b = gci_change_bundle_for(r["id"])
+        assert b.get("series_kind") != "citeable_pit", r["id"]
+        for k in HORIZONS:
+            assert b.get(k) is None, (r["id"], k)
 
 
 def test_changes_endpoint_never_returns_synthetic_series():

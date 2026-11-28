@@ -347,14 +347,21 @@ def radar_feed(
     company_id: Optional[str] = None,
     limit: int = 50,
     include_revisions: bool = True,
+    market: Optional[str] = "IN",
 ) -> Dict[str, Any]:
-    """CiteAlpha Radar — guidance change / miss / drop / withdrawal feed."""
+    """CiteAlpha Radar — guidance change / miss / drop / withdrawal feed.
+
+    Defaults to India. Pass ``market=`` for another desk market; omit only when
+    the desk explicitly wants every market (``market=`` empty string → all).
+    """
     from app.services import portfolio as portfolio_svc
 
+    mid = None if market == "" else (market or "IN")
     return portfolio_svc.radar_feed(
         company_id=company_id,
         limit=limit,
         include_revisions=include_revisions,
+        market=mid,
     )
 
 
@@ -2481,6 +2488,22 @@ def labeling_queue_companies(
 
     rows = lbl.queue_companies(limit=limit)
     return {"count": len(rows), "companies": rows}
+
+
+@router.get("/api/labeling/board")
+def labeling_board(
+    limit: int = 120,
+    stage: Optional[str] = None,
+    auth=Depends(require_feature("labeling")),
+) -> Dict[str, Any]:
+    """Stock × pipeline stage matrix with role-tagged next actions."""
+    from app.services import labeling as lbl
+
+    return lbl.board(
+        org_id=auth.get("org_id") or auth.get("org"),
+        limit=limit,
+        stage=stage,
+    )
 
 
 @router.get("/api/labeling/drafts")

@@ -19,8 +19,27 @@ def test_us_p01_products_catalog():
     body = r.json()
     assert body["product"] == "CiteAlpha Portfolio"
     ids = {p["id"] for p in body["products"]}
-    assert ids == {"score", "cite", "radar", "ledger", "data", "sights", "holdings"}
+    assert ids == {"score", "cite", "radar", "ledger", "data", "sights", "holdings", "ninja"}
     assert "Not investment advice" in body["disclaimer"]
+    assert body["not_offered"]
+    assert {x["id"] for x in body["not_offered"]} >= {
+        "sentiment",
+        "advice",
+        "sights_search_ask",
+        "radar_digest_api",
+    }
+    for p in body["products"]:
+        assert p["status"] in {"live", "partial", "later", "desk_module"}
+        assert isinstance(p.get("available"), list)
+        assert isinstance(p.get("missing"), list)
+        assert isinstance(p.get("not_offered"), list)
+    sights = next(p for p in body["products"] if p["id"] == "sights")
+    assert sights["status"] == "partial"
+    assert "/sights/search" not in sights["ui"]
+    assert any("Filing Search" in x for x in sights["not_offered"])
+    ledger = next(p for p in body["products"] if p["id"] == "ledger")
+    assert ledger["status"] == "partial"
+    assert ledger["missing"]
 
 
 def test_us_p02_radar_feed():

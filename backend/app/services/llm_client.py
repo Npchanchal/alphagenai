@@ -45,6 +45,16 @@ def bedrock_region() -> str:
     )
 
 
+def bedrock_api_key() -> Optional[str]:
+    """Long-lived Bedrock runtime key. IAM SigV4 is not used when this is set."""
+    key = (
+        os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
+        or os.environ.get("INTELLENS_BEDROCK_API_KEY")
+        or ""
+    ).strip()
+    return key or None
+
+
 def is_gemini() -> bool:
     return not is_bedrock() and "generativelanguage.googleapis.com" in llm_base_url()
 
@@ -167,18 +177,27 @@ def chat_completion(
     reasoning: Optional[str] = None,
     timeout: float = 45.0,
     service_tier: Optional[str] = None,
+    bedrock_model: Optional[str] = None,
 ) -> str:
-    """``max_tokens`` budgets the answer; Gemini's hidden reasoning gets its own headroom."""
-    if is_bedrock():
-        return _bedrock_chat(
-            messages,
+    """``max_tokens`` budgets the answer; Gemini's hidden reasoning gets its own headroom.
+
+    ``bedrock_model`` sends this one call through Bedrock runtime (the disclosure
+    reader) and leaves search and embeddings on the process provider.
+    """
+    if is_bedrock() or bedrock_model:
+        ask = dict(
+            messages=messages,
             temperature=temperature,
             max_tokens=max_tokens,
             wait=wait,
             reasoning=reasoning,
             timeout=timeout,
             service_tier=service_tier,
+            model=bedrock_model or llm_chat_model(),
         )
+        if bedrock_api_key():
+            return _bedrock_bearer_chat(**ask)
+        return _bedrock_chat(**ask)
     payload: Dict[str, Any] = {
         "model": llm_chat_model(),
         "temperature": temperature,
@@ -227,20 +246,15 @@ def _bedrock(timeout: float) -> Any:
     return _BEDROCK_CLIENTS[key]
 
 
-def _bedrock_chat(
+def _bedrock_request(
     messages: Sequence[Dict[str, str]],
     *,
+    model: str,
     temperature: float,
     max_tokens: int,
-    wait: bool,
     reasoning: Optional[str],
-    timeout: float,
     service_tier: Optional[str],
-) -> str:
-    """Converse API. Errors read like the HTTP path (``LLM HTTP 429``) so callers retry the same way."""
-    from botocore.exceptions import ClientError
-
-    model = llm_chat_model()
+) -> Dict[str, Any]:
     request: Dict[str, Any] = {
         "modelId": model,
         "messages": [
@@ -255,6 +269,90 @@ def _bedrock_chat(
         request["additionalModelRequestFields"] = {"reasoning_effort": reasoning}
     if service_tier:
         request["serviceTier"] = {"type": service_tier}
+    return request
+
+
+def _bedrock_answer(doc: Dict[str, Any]) -> str:
+    usage = doc.get("usage") or {}
+    _note_usage(usage.get("inputTokens"), usage.get("outputTokens"))
+    if doc.get("stopReason") == "max_tokens":
+        raise RuntimeError("LLM answer cut off at max_tokens")
+    blocks = ((doc.get("output") or {}).get("message") or {}).get("content") or []
+    return "".join(str(b["text"]) for b in blocks if isinstance(b, dict) and "text" in b).strip()
+
+
+def _bedrock_bearer_post(url: str, payload: Dict[str, Any], key: str, timeout: float) -> Dict[str, Any]:
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="replace")[:500]
+        raise RuntimeError(f"LLM HTTP {e.code}: {body}") from e
+
+
+def _bedrock_bearer_chat(
+    messages: Sequence[Dict[str, str]],
+    *,
+    temperature: float,
+    max_tokens: int,
+    wait: bool,
+    reasoning: Optional[str],
+    timeout: float,
+    service_tier: Optional[str],
+    model: str,
+) -> str:
+    """Converse over HTTPS with a Bedrock API key. The answer is the text block, not the reasoning trace."""
+    from urllib.parse import quote
+
+    key = bedrock_api_key()
+    if not key:
+        raise RuntimeError("LLM HTTP 401: Bedrock API key is not set")
+    request = _bedrock_request(
+        messages,
+        model=model,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        reasoning=reasoning,
+        service_tier=service_tier,
+    )
+    model_id = str(request.pop("modelId"))
+    url = (
+        f"https://bedrock-runtime.{bedrock_region()}.amazonaws.com"
+        f"/model/{quote(model_id, safe='')}/converse"
+    )
+    _acquire_slot(wait=wait)
+    return _bedrock_answer(_bedrock_bearer_post(url, request, key, timeout))
+
+
+def _bedrock_chat(
+    messages: Sequence[Dict[str, str]],
+    *,
+    temperature: float,
+    max_tokens: int,
+    wait: bool,
+    reasoning: Optional[str],
+    timeout: float,
+    service_tier: Optional[str],
+    model: str,
+) -> str:
+    """Converse API via the task role. Errors read like the HTTP path (``LLM HTTP 429``) so callers retry the same way."""
+    from botocore.exceptions import ClientError
+
+    request = _bedrock_request(
+        messages,
+        model=model,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        reasoning=reasoning,
+        service_tier=service_tier,
+    )
     _acquire_slot(wait=wait)
     try:
         doc = _bedrock(timeout).converse(**request)
@@ -262,12 +360,7 @@ def _bedrock_chat(
         err = e.response.get("Error") or {}
         status = _BEDROCK_RETRYABLE.get(str(err.get("Code")), e.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 400))
         raise RuntimeError(f"LLM HTTP {status}: {err.get('Code')} {str(err.get('Message'))[:400]}") from e
-    usage = doc.get("usage") or {}
-    _note_usage(usage.get("inputTokens"), usage.get("outputTokens"))
-    if doc.get("stopReason") == "max_tokens":
-        raise RuntimeError("LLM answer cut off at max_tokens")
-    blocks = ((doc.get("output") or {}).get("message") or {}).get("content") or []
-    return "".join(str(b["text"]) for b in blocks if "text" in b).strip()
+    return _bedrock_answer(doc)
 
 
 def search_model() -> str:
@@ -369,15 +462,40 @@ def web_search_links(prompt: str, *, timeout: float = 120.0) -> List[Dict[str, s
     return links
 
 
+def _bedrock_bearer_embed(texts: Sequence[str], model: str) -> List[List[float]]:
+    """Titan embeddings through the same runtime key as filing reads."""
+    from urllib.parse import quote
+
+    key = bedrock_api_key()
+    if not key:
+        raise RuntimeError("LLM HTTP 401: Bedrock API key is not set")
+    url = f"https://bedrock-runtime.{bedrock_region()}.amazonaws.com/model/{quote(model, safe='')}/invoke"
+    out: List[List[float]] = []
+    for text in texts:
+        _acquire_slot(wait=False)
+        doc = _bedrock_bearer_post(
+            url,
+            {"inputText": text[:8000], "dimensions": 1024, "normalize": True},
+            key,
+            60.0,
+        )
+        out.append(list(doc.get("embedding") or []))
+    return out
+
+
 def embed_texts(texts: Sequence[str]) -> List[List[float]]:
     if not texts:
         return []
+    model = embed_model()
+    if bedrock_api_key() and (is_bedrock() or model.startswith("amazon.")):
+        titan = model if model.startswith("amazon.") else "amazon.titan-embed-text-v2:0"
+        return _bedrock_bearer_embed(texts, titan)
     if is_bedrock():
         client = _bedrock(60.0)
         out = []
         for text in texts:
             _acquire_slot(wait=False)
-            resp = client.invoke_model(modelId=embed_model(), body=json.dumps({"inputText": text}))
+            resp = client.invoke_model(modelId=model, body=json.dumps({"inputText": text}))
             out.append(list(json.loads(resp["body"].read()).get("embedding") or []))
         return out
     # OpenAI embeds API accepts batch

@@ -979,6 +979,7 @@ def test_roll_daily_walks_unsearched_first_and_stops_on_budget(monkeypatch):
         return {"coverage_status": LISTED_ONLY, "ingest": {"results": []}}
 
     monkeypatch.setattr(ic, "process_company", fake_process)
+    monkeypatch.setattr(ic, "_companies_with_stored_filings", lambda ids: [])
     monkeypatch.setattr(ic, "budget_remaining", lambda bucket="fetch": budget["left"])
     report = ic.roll_daily("all")
     assert calls == ["tcs", "wipro"]
@@ -987,10 +988,109 @@ def test_roll_daily_walks_unsearched_first_and_stops_on_budget(monkeypatch):
     assert seen["tcs"]["last_discovery"] and seen["wipro"]["last_discovery"]
 
 
+def test_listing_status_puts_a_score_before_an_open_year():
+    from app.services.coverage import listing_status_rank
+
+    assert listing_status_rank("scored") < listing_status_rank("open_period")
+    assert listing_status_rank("open_period") < listing_status_rank("filing_in_review")
+    assert listing_status_rank("filing_in_review") < listing_status_rank("no_quantified_guidance")
+    assert listing_status_rank("no_quantified_guidance") < listing_status_rank("listed_only")
+
+
+def test_stored_filing_names_keep_external_text_and_skip_labeled(monkeypatch):
+    from app.services import india_coverage as ic
+
+    docs = [
+        {"company_id": "short", "text": "hi", "review_status": "accepted"},
+        {"company_id": "held", "text": "", "text_file": "abc.txt", "text_chars": 8000, "review_status": "accepted"},
+        {"company_id": "labeled", "text": "x" * 80, "review_status": "accepted"},
+        {"company_id": "pack", "text": "auto corpus pack of filings", "text_chars": 100, "review_status": "accepted"},
+    ]
+    monkeypatch.setattr(ic, "_labeled_ids", lambda: {"labeled"})
+    monkeypatch.setattr("app.data.doc_store.list_documents", lambda **kwargs: docs)
+    assert ic._companies_with_stored_filings(["short", "held", "labeled", "pack"]) == ["held"]
+
+
+def test_roll_daily_reads_stored_filings_when_discovery_budget_is_spent(monkeypatch):
+    from app.services import india_coverage as ic
+
+    monkeypatch.setattr(ic, "_walk_ids", lambda cohort: ["empty_co", "held_co"])
+    monkeypatch.setattr(ic, "_companies_with_stored_filings", lambda ids: ["held_co"])
+    monkeypatch.setattr(ic, "_labeled_ids", lambda: set())
+    monkeypatch.setattr(ic, "_model_budget_left", lambda: 100)
+    monkeypatch.setattr(ic, "budget_remaining", lambda bucket="fetch": 0)
+    calls = []
+
+    def fake_process(cid, **kw):
+        calls.append((cid, kw.get("discover"), kw.get("live"), kw.get("extract")))
+        return {
+            "coverage_status": FILING_IN_REVIEW,
+            "ingest": {"results": []},
+            "extract": {"llm_calls": 4},
+        }
+
+    monkeypatch.setattr(ic, "process_company", fake_process)
+    report = ic.roll_daily("all")
+    assert calls == [("held_co", False, False, True)]
+    assert report["processed"] == 1
+    assert report["stopped"] == "daily_budget"
+
+
+def test_roll_daily_stops_the_read_when_the_model_budget_is_spent(monkeypatch):
+    from app.services import india_coverage as ic
+
+    monkeypatch.setattr(ic, "_walk_ids", lambda cohort: ["held_a", "held_b"])
+    monkeypatch.setattr(ic, "_companies_with_stored_filings", lambda ids: ["held_a", "held_b"])
+    monkeypatch.setattr(ic, "_labeled_ids", lambda: set())
+    monkeypatch.setattr(ic, "_model_budget_left", lambda: 10)
+    monkeypatch.setattr(ic, "budget_remaining", lambda bucket="fetch": 10)
+    calls = []
+
+    def fake_process(cid, **kw):
+        calls.append(cid)
+        return {
+            "coverage_status": FILING_IN_REVIEW,
+            "ingest": {"results": []},
+            "extract": {"llm_calls": 1, "budget_out": True},
+        }
+
+    monkeypatch.setattr(ic, "process_company", fake_process)
+    report = ic.roll_daily("all")
+    assert calls == ["held_a"]
+    assert report["stopped"] == "model_budget"
+    assert report["processed"] == 1
+
+
+def test_roll_daily_continues_after_one_failed_chunk(monkeypatch):
+    from app.services import india_coverage as ic
+
+    monkeypatch.setattr(ic, "_walk_ids", lambda cohort: ["held_a", "held_b"])
+    monkeypatch.setattr(ic, "_companies_with_stored_filings", lambda ids: ["held_a", "held_b"])
+    monkeypatch.setattr(ic, "_labeled_ids", lambda: set())
+    monkeypatch.setattr(ic, "_model_budget_left", lambda: 100)
+    monkeypatch.setattr(ic, "budget_remaining", lambda bucket="fetch": 10)
+    calls = []
+
+    def fake_process(cid, **kw):
+        calls.append(cid)
+        return {
+            "coverage_status": FILING_IN_REVIEW,
+            "ingest": {"results": []},
+            "extract": {"llm_calls": 2, "failed": 1 if cid == "held_a" else 0},
+        }
+
+    monkeypatch.setattr(ic, "process_company", fake_process)
+    report = ic.roll_daily("all")
+    assert calls == ["held_a", "held_b"]
+    assert report["processed"] == 2
+    assert report["stopped"] == "walked_all"
+
+
 def test_roll_daily_stops_when_budget_spent(monkeypatch):
     from app.services import india_coverage as ic
 
     monkeypatch.setattr(ic, "_walk_ids", lambda cohort: ["infy", "tcs"])
+    monkeypatch.setattr(ic, "_companies_with_stored_filings", lambda ids: [])
     monkeypatch.setattr(ic, "budget_remaining", lambda bucket="fetch": 0)
     report = ic.roll_daily("all")
     assert report["processed"] == 0 and report["stopped"] == "daily_budget"
@@ -1011,6 +1111,7 @@ def test_roll_daily_prioritises_incomplete_2019_lookback(monkeypatch):
         return {"coverage_status": LISTED_ONLY, "ingest": {"results": []}}
 
     monkeypatch.setattr(ic, "process_company", fake_process)
+    monkeypatch.setattr(ic, "_companies_with_stored_filings", lambda ids: [])
     monkeypatch.setattr(ic, "budget_remaining", lambda bucket="fetch": 10)
     ic.roll_daily("all", max_companies=3)
     # Incomplete lookback first (wipro never searched, then infy still on 2024);
@@ -1100,6 +1201,7 @@ def test_coverage_progress_reports_roll_and_budgets(monkeypatch, capsys):
         return {"coverage_status": LISTED_ONLY, "ingest": {"results": []}}
 
     monkeypatch.setattr(ic, "process_company", fake_process)
+    monkeypatch.setattr(ic, "_companies_with_stored_filings", lambda ids: [])
     monkeypatch.setattr(
         "app.services.filing_archive.status",
         lambda: {"pending": 3, "archived": 10, "configured": True},

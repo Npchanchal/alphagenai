@@ -15,9 +15,9 @@ export const NOT_SCORED_LABEL = "Not yet scored";
 
 const COVERAGE_LABELS: Record<string, string> = {
   scored: "Scored",
-  open_period: "Guided year not yet closed",
-  filing_in_review: "Filings being checked",
-  no_quantified_guidance: "No numeric guidance found",
+  open_period: "Guided year still open",
+  filing_in_review: "Filings still being read",
+  no_quantified_guidance: "No numeric guidance",
   listed_only: "Filings not yet read",
 };
 
@@ -456,23 +456,43 @@ export function buildRecordParts(
     actual_value: number | null;
   }>,
   metrics?: string[],
+  periodsByMetric?: Record<string, number>,
 ): RecordParts {
   const closedRows = outcomes.filter(
     (o) => o.actual_value != null && CLOSED_LABELS.has(o.label),
   );
-  const wanted = new Set((metrics || []).filter(Boolean));
-  const scored = wanted.size ? closedRows.filter((o) => wanted.has(o.metric)) : [];
-  const revenue = closedRows.filter((o) => o.metric.includes("revenue"));
-  const focus = scored.length ? scored : wanted.size ? closedRows : revenue.length ? revenue : closedRows;
+  const wanted = (metrics || []).filter(Boolean);
+  const pool = wanted.length ? closedRows.filter((o) => wanted.includes(o.metric)) : closedRows;
+  const counts = new Map<string, number>();
+  for (const o of pool) {
+    counts.set(o.metric, (counts.get(o.metric) || 0) + 1);
+  }
+  let primary = "";
+  if (counts.size) {
+    primary = [...counts.keys()].sort((a, b) => {
+      const pa = periodsByMetric?.[a] ?? 0;
+      const pb = periodsByMetric?.[b] ?? 0;
+      if (pb !== pa) return pb - pa;
+      const ca = counts.get(a) || 0;
+      const cb = counts.get(b) || 0;
+      if (cb !== ca) return cb - ca;
+      return a.localeCompare(b);
+    })[0];
+  } else if (wanted.length) {
+    primary = wanted[0];
+  } else {
+    const revenue = closedRows.find((o) => o.metric.includes("revenue"));
+    primary = revenue?.metric || closedRows[0]?.metric || "";
+  }
+  const focus = primary ? closedRows.filter((o) => o.metric === primary) : [];
   const missed = [...new Set(focus.filter((o) => o.label === "missed").map((o) => o.period))].sort();
   const metOrBeat = focus.filter((o) => o.label === "met" || o.label === "exceeded").length;
-  const metricId = focus[0]?.metric || "";
   return {
     metOrBeat,
     closed: focus.length,
     missed,
     missedClause: missed.length ? `; missed ${missed.join(", ")}` : "",
-    metricLabel: metricId ? metricDisplayName(metricId) : "guidance",
+    metricLabel: primary ? metricDisplayName(primary) : "guidance",
   };
 }
 

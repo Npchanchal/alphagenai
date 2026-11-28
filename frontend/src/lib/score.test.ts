@@ -204,6 +204,21 @@ describe("score helpers (W3)", () => {
     expect(parts.closed).toBe(1);
     expect(englishRecordSentence(parts)).toMatch(/EBITDA/);
   });
+
+  it("keeps one primary metric when several scored metrics are present", () => {
+    const parts = buildRecordParts(
+      [
+        { metric: "revenue_growth_pct", period: "FY24", label: "met", actual_value: 12 },
+        { metric: "arpo_growth_pct", period: "FY24", label: "exceeded", actual_value: 11 },
+        { metric: "arpo_growth_pct", period: "FY25", label: "missed", actual_value: 5.4 },
+      ],
+      ["revenue_growth_pct", "arpo_growth_pct"],
+      { revenue_growth_pct: 1, arpo_growth_pct: 2 },
+    );
+    expect(parts.metricLabel.toLowerCase()).toContain("arpo");
+    expect(parts.closed).toBe(2);
+    expect(parts.metOrBeat).toBe(1);
+  });
 });
 
 describe("dossier SEO (W5.1)", () => {

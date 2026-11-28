@@ -95,6 +95,55 @@ def _has_rows(company_id: str) -> bool:
     return bool((get_data().get("outcomes") or {}).get(company_id))
 
 
+def _labeled_ids() -> set:
+    """Hand-labeled dossiers keep their published rows, so the model is not spent on them."""
+    from app.data.seed import get_data
+
+    return {
+        str(c["id"])
+        for c in (get_data().get("companies") or [])
+        if c.get("data_quality") == "hand_labeled"
+    }
+
+
+def _model_budget_left() -> int:
+    from app.services.extract_pipeline import llm_daily_cap
+
+    return max(0, llm_daily_cap() - llm_budget_used())
+
+
+def _companies_with_stored_filings(ids: Sequence[str]) -> List[str]:
+    """Names in ``ids`` that already have a readable filing, in that same order.
+
+    A long filing keeps its body in ``text_file`` (or S3) and only a short preview
+    on the row, so either the preview or the external body counts.
+    """
+    from app.data import doc_store
+
+    wanted = set(ids)
+    labeled = _labeled_ids()
+    found = set()
+    for doc in doc_store.list_documents(hydrate=False):
+        cid = str(doc.get("company_id") or "")
+        if cid not in wanted or cid in found or cid in labeled:
+            continue
+        if doc.get("review_status") not in (None, "accepted"):
+            continue
+        if doc.get("source") == "hand_labeled_period_pack":
+            continue
+        text = str(doc.get("text") or "")
+        if "auto corpus pack" in text.lower():
+            continue
+        chars = len(text.strip())
+        try:
+            chars = max(chars, int(doc.get("text_chars") or 0))
+        except (TypeError, ValueError):
+            pass
+        if chars >= 40 or doc.get("text_file"):
+            found.add(cid)
+    return [cid for cid in ids if cid in found]
+
+
 def _has_exchange_filing(company_id: str) -> bool:
     from app.data import doc_store
 
@@ -259,10 +308,12 @@ def roll_daily(
     max_companies: Optional[int] = None,
     extract: Optional[bool] = None,
 ) -> Dict[str, Any]:
-    """Search filings for the least recently searched names until today's budget is spent.
+    """Read stored filings first, then search the names that still have none.
 
-    NSE names use the announcements API. BSE-only names use web search and issuer IR
-    (BSE's announcement API is not used). Dual-listed content is stored under its
+    A name with a filing already on file is read even when the discovery cap is
+    spent. The model cap stops that read. NSE names still to be searched use the
+    announcements API. BSE-only names use web search and issuer IR (BSE's
+    announcement API is not used). Dual-listed content is stored under its
     source URL host; the same PDF is not fetched twice.
     """
     do_extract = extract_enabled() if extract is None else extract
@@ -277,40 +328,69 @@ def roll_daily(
         return (reached, str(row.get("last_discovery") or ""), order[cid])
 
     ids.sort(key=walk_key)
+    stored = _companies_with_stored_filings(ids) if do_extract else []
+    stored_set = set(stored)
+    labeled = _labeled_ids()
     processed: List[Dict[str, Any]] = []
     stopped = "walked_all"
     _PROGRESS.update(
         running=True, cohort=cohort, started_at=_now(), total=len(ids), done=0,
         current=None, current_started_at=None, recent=[], extract=do_extract,
     )
+
+    def _record(cid: str, *, live: bool, discover: bool, extract: bool) -> bool:
+        """Process one name. False means the model budget stopped the walk."""
+        nonlocal stopped
+        _PROGRESS.update(current=cid, current_started_at=_now())
+        out = process_company(cid, live=live, extract=extract, discover=discover)
+        read = out.get("extract") or {}
+        # budget_out is the daily cap or a paused model. One failed chunk is retried next run.
+        capped = bool(extract) and bool(read.get("budget_out"))
+        incomplete = capped or bool(read.get("failed"))
+        if discover:
+            note_discovery(cid, since=None if incomplete else since)
+        row = {
+            "company_id": cid,
+            "coverage_status": out["coverage_status"],
+            "new_filings": sum(
+                1 for r in out["ingest"].get("results") or [] if r.get("action") == "upserted"
+            ),
+        }
+        processed.append(row)
+        step = {**row, "llm_calls": int(read.get("llm_calls") or 0), "finished_at": _now()}
+        _PROGRESS["done"] = len(processed)
+        _PROGRESS["recent"] = ([step] + _PROGRESS["recent"])[:10]
+        print(json.dumps({"india_coverage_step": {**step, "n": len(processed), "of": len(ids)}}), flush=True)
+        if capped:
+            stopped = "model_budget"
+            return False
+        return True
+
     try:
-        for cid in ids:
+        for cid in stored:
             if max_companies is not None and len(processed) >= max_companies:
                 stopped = "max_companies"
                 break
-            if budget_remaining("fetch") <= 0 or budget_remaining("discovery") <= 0:
-                stopped = "daily_budget"
+            if _model_budget_left() <= 0:
+                stopped = "model_budget"
                 break
-            _PROGRESS.update(current=cid, current_started_at=_now())
-            out = process_company(cid, live=True, extract=do_extract, discover=True)
-            read = out.get("extract") or {}
-            # Store-first: discovery lookback still advances; extract catches up later.
-            budget_out = bool(do_extract) and (
-                bool(read.get("budget_out")) or bool(read.get("failed"))
-            )
-            note_discovery(cid, since=None if budget_out else since)
-            row = {
-                "company_id": cid,
-                "coverage_status": out["coverage_status"],
-                "new_filings": sum(
-                    1 for r in out["ingest"].get("results") or [] if r.get("action") == "upserted"
-                ),
-            }
-            processed.append(row)
-            step = {**row, "llm_calls": int(read.get("llm_calls") or 0), "finished_at": _now()}
-            _PROGRESS["done"] = len(processed)
-            _PROGRESS["recent"] = ([step] + _PROGRESS["recent"])[:10]
-            print(json.dumps({"india_coverage_step": {**step, "n": len(processed), "of": len(ids)}}), flush=True)
+            if not _record(cid, live=False, discover=False, extract=True):
+                break
+        else:
+            for cid in ids:
+                if cid in stored_set:
+                    continue
+                if max_companies is not None and len(processed) >= max_companies:
+                    stopped = "max_companies"
+                    break
+                if budget_remaining("fetch") <= 0 or budget_remaining("discovery") <= 0:
+                    stopped = "daily_budget"
+                    break
+                if do_extract and _model_budget_left() <= 0:
+                    stopped = "model_budget"
+                    break
+                if not _record(cid, live=True, discover=True, extract=do_extract and cid not in labeled):
+                    break
     finally:
         _PROGRESS.update(running=False, current=None, current_started_at=None, finished_at=_now(),
                          stopped=stopped)

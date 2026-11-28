@@ -399,7 +399,11 @@ export default function CompanyDetailPage() {
       asOf: detail.as_of,
       dataQuality: detail.data_quality,
       recordSentence: englishRecordSentence(
-        buildRecordParts(detail.outcomes, Object.keys(detail.by_metric || {})),
+        buildRecordParts(
+          detail.outcomes,
+          Object.keys(detail.by_metric || {}),
+          detail.periods_by_metric || undefined,
+        ),
       ),
       tier: detail.confidence_tier,
     });
@@ -450,7 +454,10 @@ export default function CompanyDetailPage() {
   const hasMetricChanges =
     detail.by_metric_changes && Object.keys(detail.by_metric_changes).length > 0;
   // Score deltas are shown only from the reviewed point-in-time series (≥ 4 dates).
-  const hasCiteableDeltas = !!changes && changes.series_kind === "citeable_pit";
+  const hasCiteableDeltas =
+    !!changes &&
+    changes.series_kind === "citeable_pit" &&
+    detail?.confidence_tier !== "provisional";
 
   return (
     <section className="dossier-page">
@@ -547,6 +554,7 @@ export default function CompanyDetailPage() {
           <RecordSentence
             outcomes={detail.outcomes}
             metrics={Object.keys(detail.by_metric || {})}
+            periodsByMetric={detail.periods_by_metric || undefined}
             coverageReason={detail.coverage_reason}
           />
           <div style={{ marginTop: 6 }}>
@@ -561,7 +569,7 @@ export default function CompanyDetailPage() {
               />
             ) : (
               <span className="muted" style={{ fontSize: 12 }} data-testid="deltas-pending">
-                {t("dossier.deltasPending", { n: changes?.series_n ?? 0 })}
+                {changes?.note || t("dossier.deltasPending", { n: changes?.series_n ?? 0 })}
               </span>
             )}
           </div>

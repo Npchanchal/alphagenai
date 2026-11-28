@@ -23,7 +23,7 @@ The browser does not call those hosts. UI goes through `frontend/src/lib/api.ts`
 | Disclosure model read (48k) | `services/disclosures.py` | `{INTELLENS_DATA_DIR}/disclosures/{id}.json`. `read_documents` skips known chunk keys; a file fully read at 12k is not read again |
 | Guidance extract (12k) | `services/extract_pipeline.py` | `llm_extract_ledger.json` `seen` map. Failed calls are retried; successes are not |
 | Match, score | `services/matching.py`, `services/gci_scoring.py` | Pure. No HTTP. Lists read `data/gci_score_cache.py` `load_cache`. GCI Core v2.4 shadow is `compute_core_detail` in the same file, not a second scorer module |
-| GRIL relevance (Direct / Indirect / Conditional / Non-Relevant) | `services/gril.py` + formula metadata on `data/metric_catalog.py`; annotate in `disclosures.reconcile`; Core gates in `score_policy.core_route` | Pure classify. Does not fetch. Does not write a published GCI. Narrative Only stubs are returned on reconcile as `narrative_only`, not outcome rows. Plan: `docs/PLAN_GRIL.md` |
+| GRIL relevance | `services/gril.py` + `feature_flags.gril_core_enabled` / `gril_extended_enabled`; Core gates in `score_policy.core_route`; optional annotate + narrative in `disclosures` | Needed gate default on. Extended (formula link, Direct/Indirect, narrative capture, extra metrics) off until `INTELLENS_GRIL_EXTENDED=1`. Plan: `docs/PLAN_GRIL.md` |
 | Core routes, reason codes | `services/score_policy.py` (`core_route`, `CORE_REASON_CODES`) | Pure |
 | Market disclosure profile | `data/markets.py` (`GCI_CORE_PROFILES`, `core_publication_status`, `company_market_id`) | Static; extend the profile, not a new market table |
 | Calculation snapshots | `services/score_ledger.py` (`snapshot_payload`, `replay_snapshot`) | `calc_snapshots/<sha256>.json` beside the ledger; content-addressed, written once |
@@ -43,6 +43,7 @@ The browser does not call those hosts. UI goes through `frontend/src/lib/api.ts`
 | Analyst model on a project | `services/agent/projects.py` | The analyst's figure, assumptions, sources, and what was not found. Does not write a GCI. |
 | Analyst skills, runs, exports | `services/agent/*`, `app/skills/*.json`, `api/analyst_routes.py` | Runs, projects, monitors, uploads, house style, destinations under the data dir |
 | Event filings | `services/event_filings.py` | Flag `ANALYST_EVENT_FILINGS` |
+| Hand-label UI | `/labeling` · `LabelingPage` · `LabelingBoard` · `LabelWorkbench` · `LabelingQueuePanel` · `services/labeling.board` | Desk `?tab=labeling` redirects; do not add a second labeling page or board API |
 | Filing Search / chat | Research terminal (`/research`) | Not a second search stack |
 | Sights pages that remain | `services/sights.py` | Themes, street, field, grid, deep dive, fundamentals. Flags: `SIGHTS`, `SIGHTS_DEEP_DIVE`, `SIGHTS_GRID`, `SIGHTS_WEB_ASSIST` |
 | Prices (never in the GCI) | `services/fmp_client.py` | Optional EOD only |

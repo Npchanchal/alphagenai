@@ -11,6 +11,9 @@ from typing import Any, Dict, List, Optional
 from app.services import repository
 from app.services.research import promise_brief
 
+# Honest availability for /products. status: live | partial | later | desk_module
+# available = what a desk can open today; missing = sold job not finished;
+# not_offered = retired, relocated, or refused — do not sell as a separate surface.
 PRODUCTS: List[Dict[str, Any]] = [
     {
         "id": "score",
@@ -26,6 +29,18 @@ PRODUCTS: List[Dict[str, Any]] = [
         ],
         "ui": ["/", "/tracker", "/companies/:id", "/rankings"],
         "docs": "docs/customer/skus/SCORE.md",
+        "available": [
+            "Published GCI on Indian companies with dual citations and a confidence tier",
+            "GCI Screener, company dossier, Public Snapshot, peer delivery rates",
+        ],
+        "missing": [
+            "Most Sensex and Nifty names still unscored until both quotes are on file",
+            "Ranked leaderboard only for Established or Deep tiers",
+        ],
+        "not_offered": [
+            "Published GCI for markets outside India",
+            "Buy/Hold/Sell or sentiment scores",
+        ],
     },
     {
         "id": "cite",
@@ -41,6 +56,17 @@ PRODUCTS: List[Dict[str, Any]] = [
         ],
         "ui": ["/research", "/c/:citationId", "/trust"],
         "docs": "docs/customer/skus/CITE.md",
+        "available": [
+            "Filing Search with cite-only chat, snapshot, and watchlist",
+            "Citation IDs and open-source links on scored rows",
+        ],
+        "missing": [
+            "Vernacular earnings digests as a packaged desk product",
+        ],
+        "not_offered": [
+            "Answers without a primary filing citation",
+            "A second search product beside Filing Search",
+        ],
     },
     {
         "id": "radar",
@@ -49,7 +75,7 @@ PRODUCTS: List[Dict[str, Any]] = [
         "status": "live",
         "buyer": "PMs, risk, IR-watch desks",
         "endpoints": ["/api/radar/feed", "/api/alerts"],
-        "ui": ["/products", "/desk"],
+        "ui": ["/tracker", "/desk", "/analyst"],
         "delivery": "Weekly digest and webhook/Slack/Teams delivery through CiteAlpha Analyst (/api/analyst/digest, /api/analyst/destinations)",
         "docs": "docs/customer/skus/RADAR.md",
         "phase": "P2",
@@ -57,24 +83,46 @@ PRODUCTS: List[Dict[str, Any]] = [
             "/api/radar/diff/{company_id}",
             "/api/radar/calendar",
         ],
+        "available": [
+            "Change / miss / drop feed and alerts on the Screener and Workbench",
+            "Filing-day digests and Slack/Teams destinations in CiteAlpha Analyst",
+        ],
+        "missing": [
+            "A dedicated Radar inbox UI separate from Screener alerts and Analyst",
+        ],
+        "not_offered": [
+            "Standalone Radar digest or webhook APIs (moved to Analyst)",
+            "News-only tickers without a guidance citation",
+        ],
     },
     {
         "id": "ledger",
         "name": "CiteAlpha Ledger",
         "job": "Promise ledger / accountability dossier",
-        "status": "live",
+        "status": "partial",
         "buyer": "Compliance, credit, IR, board packs",
         "endpoints": [
             "/api/ledger/{company_id}",
             "/api/research/brief/{company_id}",
         ],
-        "ui": ["/products", "/companies/:id"],
+        "ui": ["/companies/:id", "/desk"],
         "docs": "docs/customer/skus/LEDGER.md",
         "phase": "P3",
         "endpoints_extended": [
             "/api/ledger/{company_id}/pdf",
             "/api/ledger/mirror/{company_id}",
             "?credit_only=true",
+        ],
+        "available": [
+            "Promise brief and ledger API on the company record",
+            "PDF pack and credit-metric filter for pilot desks",
+        ],
+        "missing": [
+            "Board / independent-director pack as a one-click product",
+            "Narrative Consistency Index as a published companion",
+        ],
+        "not_offered": [
+            "A ledger that invents promises not found in filings",
         ],
     },
     {
@@ -89,7 +137,7 @@ PRODUCTS: List[Dict[str, Any]] = [
             "/api/companies/{id}/gci/history",
             "/api/export/em-factor/{company_id}",
         ],
-        "ui": ["/products"],
+        "ui": ["/developers"],
         "docs": "docs/customer/skus/DATA.md",
         "phase": "P4",
         "endpoints_extended": [
@@ -101,33 +149,49 @@ PRODUCTS: List[Dict[str, Any]] = [
             "/api/digest/vernacular/{company_id}",
             "/api/data/kpi-dictionary",
         ],
+        "available": [
+            "Point-in-time GCI history and factor export under /api/v1",
+            "Guidance evaluation file with both citations required",
+        ],
+        "missing": [
+            "India sector KPI dictionary depth beyond the first ontology pass",
+        ],
+        "not_offered": [
+            "Synthetic or demo score history in licensed exports",
+            "Look-ahead labels on point-in-time rows",
+        ],
     },
     {
         "id": "sights",
         "name": "CiteAlpha Sights",
-        "job": "India disclosure research OS — search, cite GenAI, grids, agents",
-        "status": "live",
+        "job": "India disclosure compare — themes, street context, field evidence, grid, deep dive",
+        "status": "partial",
         "buyer": "India equity research desks (alongside Score/Cite)",
         "endpoints": [
             "/api/sights/meta",
-            "/api/sights/search",
-            "/api/sights/ask",
             "/api/sights/themes",
             "/api/sights/street/{company_id}",
             "/api/sights/field/{company_id}",
-        ],
-        "ui": ["/sights", "/sights/search", "/sights/ask", "/sights/boards"],
-        "docs": "docs/customer/skus/SIGHTS.md",
-        "phase": "S0–S6",
-        "endpoints_extended": [
             "/api/sights/grid",
             "/api/sights/deep-dive",
             "/api/sights/fundamentals/{company_id}",
-            "/api/sights/agents",
-            "/api/sights/agents/run",
-            "/api/sights/hooks",
-            "/api/sights/export/{company_id}",
+        ],
+        "ui": ["/sights"],
+        "docs": "docs/customer/skus/SIGHTS.md",
+        "phase": "S0–S6",
+        "endpoints_extended": [
             "/api/sights/enterprise",
+        ],
+        "available": [
+            "Disclosure Explorer: themes, street context, field evidence, compare grid, deep dive",
+        ],
+        "missing": [
+            "Licensed street content and Office add-ins (counsel-gated)",
+        ],
+        "not_offered": [
+            "Sights Search, Ask, and Boards (use Filing Search)",
+            "Sights Agents and Cite Export (use CiteAlpha Analyst)",
+            "Expert-call brokerage or unlicensed sell-side PDF redistribution",
         ],
     },
     {
@@ -143,6 +207,68 @@ PRODUCTS: List[Dict[str, Any]] = [
             "Reads published company scores. A missing score stays out of the weighted figure. "
             "Open during an admin-approved 30, 45, or 60 day pilot, and on a paid desk after that."
         ),
+        "available": [
+            "Paste a book; weighted GCI on the weight that has a published score",
+            "Cash, debt, indirect holdings, and unscored names listed as gaps",
+        ],
+        "missing": [
+            "Automatic scheme feeds from registrars (paste or file upload today)",
+        ],
+        "not_offered": [
+            "A portfolio recommendation or Buy/Hold from the weighted figure",
+        ],
+    },
+    {
+        "id": "ninja",
+        "name": "Financial Ninja",
+        "job": "Desk valuation worksheets with cited notes and delivery counts",
+        "status": "desk_module",
+        "buyer": "Desk analysts on a Pilot or paid seat",
+        "endpoints": ["/api/ninja/worksheets", "/api/ninja/indices", "/api/ninja/observations"],
+        "ui": ["/ninja"],
+        "docs": "docs/kb/13-commercial.md",
+        "note": "Included on a desk seat. Not a separate price and not a published GCI.",
+        "available": [
+            "Valuation worksheets, layer notes, and counts of the published delivery record",
+        ],
+        "missing": [],
+        "not_offered": [
+            "A second published index or a recommendation from the worksheet figure",
+        ],
+    },
+]
+
+# Portfolio-wide items that must not appear as sellable surfaces.
+NOT_OFFERED: List[Dict[str, str]] = [
+    {
+        "id": "sentiment",
+        "name": "Sentiment dashboards",
+        "reason": "CiteAlpha scores delivery against guidance, not news tone.",
+    },
+    {
+        "id": "advice",
+        "name": "Buy / Hold / Sell tips",
+        "reason": "Factual research tooling only; no investment advice.",
+    },
+    {
+        "id": "price_overlays",
+        "name": "Price overlays and lead-lag maps",
+        "reason": "Experimental, synthetic-input analytics stay off public pages.",
+    },
+    {
+        "id": "oms",
+        "name": "Live quotes or OMS",
+        "reason": "Out of scope; we do not sell market data or order routing.",
+    },
+    {
+        "id": "sights_search_ask",
+        "name": "Sights Search / Ask / Boards",
+        "reason": "Retired into Filing Search (/research).",
+    },
+    {
+        "id": "radar_digest_api",
+        "name": "Radar digest and webhook APIs",
+        "reason": "Retired into CiteAlpha Analyst digests and destinations.",
     },
 ]
 
@@ -165,12 +291,14 @@ def list_products() -> Dict[str, Any]:
         "entity": "Ocotillo Innovation Private Limited",
         "note": (
             "Parallel SKUs on one India disclosure spine. "
-            "Factual research tooling — not investment advice."
+            "Factual research tooling — not investment advice. "
+            "Each product lists what is live, what is still missing, and what is not offered."
         ),
         "disclaimer": "Not investment advice. No Buy/Hold/Sell recommendations.",
         "catalog_doc": "docs/PRODUCT_PORTFOLIO.md",
         "roadmap_doc": "docs/PORTFOLIO_ROADMAP.md",
         "products": PRODUCTS,
+        "not_offered": NOT_OFFERED,
     }
 
 
@@ -179,12 +307,18 @@ def radar_feed(
     company_id: Optional[str] = None,
     limit: int = 50,
     include_revisions: bool = True,
+    market: Optional[str] = "IN",
 ) -> Dict[str, Any]:
-    """Unified near-term change feed for CiteAlpha Radar."""
+    """Unified near-term change feed for CiteAlpha Radar.
+
+    Defaults to India so the Screener Radar rail never mixes in US listings.
+    Pass ``market=None`` only for an explicit all-markets desk view.
+    """
     limit = max(1, min(int(limit), 200))
     items: List[Dict[str, Any]] = []
+    alerts = repository.list_alerts(market=market)
 
-    for a in repository.list_alerts():
+    for a in alerts:
         if company_id and a.company_id != company_id:
             continue
         items.append(
@@ -206,11 +340,23 @@ def radar_feed(
 
     if include_revisions:
         # Prefer companies already on the alert rail; otherwise a bounded universe scan.
-        alert_ids = {a.company_id for a in repository.list_alerts()}
+        alert_ids = {a.company_id for a in alerts}
+        want = (market or "").strip().upper() or None
+
+        def _summary_in_market(c: Any) -> bool:
+            if not want:
+                return True
+            mid = str(getattr(c, "market_id", None) or "IN").upper()
+            return mid == want
+
         if company_id:
-            targets = [c for c in repository.list_company_summaries() if c.id == company_id]
+            targets = [
+                c
+                for c in repository.list_company_summaries()
+                if c.id == company_id and _summary_in_market(c)
+            ]
         else:
-            summaries = repository.list_company_summaries()
+            summaries = [c for c in repository.list_company_summaries() if _summary_in_market(c)]
             by_id = {c.id: c for c in summaries}
             targets = [by_id[i] for i in alert_ids if i in by_id]
             if len(targets) < 15:

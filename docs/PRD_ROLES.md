@@ -102,7 +102,7 @@ An analyst who could accept yesterday is told, on the review row, that acceptanc
 |---|---|---|
 | Analyst | `/analyst` | First group is “This print”: Results Prep and Call Questions. Second is “Learn a name”. Third is “Board, credit, and events”. Run stays the one primary button. Accept is not on this page. |
 | Reviewer | `/desk?tab=review` | The pinned company’s queue. Accept, edit, and reject stay. Console is one tab away. |
-| Labeler | `/desk?tab=labeling` | The labeling queue. Accept is absent, with the existing line that acceptance sits with a reviewer. |
+| Labeler | `/labeling` | The guidance labeling desk. Accept is absent, with the existing line that acceptance sits with a reviewer. |
 | Viewer, guest | `/tracker` | Unchanged entitlement. The screener fixes in section 4 apply to them too. |
 | Owner, admin | `/tracker` | The coverage sentence is the kicker. The admin bar is the one they already have. |
 

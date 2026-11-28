@@ -107,6 +107,21 @@ def analyst_monitors_enabled() -> bool:
     return _flag("ANALYST_MONITORS", True)
 
 
+def gril_core_enabled() -> bool:
+    """Needed GRIL gate: Core excludes ``non_relevant`` / pending ``conditional``; personal and
+    governance commitments stay off Qual. On by default. ``INTELLENS_GRIL=0`` turns the gate off.
+    """
+    return _flag("INTELLENS_GRIL", True)
+
+
+def gril_extended_enabled() -> bool:
+    """Optional GRIL for customers who want the full layer: Direct/Indirect classes, formula
+    links on every row, Narrative Only capture on extract, and extended catalog metrics.
+    Off by default — set ``INTELLENS_GRIL_EXTENDED=1``.
+    """
+    return gril_core_enabled() and _flag("INTELLENS_GRIL_EXTENDED", False)
+
+
 def gci_version() -> str:
     """Active GCI scorer: ``v3`` (default, exp δ / recency) or legacy ``v2``."""
     from app.services.gci_scoring import scorer_version
@@ -153,4 +168,6 @@ def flags_dict() -> dict:
         "ANALYST_LLM": analyst_llm_enabled(),
         "ANALYST_MONITORS": analyst_monitors_enabled(),
         "INTELLENS_GCI_VERSION": gci_version(),
+        "INTELLENS_GRIL": gril_core_enabled(),
+        "INTELLENS_GRIL_EXTENDED": gril_extended_enabled(),
     }

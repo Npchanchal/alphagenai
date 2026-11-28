@@ -13,16 +13,18 @@
 
 ## Job SKUs (what you buy)
 
-| SKU | Role |
-|---|---|
-| Score | GCI + peers |
-| Cite | Citations + Research |
-| Radar | Change feed |
-| Ledger | Promise dossier |
-| Data | PIT / factor license, plus the guidance evaluation file (`em_export`) |
-| Sights | India disclosure research OS (`/sights`) |
-| Holdings | Holdings-weighted published GCI (`/holdings`), plus delivery tilt and the scheme change from values in the file. Open on an approved pilot term and on Desk / Enterprise / One-Stop |
-| Financial Ninja | Desk module at `/ninja`: valuation worksheets, layer indices, and delivery counts. Not a separate price and not a published GCI |
+| SKU | Role | Honest status on `/products` |
+|---|---|---|
+| Score | GCI + peers | Live · India published scores only |
+| Cite | Citations + Research | Live · vernacular digests still missing as a package |
+| Radar | Change feed | Live · digests/destinations in Analyst; Radar digest APIs retired |
+| Ledger | Promise dossier | Partial · board pack / Narrative Consistency still missing |
+| Data | PIT / factor license, plus the guidance evaluation file (`em_export`) | Live |
+| Sights | Disclosure Explorer (`/sights`) | Partial · Search/Ask/Agents retired into Research/Analyst |
+| Holdings | Holdings-weighted published GCI (`/holdings`), plus delivery tilt and the scheme change from values in the file. Open on an approved pilot term and on Desk / Enterprise / One-Stop | Live |
+| Financial Ninja | Desk module at `/ninja`: valuation worksheets, layer indices, and delivery counts. Not a separate price and not a published GCI | Desk module |
+
+`GET /api/products` returns `available`, `missing`, `not_offered` per SKU plus a portfolio-wide `not_offered` list (sentiment, Buy/Hold, price overlays, retired Sights/Radar surfaces).
 
 Effective access is plan **intersect** role (never union). Tracker read is on every plan including guest. Research chat / Desk writes start at Pilot. Label workbench: One-Stop, or Desk/Enterprise **reviewer+**, or Pilot when `labeling_granted`. EM/Data file export: Enterprise / One-Stop. Partner feedback: Pilot+.
 

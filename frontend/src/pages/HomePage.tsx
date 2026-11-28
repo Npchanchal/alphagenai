@@ -105,8 +105,9 @@ export default function HomePage() {
   >([]);
   const [sortKey, setSortKey] = useState<SortKey>("gci");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  // India indexes open on scored names. scored=0 on the URL shows the rest.
-  const [scoredOnly, setScoredOnly] = useState(searchParams.get("scored") !== "0");
+  // All companies, so a provisional score and every coverage status are on the first screen.
+  // scored=1 on the URL keeps the scored-only list.
+  const [scoredOnly, setScoredOnly] = useState(searchParams.get("scored") === "1");
   const deep = GCI_DEEP.has(market) && index === "SENSEX";
   const showLeaderboard = GCI_DEEP.has(market);
   const unscoredCount = useMemo(
@@ -643,16 +644,47 @@ export default function HomePage() {
                                     ? `screener.coverage.${c.coverage_status}`
                                     : "screener.coverage.default",
                                 )
-                              : formatCompanyScore(c.gci_score, 1)}
+                              : (
+                                  <>
+                                    {formatCompanyScore(c.gci_score, 1)}
+                                    {c.confidence_tier === "provisional" ? (
+                                      <span className="muted"> · {t("tier.provisional")}</span>
+                                    ) : null}
+                                  </>
+                                )}
                           </td>
                           <td>
                             <ChangeTriple
-                              wow={c.series_kind === "citeable_pit" ? c.wow_pct : null}
-                              mom={c.series_kind === "citeable_pit" ? c.mom_pct : null}
-                              qoq={c.series_kind === "citeable_pit" ? c.qoq_pct : null}
-                              yoy={c.series_kind === "citeable_pit" ? c.yoy_pct : null}
-                              pop={c.series_kind === "citeable_pit" ? c.gci_change_pct : null}
-                              popHorizon={c.series_kind === "citeable_pit" ? c.gci_change_horizon : null}
+                              wow={
+                                c.series_kind === "citeable_pit" && c.confidence_tier !== "provisional"
+                                  ? c.wow_pct
+                                  : null
+                              }
+                              mom={
+                                c.series_kind === "citeable_pit" && c.confidence_tier !== "provisional"
+                                  ? c.mom_pct
+                                  : null
+                              }
+                              qoq={
+                                c.series_kind === "citeable_pit" && c.confidence_tier !== "provisional"
+                                  ? c.qoq_pct
+                                  : null
+                              }
+                              yoy={
+                                c.series_kind === "citeable_pit" && c.confidence_tier !== "provisional"
+                                  ? c.yoy_pct
+                                  : null
+                              }
+                              pop={
+                                c.series_kind === "citeable_pit" && c.confidence_tier !== "provisional"
+                                  ? c.gci_change_pct
+                                  : null
+                              }
+                              popHorizon={
+                                c.series_kind === "citeable_pit" && c.confidence_tier !== "provisional"
+                                  ? c.gci_change_horizon
+                                  : null
+                              }
                             />
                           </td>
                           <td>
@@ -667,7 +699,13 @@ export default function HomePage() {
                           </td>
                           <td>
                             {c.gci_score == null ? (
-                              <TierBadge unscored testId={`tier-${c.id}`} />
+                              <span className="muted" data-testid={`tier-${c.id}`}>
+                                {t(
+                                  COVERAGE_SENTENCES.has(c.coverage_status || "")
+                                    ? `screener.coverage.${c.coverage_status}`
+                                    : "screener.coverage.default",
+                                )}
+                              </span>
                             ) : c.confidence_tier ? (
                               <span title={t("tier.depth", { periods: c.closed_periods ?? 0, metrics: c.metrics_scored ?? 0 })}>
                                 <TierBadge tier={c.confidence_tier} testId={`tier-${c.id}`} />

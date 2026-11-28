@@ -174,6 +174,18 @@ def archived(doc_id: str) -> Optional[Dict[str, Any]]:
     return _ledger()["docs"].get(doc_id)
 
 
+def archived_text(doc_id: str) -> Optional[str]:
+    """Full extracted body from the exchange bucket, or None when this filing was not archived."""
+    entry = archived(doc_id)
+    if not entry or not entry.get("bucket") or not entry.get("text_key"):
+        return None
+    try:
+        obj = _s3_client().get_object(Bucket=entry["bucket"], Key=entry["text_key"])
+        return obj["Body"].read().decode("utf-8", errors="replace")
+    except Exception:
+        return None
+
+
 # --- upload pass --------------------------------------------------------------
 
 

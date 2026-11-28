@@ -6,14 +6,22 @@ type Props = {
   outcomes: OutcomeView[];
   /** Metric ids that produced the published score. The sentence follows these, not a revenue row. */
   metrics?: string[];
+  /** Closed periods per metric — picks the primary metric when several scored. */
+  periodsByMetric?: Record<string, number>;
   coverageReason?: string | null;
   testId?: string;
 };
 
 /** One-sentence delivery record for the dossier header (plan W3.1). */
-export default function RecordSentence({ outcomes, metrics, coverageReason, testId = "dossier-record" }: Props) {
+export default function RecordSentence({
+  outcomes,
+  metrics,
+  periodsByMetric,
+  coverageReason,
+  testId = "dossier-record",
+}: Props) {
   const { t } = useI18n();
-  const parts = buildRecordParts(outcomes, metrics);
+  const parts = buildRecordParts(outcomes, metrics, periodsByMetric);
   if (parts.closed === 0) {
     return (
       <p className="dossier-record" data-testid={testId}>

@@ -43,6 +43,8 @@ Analyst stores (`analyst_*.json`, `analyst_house_style/`, `analyst_uploads/`) li
 
 Keys: `text/<company>/<doc_type>/<date>_<hash16>.txt` (extracted body) and `raw/…/<date>_<sha16>.pdf|html` (file as served). Object metadata carries `doc-id`, `source-url`, `filing-date`, `public-available-at`, `content-sha256`. The task gets `INTELLENS_FILING_S3_NSE|BSE|INTL`.
 
+Filing reads use gpt-oss-120b (`INTELLENS_DISCLOSURE_MODEL=openai.gpt-oss-120b-1:0`) on Bedrock in `ap-south-1`. Preferred auth is the ECS task role (`deploy/aws/bedrock.tf`: `Converse` + `InvokeModel`). An optional runtime key `AWS_BEARER_TOKEN_BEDROCK` in Secrets Manager (`bedrock_api_key`) overrides IAM when set and valid. Research embeddings use Amazon Titan (`amazon.titan-embed-text-v2:0`). Web search for new issuer links stays on Gemini when the process provider is not `bedrock`. India extract is on (`INTELLENS_INDIA_COVERAGE_EXTRACT=1`). A missing volume text file is read back from the NSE or BSE bucket.
+
 Daily on AWS (`INTELLENS_GUIDANCE_REVIEW=1` in the API task): `jobs/guidance_review.serve()` walks India + US, then copies pending filings to S3, then reviews one market, then sleeps until 02:30 IST. A separate archive timer also copies every `INTELLENS_FILING_ARCHIVE_INTERVAL_SEC` (production `7200`, two hours) so a long India walk does not leave a backlog until the next morning. Manual: `/admin?section=filings` (system.ops) or `python -m app.jobs.archive_filings [--dry-run] [--limit N]`. The admin page shows last walk and S3 status (lookback reached, budgets, pending, last upload).
 
 ## Mail (SES)

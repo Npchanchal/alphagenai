@@ -576,6 +576,7 @@ def _statements(
     Unknown-metric / no-period drops are also tagged as GRIL Narrative Only stubs
     (captured, not scored).
     """
+    from app.services.feature_flags import gril_extended_enabled
     from app.services.gril import REASON_NARRATIVE_ONLY, REASON_NO_PERIOD, REASON_NOT_IN_TAXONOMY, narrative_stub
 
     guidance: List[Dict[str, Any]] = []
@@ -583,6 +584,7 @@ def _statements(
     narrative: List[Dict[str, Any]] = []
     dropped = {"unknown_metric": 0, "bad_period": 0, "not_verbatim": 0, "number_not_in_quote": 0}
     seen = set()
+    capture_narrative = gril_extended_enabled()
     allowed = {m["id"] for m in metrics_for_market(market_id)}
     for doc_id, doc, doc_date, found in _found_items(docs_by_id, blob, market_id, fy_end_mmdd):
         text = str(doc.get("text") or "")
@@ -592,7 +594,11 @@ def _statements(
                 checked, why = _check_item(kind, item, text, market_id, fy_end_mmdd, allowed)
                 if checked is None:
                     dropped[str(why)] += 1
-                    if why in ("unknown_metric", "bad_period") and kind == "guidance":
+                    if (
+                        capture_narrative
+                        and why in ("unknown_metric", "bad_period")
+                        and kind == "guidance"
+                    ):
                         quote = re.sub(r"\s+", " ", str(item.get("quote") or "")).strip()[:MAX_QUOTE_CHARS]
                         if quote:
                             reason = (

@@ -1,13 +1,17 @@
 """GCI-Relevance Identification Layer (GRIL) — pure rules.
 
 Extraction pulls a number; GRIL decides whether that number matters to GCI.
-A statement is GCI-Relevant iff it moves, or will move, a return or margin
-formula component. Spec: CiteAlpha GRIL Consolidated Specification v2.0.
+Spec: CiteAlpha GRIL Consolidated Specification v2.0. Plan: ``docs/PLAN_GRIL.md``.
 
-Does not write scores. Published GCI still requires dual citation and Core/v4
-gates. Own the classify step; metric formula metadata lives on
-``metric_catalog``. Commitments that are personal or governance stay on the
-Commitment Record and never enter Qual or published GCI.
+**Needed (``INTELLENS_GRIL``, default on):** exclude ``non_relevant`` and pending
+``conditional`` from Core Quant; personal / governance stay on the Commitment
+Record and never enter Qual.
+
+**Optional (``INTELLENS_GRIL_EXTENDED``, default off):** Direct/Indirect labels,
+formula links on every row, Narrative Only capture on extract, extended catalog
+metrics. Customers who want the full layer turn this on.
+
+Does not write scores. Published GCI still requires dual citation and Core/v4 gates.
 """
 
 from __future__ import annotations
@@ -155,7 +159,10 @@ _METRIC_OVERRIDES: Dict[str, Dict[str, Any]] = {
 
 
 def formula_link_for(metric_id: Optional[str]) -> Optional[Dict[str, Any]]:
-    """Formula-graph edge for a catalog metric, or None when unknown."""
+    """Formula-graph edge for a catalog metric, or None when unknown.
+
+    Optional layer only — callers should check ``gril_extended_enabled``.
+    """
     from app.data.metric_catalog import get_metric
 
     if not metric_id:
@@ -197,66 +204,62 @@ def classify(
     personal: bool = False,
     governance: bool = False,
     listed: bool = True,
+    extended: Optional[bool] = None,
 ) -> Dict[str, Any]:
-    """Map a parsed statement to a relevance class + formula link + reason.
+    """Map a parsed statement to a relevance class (+ formula link when extended).
 
-    Output keys: ``relevance_class``, ``relevance_reason``, ``formula_link``,
-    and ``condition_state`` when the class is conditional.
+    Needed path always tags Non-Relevant / Conditional. Direct/Indirect and
+    ``formula_link`` fill only when ``extended`` is true (or the extended flag).
     """
+    from app.services.feature_flags import gril_extended_enabled
+
+    use_extended = gril_extended_enabled() if extended is None else bool(extended)
+
+    def _non(reason: str) -> Dict[str, Any]:
+        return {
+            "relevance_class": RELEVANCE_NON_RELEVANT,
+            "relevance_reason": reason,
+            "formula_link": None,
+            "condition_state": None,
+        }
+
     if not listed:
-        return {
-            "relevance_class": RELEVANCE_NON_RELEVANT,
-            "relevance_reason": REASON_PRIVATE_ISSUER,
-            "formula_link": None,
-            "condition_state": None,
-        }
+        return _non(REASON_PRIVATE_ISSUER)
     if personal:
-        return {
-            "relevance_class": RELEVANCE_NON_RELEVANT,
-            "relevance_reason": REASON_PERSONAL_THREAD,
-            "formula_link": None,
-            "condition_state": None,
-        }
+        return _non(REASON_PERSONAL_THREAD)
     if governance:
-        return {
-            "relevance_class": RELEVANCE_NON_RELEVANT,
-            "relevance_reason": REASON_GOVERNANCE_TRACK,
-            "formula_link": None,
-            "condition_state": None,
-        }
+        return _non(REASON_GOVERNANCE_TRACK)
     if narrative:
-        return {
-            "relevance_class": RELEVANCE_NON_RELEVANT,
-            "relevance_reason": REASON_NARRATIVE_ONLY,
-            "formula_link": None,
-            "condition_state": None,
-        }
+        return _non(REASON_NARRATIVE_ONLY)
 
     has_period = bool(str(period or "").strip())
     has_value = value is not None and str(value).strip() != ""
     if not has_value:
-        return {
-            "relevance_class": RELEVANCE_NON_RELEVANT,
-            "relevance_reason": REASON_NO_NUMERIC,
-            "formula_link": None,
-            "condition_state": None,
-        }
+        return _non(REASON_NO_NUMERIC)
     if not has_period:
+        return _non(REASON_NO_PERIOD)
+
+    if not use_extended:
+        # Needed only: catalog hit with number+period stays unscored-class blank
+        # unless a trigger makes it Conditional. No formula link.
+        if trigger:
+            state = (condition_state or "unknown").strip().lower() or "unknown"
+            return {
+                "relevance_class": RELEVANCE_CONDITIONAL,
+                "relevance_reason": None,
+                "formula_link": None,
+                "condition_state": state,
+            }
         return {
-            "relevance_class": RELEVANCE_NON_RELEVANT,
-            "relevance_reason": REASON_NO_PERIOD,
+            "relevance_class": None,
+            "relevance_reason": None,
             "formula_link": None,
             "condition_state": None,
         }
 
     link = formula_link_for(metric)
     if link is None:
-        return {
-            "relevance_class": RELEVANCE_NON_RELEVANT,
-            "relevance_reason": REASON_NOT_IN_TAXONOMY,
-            "formula_link": None,
-            "condition_state": None,
-        }
+        return _non(REASON_NOT_IN_TAXONOMY)
 
     part = link["part"]
     preferred = str(link.get("default_class") or "").lower()
@@ -268,8 +271,6 @@ def classify(
             "formula_link": link,
             "condition_state": state,
         }
-    # Prefer the formula-link default (family or metric override). Capex is a
-    # denominator with lag → Indirect (GRIL §13); dividend payout is a Direct divider.
     if preferred in (RELEVANCE_DIRECT, RELEVANCE_INDIRECT, RELEVANCE_CONDITIONAL):
         cls = preferred
     elif part in (PART_NUMERATOR, PART_DENOMINATOR):
@@ -288,8 +289,19 @@ def classify(
 
 
 def annotate_outcome(row: Dict[str, Any], *, listed: bool = True) -> Dict[str, Any]:
-    """Copy of ``row`` with GRIL fields filled. Does not mutate the input."""
+    """Copy of ``row`` with GRIL fields when the extended layer is on.
+
+    Needed gate does not rewrite every row — Core already honours an explicit
+    ``relevance_class`` / ``condition_state`` when present. Extended customers
+    get Direct/Indirect + formula_link filled on reconcile.
+    """
+    from app.services.feature_flags import gril_core_enabled, gril_extended_enabled
+
     out = dict(row)
+    if not gril_core_enabled():
+        return out
+    if not gril_extended_enabled():
+        return out
     if out.get("relevance_class") in RELEVANCE_CLASSES:
         if out.get("formula_link") is None and out.get("metric"):
             out["formula_link"] = formula_link_for(str(out["metric"]))
@@ -309,8 +321,10 @@ def annotate_outcome(row: Dict[str, Any], *, listed: bool = True) -> Dict[str, A
         period=out.get("period"),
         condition_state=out.get("condition_state"),
         listed=listed,
+        extended=True,
     )
-    out["relevance_class"] = hit["relevance_class"]
+    if hit.get("relevance_class"):
+        out["relevance_class"] = hit["relevance_class"]
     if hit.get("relevance_reason"):
         out["relevance_reason"] = hit["relevance_reason"]
     if hit.get("formula_link") is not None:
@@ -328,7 +342,7 @@ def narrative_stub(
     date: str = "",
     reason: str = REASON_NARRATIVE_ONLY,
 ) -> Dict[str, Any]:
-    """Tagged Non-Relevant capture — stored for audit, never scored."""
+    """Tagged Non-Relevant capture — optional extended audit only; never scored."""
     return {
         "relevance_class": RELEVANCE_NON_RELEVANT,
         "relevance_reason": reason,

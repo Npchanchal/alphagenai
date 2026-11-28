@@ -327,25 +327,28 @@ def core_route(outcome: object) -> tuple:
     """
     from app.data.metric_catalog import normalize_basis
 
+    from app.services.feature_flags import gril_core_enabled
+
     g = outcome.get if isinstance(outcome, dict) else lambda k, d=None: getattr(outcome, k, d)
     if g("unmapped"):
         return ROUTE_COMMITMENT_RECORD, "NO_ELIGIBLE_PROMISE"
     if g("dropped"):
         return ROUTE_WITHDRAWN, "WITHDRAWN"
-    rel = str(g("relevance_class") or "").strip().lower()
-    if rel == "non_relevant":
-        reason = _GRIL_NON_RELEVANT.get(
-            str(g("relevance_reason") or "").strip().lower(),
-            "NARRATIVE_ONLY",
-        )
-        return ROUTE_COMMITMENT_RECORD, reason
-    if rel == "conditional":
-        # Pending until the trigger fires (GRIL §3). Blank state → unknown.
-        state = str(g("condition_state") or "unknown").strip().lower() or "unknown"
-        if state in _CONDITION_BLOCKS:
-            return ROUTE_UNSCORABLE, _CONDITION_BLOCKS[state]
-        if state not in ("satisfied", "unconditional"):
-            return ROUTE_UNSCORABLE, "CONDITION_UNKNOWN"
+    if gril_core_enabled():
+        rel = str(g("relevance_class") or "").strip().lower()
+        if rel == "non_relevant":
+            reason = _GRIL_NON_RELEVANT.get(
+                str(g("relevance_reason") or "").strip().lower(),
+                "NARRATIVE_ONLY",
+            )
+            return ROUTE_COMMITMENT_RECORD, reason
+        if rel == "conditional":
+            # Pending until the trigger fires (GRIL §3). Blank state → unknown.
+            state = str(g("condition_state") or "unknown").strip().lower() or "unknown"
+            if state in _CONDITION_BLOCKS:
+                return ROUTE_UNSCORABLE, _CONDITION_BLOCKS[state]
+            if state not in ("satisfied", "unconditional"):
+                return ROUTE_UNSCORABLE, "CONDITION_UNKNOWN"
     condition = _CONDITION_BLOCKS.get(str(g("condition_state") or "").strip().lower())
     if condition:
         return ROUTE_UNSCORABLE, condition

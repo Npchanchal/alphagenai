@@ -94,12 +94,24 @@ def _read_text(name: str) -> Optional[str]:
     return text
 
 
+def _text_from_archive(doc: Dict[str, Any]) -> Optional[str]:
+    """NSE/BSE bucket copy, used when the volume file is missing. The volume file stays the first read."""
+    if not doc.get("text_file"):
+        return None
+    from app.services.filing_archive import archived_text
+
+    return archived_text(str(doc.get("doc_id") or ""))
+
+
 def document_text(doc: Dict[str, Any]) -> str:
     """Full body of a listing row. Reads ``doc_text/`` directly, so it is safe off the store lock."""
     name = doc.get("text_file")
     root = _text_dir()
     if name and root is not None and (root / str(name)).exists():
         return (root / str(name)).read_text(encoding="utf-8")
+    archived = _text_from_archive(doc)
+    if archived:
+        return archived
     return str(doc.get("text") or "")
 
 
@@ -117,6 +129,12 @@ def _hydrate(doc: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     if not doc or not doc.get("text_file"):
         return doc
     full = _read_text(str(doc["text_file"]))
+    if full is None:
+        full = _text_from_archive(doc)
+        if full:
+            _TEXT_CACHE[str(doc["text_file"])] = full
+            while len(_TEXT_CACHE) > _TEXT_CACHE_MAX:
+                _TEXT_CACHE.popitem(last=False)
     if full is None:
         return doc
     out = dict(doc)

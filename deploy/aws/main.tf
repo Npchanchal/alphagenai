@@ -651,7 +651,7 @@ resource "aws_ecs_task_definition" "app" {
         var.gemini_api_key != "" ? [
           { name = "INTELLENS_LLM_BASE_URL", value = "https://generativelanguage.googleapis.com/v1beta/openai" },
           { name = "INTELLENS_LLM_MODEL", value = var.gemini_chat_model },
-          { name = "INTELLENS_EMBED_MODEL", value = var.gemini_embed_model }
+          { name = "INTELLENS_EMBED_MODEL", value = var.bedrock_api_key != "" ? "amazon.titan-embed-text-v2:0" : var.gemini_embed_model }
         ] : [],
         var.force_https ? [
           { name = "FORCE_HTTPS", value = "true" }
@@ -733,13 +733,15 @@ resource "aws_ecs_task_definition" "app" {
           { name = "INTELLENS_FILING_DISCOVERY_DAILY_CAP", value = "10000" },
           { name = "INTELLENS_INDIA_COVERAGE_COHORT", value = "all" },
           { name = "INTELLENS_FILING_DISCOVERY_SINCE", value = "2019-01-01" },
-          { name = "INTELLENS_INDIA_COVERAGE_EXTRACT", value = "0" },
+          { name = "INTELLENS_INDIA_COVERAGE_EXTRACT", value = "1" },
           { name = "INTELLENS_US_COVERAGE", value = "1" },
           { name = "INTELLENS_SEC_USER_AGENT", value = "CiteAlpha filings research ops@citealpha.com" },
           { name = "INTELLENS_EXTRACT_LLM_DAILY_CAP", value = "100000" },
           { name = "INTELLENS_LLM_RATE_PER_MIN", value = "200" },
           { name = "INTELLENS_DISCLOSURE_READ_WORKERS", value = "8" },
           { name = "INTELLENS_DISCLOSURE_SERVICE_TIER", value = "flex" },
+          { name = "INTELLENS_DISCLOSURE_MODEL", value = "openai.gpt-oss-120b-1:0" },
+          { name = "INTELLENS_BEDROCK_REGION", value = "ap-south-1" },
           { name = "MALLOC_ARENA_MAX", value = "2" },
           { name = "INTELLENS_WEB_SEARCH_DISCOVERY", value = "1" },
           { name = "INTELLENS_WEB_SEARCH_DAILY_CAP", value = "500" },

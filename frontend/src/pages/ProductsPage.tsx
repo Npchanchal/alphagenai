@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Disclaimer from "../components/Disclaimer";
 import { useI18n } from "../i18n";
-import { fetchMarkets, fetchProductsCatalog, type CoverageUnit, type PortfolioProduct } from "../lib/api";
+import {
+  fetchMarkets,
+  fetchProductsCatalog,
+  type CoverageUnit,
+  type PortfolioNotOffered,
+  type PortfolioProduct,
+} from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useEntitlements } from "../lib/entitlements";
 import { DESK_GUIDES } from "../lib/deskPaths";
@@ -95,6 +101,8 @@ const SURFACES = [
   { id: "analyst", to: "/analyst", link: "products.openAnalyst" },
   { id: "search", to: "/research", link: "products.openResearch" },
   { id: "sights", to: "/sights", link: "products.openSights" },
+  { id: "holdings", to: "/holdings", link: "products.openHoldings" },
+  { id: "ninja", to: "/ninja", link: "products.openNinja" },
   { id: "workbench", to: "/desk", link: "nav.desk" },
   { id: "api", to: "/developers", link: "products.openDevelopers" },
 ] as const;
@@ -108,6 +116,15 @@ const SKU_LINKS: Record<string, string> = {
   radar: "/tracker",
   ledger: "/tracker",
   data: "/developers",
+  holdings: "/holdings",
+  ninja: "/ninja",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  live: "products.status.live",
+  partial: "products.status.partial",
+  later: "products.status.later",
+  desk_module: "products.status.deskModule",
 };
 
 function FeatureBlock({ feature }: { feature: Feature }) {
@@ -157,6 +174,7 @@ export default function ProductsPage() {
   const { token, user } = useAuth();
   const signedIn = Boolean(token && user?.kind !== "guest");
   const [products, setProducts] = useState<PortfolioProduct[]>([]);
+  const [notOffered, setNotOffered] = useState<PortfolioNotOffered[]>([]);
   const [units, setUnits] = useState<CoverageUnit[]>([]);
   const { entitlements } = useEntitlements();
 
@@ -164,7 +182,10 @@ export default function ProductsPage() {
     let cancelled = false;
     fetchProductsCatalog()
       .then((catalog) => {
-        if (!cancelled) setProducts(catalog.products);
+        if (!cancelled) {
+          setProducts(catalog.products);
+          setNotOffered(catalog.not_offered ?? []);
+        }
       })
       .catch(() => undefined);
     fetchMarkets()
@@ -198,6 +219,7 @@ export default function ProductsPage() {
         <a href="#by-desk">{t("products.toc.desk")}</a>
         <a href="#features">{t("products.toc.features")}</a>
         <a href="#names">{t("products.toc.names")}</a>
+        <a href="#not-offered">{t("products.toc.notOffered")}</a>
       </nav>
 
       <section id="surfaces" className="products-section" data-testid="what-you-get">
@@ -335,18 +357,67 @@ export default function ProductsPage() {
         ))}
       </section>
 
-      <section id="names" className="sku-grid" aria-label={t("products.byProduct")}>
-        <h2 className="sku-grid-heading">{t("products.skuAppendix")}</h2>
+      <section id="names" className="products-section" aria-label={t("products.byProduct")}>
+        <h2>{t("products.skuAppendix")}</h2>
         <p className="muted">{t("products.skuAppendix.lede")}</p>
-        {products.map((p) => (
-          <article key={p.id} className="sku-card" data-testid={`sku-${p.id}`}>
-            <div className="sku-status">{p.status}</div>
-            <h2>{p.name}</h2>
-            <p>{p.job}</p>
-            <p className="muted">{t("products.buyer", { buyer: p.buyer })}</p>
-            <Link to={SKU_LINKS[p.id] ?? "#plans"}>{t("products.open")}</Link>
-          </article>
-        ))}
+        <div className="sku-grid">
+          {products.map((p) => (
+            <article key={p.id} className="sku-card" data-testid={`sku-${p.id}`}>
+              <div className="sku-status">{t(STATUS_LABEL[p.status] ?? "products.status.live")}</div>
+              <h3>{p.name}</h3>
+              <p>{p.job}</p>
+              <p className="muted">{t("products.buyer", { buyer: p.buyer })}</p>
+              {p.available && p.available.length > 0 ? (
+                <div className="sku-avail" data-testid={`sku-available-${p.id}`}>
+                  <h4>{t("products.available")}</h4>
+                  <ul>
+                    {p.available.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {p.missing && p.missing.length > 0 ? (
+                <div className="sku-avail sku-missing" data-testid={`sku-missing-${p.id}`}>
+                  <h4>{t("products.missing")}</h4>
+                  <ul>
+                    {p.missing.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {p.not_offered && p.not_offered.length > 0 ? (
+                <div className="sku-avail sku-not-offered" data-testid={`sku-not-offered-${p.id}`}>
+                  <h4>{t("products.skuNotOffered")}</h4>
+                  <ul>
+                    {p.not_offered.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <Link to={SKU_LINKS[p.id] ?? "#plans"}>{t("products.open")}</Link>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id="not-offered"
+        className="products-section"
+        data-testid="not-offered-section"
+        aria-label={t("products.notOffered.title")}
+      >
+        <h2>{t("products.notOffered.title")}</h2>
+        <p className="muted">{t("products.notOffered.lede")}</p>
+        <ul className="about-list">
+          {notOffered.map((item) => (
+            <li key={item.id} data-testid={`not-offered-${item.id}`}>
+              <strong>{item.name}</strong> — {item.reason}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <Disclaimer />

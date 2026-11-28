@@ -26,7 +26,13 @@ from app.services.changes import (
     sort_evidence_listing,
 )
 from app.services.citations import enrich_outcome_citation
-from app.services.coverage import coverage_reason, coverage_status_for
+from app.services.coverage import (
+    SCORED,
+    coverage_reason,
+    coverage_status_for,
+    listing_status_rank,
+    load_coverage,
+)
 from app.services.score_policy import NOT_SCORED_STATUS, is_scoreable, publishable_score
 from app.services.gci_scoring import (
     classify_outcome,
@@ -330,7 +336,10 @@ def list_company_summaries(
                 "qoq_pct": cached.get("qoq_pct"),
                 "yoy_pct": cached.get("yoy_pct"),
             }
+            from app.services.score_policy import RANKABLE_TIERS as _RANKABLE
+
             series_kind = cached.get("series_kind")
+            tier = meta["confidence_tier"]
             if series_kind != "citeable_pit" and score is not None:
                 try:
                     b = gci_change_bundle_for(c["id"])
@@ -344,9 +353,11 @@ def list_company_summaries(
                         }
                 except Exception:
                     pass
-            if series_kind != "citeable_pit":
+            if series_kind != "citeable_pit" or tier not in _RANKABLE:
                 ch_pct, ch_h = None, None
                 hz = {key: None for key in hz}
+                if tier not in _RANKABLE and series_kind == "citeable_pit":
+                    series_kind = "provisional_no_delta"
             rows.append(
                 CompanySummary(
                     id=c["id"],
@@ -363,7 +374,7 @@ def list_company_summaries(
                     market_id=c.get("market_id") or "IN",
                     index_ids=(find_listing(c["id"]) or find_world_listing(c["id"]) or {}).get("index_ids"),
                     exchange=(find_listing(c["id"]) or find_world_listing(c["id"]) or {}).get("exchange"),
-                    confidence_tier=meta["confidence_tier"],
+                    confidence_tier=tier,
                     closed_periods=meta["closed_periods"],
                     metrics_scored=meta["metrics_scored"],
                     as_of=meta["as_of"],
@@ -388,14 +399,26 @@ def list_company_summaries(
     )
     seed_by_id = {c["id"]: c for c in list_companies()}
     cache_scores = load_cache().get("scores") or {}
+    coverage_stamps = load_coverage().get("companies") or {}
     avg_map, rank_map, _ = _listing_sector_maps(cache_scores)
     large = len(stock_rows) > 200
     seed_stats = None if large else _sector_stats()
 
+    def _stamp_status(company_id: str) -> str:
+        return str((coverage_stamps.get(company_id) or {}).get("status") or "")
+
+    def _rank_status(company_id: str, cached: Dict[str, Any]) -> str:
+        """A stamp of scored counts only when the company may carry a number."""
+        status = _stamp_status(company_id) or str(cached.get("coverage_status") or "")
+        quality = (seed_by_id.get(company_id) or {}).get("data_quality") or cached.get("data_quality")
+        if status == SCORED and not is_scoreable(quality):
+            return "filing_in_review"
+        return status
+
     def _score_key(s: Dict[str, Any]) -> Tuple:
         cached = cache_scores.get(s["id"]) or {}
         sc = cached.get("gci_score")
-        return (sc is None, -(sc or 0), s.get("ticker") or "")
+        return (sc is None, -(sc or 0), listing_status_rank(_rank_status(s["id"], cached)), s.get("ticker") or "")
 
     # Sort membership first, then materialize only the requested page for large indexes
     ordered = sorted(stock_rows, key=_score_key)
@@ -477,10 +500,39 @@ def list_company_summaries(
                     )
                 )
                 continue
+        from app.services.score_policy import RANKABLE_TIERS as _RANKABLE
+
         score = cached.get("gci_score") if cached else None
         kind = (cached or {}).get("series_kind")
-        citeable = kind == "citeable_pit"
         quality = (cached or {}).get("data_quality") or s.get("data_quality") or "listing_master"
+        confidence_tier = (cached or {}).get("confidence_tier")
+        closed_periods = int((cached or {}).get("closed_periods") or 0)
+        metrics_scored = int((cached or {}).get("metrics_scored") or 0)
+        as_of = (cached or {}).get("as_of")
+        algorithm_id = (cached or {}).get("algorithm_id")
+        if (
+            score is None
+            and seeded is not None
+            and seeded.get("data_quality") == "extracted_verified"
+        ):
+            outcomes = get_outcomes(cid)
+            meta = score_meta(
+                outcomes,
+                scoreable=is_scoreable(seeded.get("data_quality")),
+                company_id=cid,
+                data_quality=seeded.get("data_quality"),
+            )
+            if meta.get("gci_score") is not None:
+                score = meta["gci_score"]
+                quality = seeded.get("data_quality") or quality
+                confidence_tier = meta["confidence_tier"]
+                closed_periods = meta["closed_periods"]
+                metrics_scored = meta["metrics_scored"]
+                as_of = meta["as_of"]
+                algorithm_id = meta["algorithm_id"]
+        citeable = kind == "citeable_pit" and confidence_tier in _RANKABLE
+        if kind == "citeable_pit" and confidence_tier not in _RANKABLE:
+            kind = "provisional_no_delta"
         sector = s.get("sector") or (cached or {}).get("sector") or "Equity"
         if seeded and not cached:
             quality = seeded.get("data_quality", quality)
@@ -505,13 +557,14 @@ def list_company_summaries(
                 market_id=s.get("market_id"),
                 index_ids=s.get("index_ids"),
                 exchange=s.get("exchange"),
-                confidence_tier=(cached or {}).get("confidence_tier"),
-                closed_periods=int((cached or {}).get("closed_periods") or 0),
-                metrics_scored=int((cached or {}).get("metrics_scored") or 0),
-                as_of=(cached or {}).get("as_of"),
-                algorithm_id=(cached or {}).get("algorithm_id"),
-                coverage_status=(cached or {}).get("coverage_status")
-                or coverage_status_for(cid, score=score, data_quality=quality),
+                confidence_tier=confidence_tier,
+                closed_periods=closed_periods,
+                metrics_scored=metrics_scored,
+                as_of=as_of,
+                algorithm_id=algorithm_id,
+                coverage_status=SCORED
+                if score is not None
+                else coverage_status_for(cid, score=None, data_quality=quality),
             )
         )
     return _with_reasons(rows)
@@ -737,6 +790,22 @@ def _short_name(company: Dict[str, Any]) -> str:
     return name
 
 
+def _resolve_company_market(company: Dict[str, Any]) -> str:
+    """Market for alerts / Radar. World listings win over a missing seed market_id."""
+    from app.data.india_listings import find_listing
+    from app.data.markets import company_market_id
+    from app.data.us_listings import find_world_listing
+
+    world = find_world_listing(company.get("id") or "")
+    if world:
+        mid = str(world.get("market_id") or "").strip().upper()
+        if mid:
+            return mid
+    if find_listing(company.get("id") or ""):
+        return "IN"
+    return company_market_id(company)
+
+
 def list_alerts(market: Optional[str] = None) -> List[AlertItem]:
     from app.services.guidance_profile import guided_text, human_date, metric_phrase, value_text
     from app.services.guidance_flags import collect_audit_flags, AUDIT_LABELS, AUDIT_SEVERITY
@@ -748,7 +817,7 @@ def list_alerts(market: Optional[str] = None) -> List[AlertItem]:
     def _in_market(company: Dict[str, Any]) -> bool:
         if not want:
             return True
-        return str(company.get("market_id") or "IN").upper() == want
+        return _resolve_company_market(company) == want
 
     # Pending IR / transcript docs awaiting analyst review (crawl + ingest)
     try:
@@ -1518,10 +1587,12 @@ def gci_change_bundle_for(company_id: str) -> Dict[str, Any]:
     """Score changes over time — only from the citeable outcome-as-of PIT series.
 
     Rule `index-integrity`: a Δ is published only when ``series_kind == "citeable_pit"``
-    (≥4 analyst-reviewed as-of points). Otherwise every horizon is ``None`` and the
-    bundle says why. No synthetic (`demo_*` / `hybrid_*`) path is ever blended in.
+    (≥4 analyst-reviewed as-of points) **and** the confidence tier is Established or
+    Deep. Provisional scores never carry a WoW/MoM/QoQ/YoY chip. No synthetic
+    (`demo_*` / `hybrid_*`) path is ever blended in.
     """
     from app.services.changes import change_bundle
+    from app.services.score_policy import RANKABLE_TIERS, TIER_PROVISIONAL
 
     detail = get_company_gci(company_id)
     anchor = detail.gci_score
@@ -1533,6 +1604,23 @@ def gci_change_bundle_for(company_id: str) -> Dict[str, Any]:
         return bundle
 
     pit = pit_history(company_id)
+    tier = detail.confidence_tier
+    if tier not in RANKABLE_TIERS:
+        bundle = change_bundle(None, [])
+        bundle["value"] = anchor
+        bundle["series_kind"] = "provisional_no_delta" if tier == TIER_PROVISIONAL else "insufficient_history"
+        bundle["series_n"] = len(pit)
+        bundle["citeable"] = False
+        bundle["history"] = [
+            {"period": p.as_of, "value": p.gci_score, "change_pct": None, "change_horizon": None}
+            for p in pit
+        ]
+        bundle["note"] = (
+            "Score changes appear once the confidence tier is Established or Deep "
+            f"(currently {tier or 'unscored'}; {len(pit)} reviewed reporting dates so far)."
+        )
+        return bundle
+
     if len(pit) >= MIN_CITEABLE_PIT_FOR_DELTAS:
         series = [(p.as_of, p.gci_score) for p in pit]
         bundle = change_bundle(anchor, series)

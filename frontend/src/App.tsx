@@ -25,6 +25,7 @@ const MethodologyPage = lazy(() => import("./pages/MethodologyPage"));
 const ChangelogPage = lazy(() => import("./pages/ChangelogPage"));
 const CompanyDetailPage = lazy(() => import("./pages/CompanyDetailPage"));
 const DeskPage = lazy(() => import("./pages/DeskPage"));
+const LabelingPage = lazy(() => import("./pages/LabelingPage"));
 const HelpPage = lazy(() => import("./pages/HelpPage"));
 const HomePage = lazy(() => import("./pages/HomePage"));
 const CitationPage = lazy(() => import("./pages/CitationPage"));
@@ -180,6 +181,7 @@ export default function App() {
             <Route path="/c/:citationId" element={<CitationPage />} />
             <Route path="/companies/:id" element={<CompanyDetailPage />} />
             <Route path="/desk" element={<DeskPage />} />
+            <Route path="/labeling" element={<LabelingPage />} />
             <Route path="/research" element={<ResearchPage />} />
             <Route path="/analyst" element={<AnalystPage />} />
             <Route path="/holdings" element={<HoldingsPage />} />

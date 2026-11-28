@@ -130,7 +130,7 @@ test("screener lists every name, with scored rows first", async ({ page }) => {
   await page.goto("/tracker");
   await dismissOverlays(page);
   await expect(page.getByTestId("company-table")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("scored-only-toggle")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("scored-all-toggle")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("scored-all-toggle").click();
   const unscored = page.locator("[data-testid^='not-scored-']");
   if ((await unscored.count()) > 0) {

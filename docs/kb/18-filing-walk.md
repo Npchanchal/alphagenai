@@ -11,7 +11,7 @@ Every listed company in the active India cohort and the S&P 500 is checked for n
 | US | S&P 500 (`SPX`, ids `us_<ticker>`) | Wikipedia constituents table (ticker, GICS sector, CIK) → `backend/app/data/listings/us_equity.json` | `python -m app.jobs.refresh_index_lists --us` |
 | Other markets | Headline index per market (ids `<market>_<ticker>`, e.g. `gb_azn`, `jp_7203`); listing only, no filing walk yet | Nikkei weight CSV (N225), B3 portfolio (IBOV), Wikipedia constituent tables (the rest) → `backend/app/data/listings/<market>_equity.json` | `python -m app.jobs.refresh_index_lists --world [GB JP …]` |
 
-Both refreshes refuse a short list (India < 400, US < 450 rows). Walk order: names whose `lookback_since` has not yet reached `INTELLENS_FILING_DISCOVERY_SINCE` (default `2022-01-01`; production `2019-01-01`) go first.
+Both refreshes refuse a short list (India < 400, US < 450 rows). Walk order: names that already have a stored filing are read first, with no new exchange fetch, and that read continues when the discovery cap is spent. The model cap stops it. Hand-labeled dossiers are not sent to the model. Names still without a filing are searched after that, and names whose `lookback_since` has not yet reached `INTELLENS_FILING_DISCOVERY_SINCE` (default `2022-01-01`; production `2019-01-01`) go first within that search.
 
 ## Sources
 
@@ -58,7 +58,8 @@ Production (`deploy/aws/main.tf`):
 |---|---|---|
 | `INTELLENS_INDIA_COVERAGE_COHORT` | `all` | Full NSE (~2,645) + BSE-only (~2,400 including SME). Nifty 500 2019 lookback completed first; store-first continues across the rest |
 | `INTELLENS_FILING_DISCOVERY_SINCE` | `2019-01-01` | Store lookback. Was `2024-01-01` (from 2026-10-19); earlier `2022-01-01` |
-| `INTELLENS_INDIA_COVERAGE_EXTRACT` | `0` | Store-first catch-up. Flip to `1` after the 2019 wave is largely stored (methodology + changelog when model reads reopen) |
+| `INTELLENS_INDIA_COVERAGE_EXTRACT` | `1` | Reads stored filings with gpt-oss-120b. Reopened 2026-11-21. Hand-labeled companies are not rewritten |
+| `INTELLENS_DISCLOSURE_MODEL` | `openai.gpt-oss-120b-1:0` | Filing reads go to Bedrock runtime in `ap-south-1` with `AWS_BEARER_TOKEN_BEDROCK`. Unset, reads stay on the process model (Gemini). Search and embeddings stay on Gemini |
 | `INTELLENS_WEB_SEARCH_DAILY_CAP` | `200` | Raised for BSE-only / issuer leads during backfill |
 | Fetch / discovery caps | 40 000 / 10 000 per day | Unchanged |
 

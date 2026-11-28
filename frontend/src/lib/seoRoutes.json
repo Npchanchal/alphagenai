@@ -18,6 +18,13 @@
     "sitemap": { "changefreq": "weekly", "priority": "0.8" }
   },
   {
+    "path": "/labeling",
+    "title": "Guidance Labeling: Record Guided Ranges vs Results — CiteAlpha",
+    "description": "Hand-label desk for recording management guidance and reported results from IR filings. A second reviewer accepts before a row can score. Never invents actuals.",
+    "robots": "noindex,follow",
+    "sitemap": false
+  },
+  {
     "path": "/research",
     "title": "Filing Search: Cite-Only Search of Indian Company Filings — CiteAlpha",
     "description": "Search filings and transcripts for one Indian company or all covered companies, with India IR synonyms and cite-only answers. No invented actuals.",

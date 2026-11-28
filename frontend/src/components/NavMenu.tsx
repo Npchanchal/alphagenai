@@ -57,11 +57,12 @@ export const NAV_ENTRIES: NavEntry[] = [
     kind: "group",
     id: "workspace",
     labelKey: "nav.workspace",
-    matchPrefixes: ["/desk", "/sights", "/ninja", "/holdings"],
+    matchPrefixes: ["/desk", "/labeling", "/sights", "/ninja", "/holdings"],
     wide: true,
     alignEnd: true,
     children: [
       { to: "/desk", labelKey: "nav.desk", tipId: "desk_sku" },
+      { to: "/labeling", labelKey: "nav.labeling", tipId: "labeling_queue" },
       { labelKey: "nav.sights", heading: true },
       { to: "/sights", end: true, labelKey: "nav.sights_hub", tipId: "sights" },
       { to: "/sights/themes", labelKey: "nav.sights_themes" },
@@ -287,7 +288,7 @@ function NavDropdown({ group }: { group: NavGroup }) {
   );
 }
 
-const WORKING_PREFIXES = ["/tracker", "/companies", "/research", "/analyst", "/rankings", "/desk", "/sights", "/ninja", "/holdings"];
+const WORKING_PREFIXES = ["/tracker", "/companies", "/research", "/analyst", "/rankings", "/desk", "/labeling", "/sights", "/ninja", "/holdings"];
 
 /** Working routes get the short frame: product rooms only, no Pricing or Learn. */
 export function isWorkingRoute(pathname: string): boolean {

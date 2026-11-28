@@ -3,7 +3,40 @@
 **Product:** CiteAlpha · **Owner:** Ocotillo Innovation Private Limited  
 **Order of work:** P0 ✅ → **P1** (complete Nifty-50) → **P2** (deepen HL depth) → **P3+** (IN1000 / NSE / BSE via queue).
 
-Related: [`LABELING_PLAYBOOK.md`](LABELING_PLAYBOOK.md) · [`kb/08-data-labeling.md`](kb/08-data-labeling.md) · Desk → **Labeling queue**
+Related: [`LABELING_PLAYBOOK.md`](LABELING_PLAYBOOK.md) · [`kb/08-data-labeling.md`](kb/08-data-labeling.md) · UI: **Guidance Labeling** (`/labeling`)
+
+**Seats:** labeler lands on `/labeling`; reviewer on `/desk?tab=review`. For steps 3–5, both use **Labeling** for draft → submit → accept. Desk **Review** is for extract/filing accept, not the HL merge.
+
+Local: same paths on `http://localhost:8080` (or Vite `:5173`) with API on `:8000`.
+
+### Production links (steps 3–7)
+
+| Step | Where to work | Link |
+|---|---|---|
+| **3. LABEL** | Guidance Labeling (pipeline board → workbench) | https://citealpha.com/labeling |
+| | One company | https://citealpha.com/labeling?company=`{id}` |
+| | Board API (stage matrix) | https://citealpha.com/api/labeling/board |
+| | Metric catalog (ids only) | https://citealpha.com/api/metrics |
+| | Optional CSV import (API) | `POST https://citealpha.com/api/labeling/import` (write key / logged-in seat) |
+| | Template | repo: `docs/labeling/outcome_row_template.csv` |
+| **4. PEER REVIEW** | Same Labeling page (second person opens draft) | https://citealpha.com/labeling |
+| | Open cited dossier / filings | https://citealpha.com/companies/`{id}` |
+| | Extract / filing review (if checking corpus docs) | https://citealpha.com/desk?tab=review&company=`{id}` |
+| **5. ACCEPT → hand_labeled** | Reviewer accepts on Labeling (submitter ≠ accepter) | https://citealpha.com/labeling |
+| | Login if needed | https://citealpha.com/login |
+| **6. TIER + RANK CHECK** | Public Snapshot (ranked only) | https://citealpha.com/rankings |
+| | GCI Screener | https://citealpha.com/tracker |
+| | Company dossier (tier next to score) | https://citealpha.com/companies/`{id}` |
+| | Live counts | https://citealpha.com/api/meta |
+| | Rankings JSON | https://citealpha.com/api/public/gci-rankings |
+| | Trust / labeling governance | https://citealpha.com/trust |
+| **7. PUBLISHED NUMBER MOVES** | Public changelog | https://citealpha.com/changelog |
+| | Per company | https://citealpha.com/changelog?company=`{id}` |
+| | Methodology (human-readable rules) | https://citealpha.com/methodology |
+| | Changelog API | https://citealpha.com/api/v1/index/changelog |
+| | Repo steward files | `docs/kb/03-scoring.md` + `backend/app/data/score_ledger.jsonl` |
+
+Old bookmarks: `/desk?tab=labeling` redirects to `/labeling`.
 
 ---
 
@@ -76,7 +109,7 @@ Metric catalog: `GET /api/metrics` · `docs/prompts/GCI_PARAMETERS_AND_SOURCES_P
 4. Port into `backend/app/data/hand_labeled.py` (new key for Nifty-extra) **or** extend `HAND_LABELED` map.
 5. Ensure company is not forced to `demo_structured` in `seed.py` (Nifty-extra currently seed as demo until listed in `HAND_LABELED`).
 6. Delete `backend/app/data/store.json`, run pytest, verify `/api/meta` counts.
-7. Desk → Labeling queue: mark item `done`.
+7. Guidance Labeling (`/labeling`): mark queue item `done`.
 8. Rebuild citations / universe depth if that name is cited externally:
    ```bash
    # local
@@ -131,7 +164,7 @@ curl -sS -X PATCH -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
 curl -sS "$API/api/universe/nifty/milestones" | python3 -m json.tool
 ```
 
-Desk UI: **Labeling queue** tab (same backlog).
+UI: **Guidance Labeling** at `/labeling` (priority queue on the same page).
 
 ---
 

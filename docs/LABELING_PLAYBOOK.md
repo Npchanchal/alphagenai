@@ -2,7 +2,7 @@
 
 Goal: every Sensex outcome used externally is **citation-ready**.
 
-**Executable waves (P0 Nifty-extra → provisional):** [`LABELING_RUNBOOK.md`](LABELING_RUNBOOK.md) · batch CSV [`labeling/batch_p0_nifty_extra.csv`](labeling/batch_p0_nifty_extra.csv) · `./scripts/labeling-status.sh`
+**Executable waves (P0 Nifty-extra → provisional):** [`LABELING_RUNBOOK.md`](LABELING_RUNBOOK.md) (includes production links for LABEL → ACCEPT → rank check) · batch CSV [`labeling/batch_p0_nifty_extra.csv`](labeling/batch_p0_nifty_extra.csv) · `./scripts/labeling-status.sh` · UI: [`/labeling`](https://citealpha.com/labeling)
 
 ## Steps per company
 

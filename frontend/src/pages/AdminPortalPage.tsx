@@ -77,6 +77,71 @@ function approvePilotMessage(result: {
   return `Approved ${orgId}. Invite mail status: ${mail || "unknown"}.`;
 }
 
+const REPORT_SKIP = new Set(["id", "as_of", "note", "empty_note", "snapshot"]);
+
+function isShortFigure(value: unknown): boolean {
+  if (typeof value === "number" && Number.isFinite(value)) return true;
+  return typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value) && value.length <= 8;
+}
+
+function isWideReportValue(value: unknown): boolean {
+  if (value !== null && typeof value === "object") return true;
+  return typeof value === "string" && value.length > 32;
+}
+
+function ReportValue({ value }: { value: unknown }): ReactNode {
+  if (value == null || value === "") return "—";
+  if (typeof value !== "object") {
+    const text = String(value);
+    if (isShortFigure(value)) return <span className="admin-dl-figure">{text}</span>;
+    return text;
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "—";
+    if (value.every((item) => item == null || typeof item !== "object")) {
+      return value.map((item) => (item == null || item === "" ? "—" : String(item))).join(", ");
+    }
+    return (
+      <div className="admin-dl-stack">
+        {value.map((item, index) => (
+          <ReportValue key={index} value={item} />
+        ))}
+      </div>
+    );
+  }
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length === 0) return "—";
+  return (
+    <dl className="admin-dl admin-dl-nested">
+      {entries.map(([key, item]) => (
+        <div key={key} className={isWideReportValue(item) ? "admin-dl-wide" : undefined}>
+          <dt>{key.replace(/_/g, " ")}</dt>
+          <dd>
+            <ReportValue value={item} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function ReportFields({ data }: { data: Record<string, unknown> }) {
+  return (
+    <dl className="admin-dl">
+      {Object.entries(data)
+        .filter(([key]) => !REPORT_SKIP.has(key))
+        .map(([key, value]) => (
+          <div key={key} className={isWideReportValue(value) ? "admin-dl-wide" : undefined}>
+            <dt>{key.replace(/_/g, " ")}</dt>
+            <dd>
+              <ReportValue value={value} />
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
 function SeatRow({
   member,
   orgName,
@@ -1103,14 +1168,7 @@ export default function AdminPortalPage() {
           {section === "audit" && can("audit.read") && audit && (
             <div data-testid="admin-section-audit">
               <h2 style={{ marginTop: 0 }}>Audit summary</h2>
-              <dl className="admin-dl">
-                {Object.entries(audit).map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k.replace(/_/g, " ")}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
+              <ReportFields data={audit} />
             </div>
           )}
 
@@ -1346,22 +1404,7 @@ export default function AdminPortalPage() {
                       </table>
                     </>
                   )}
-                  {reportId !== "usage" && reportId !== "audit-events" && (
-                    <dl className="admin-dl">
-                      {Object.entries(report)
-                        .filter(([key]) => !["id", "as_of", "note", "empty_note", "snapshot"].includes(key))
-                        .map(([key, value]) => (
-                          <div key={key}>
-                            <dt>{key.replace(/_/g, " ")}</dt>
-                            <dd>
-                              {value !== null && typeof value === "object"
-                                ? JSON.stringify(value)
-                                : String(value ?? "—")}
-                            </dd>
-                          </div>
-                        ))}
-                    </dl>
-                  )}
+                  {reportId !== "usage" && reportId !== "audit-events" && <ReportFields data={report} />}
                 </div>
               )}
             </div>

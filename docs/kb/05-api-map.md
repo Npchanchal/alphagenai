@@ -97,7 +97,7 @@ Writes are gated by **plan × role intersection**. Guest Bearer cannot piggyback
 | POST | `/api/match` |
 | POST | `/api/review` · GET `/api/reviews` | Accept, edit, reject: `reviewer`, `admin`, `owner` only (`403` otherwise, row unchanged). Each decision writes `review_accept` / `review_edit` / `review_reject` to `/api/audit` with the person; a bare key is recorded as `api_key:<hash>` |
 | POST | `/api/labeling/drafts` · submit/accept/reject · `/api/labeling/import` |
-| GET | `/api/labeling/companies` · `/api/labeling/drafts` |
+| GET | `/api/labeling/companies` · `/api/labeling/drafts` · `/api/labeling/board` (stage matrix + role actions) |
 | POST | `/api/companies/{id}/audit-flags` · DELETE `…/audit-flags/{flag}` (analyst-set; labeling) |
 | POST | `/api/feedback` · GET `/api/feedback` (does not mutate GCI; quality kinds enqueue labeling-queue) |
 | POST | `/api/activity/cite-copy` | Habit ping (no quote text); guests allowed |

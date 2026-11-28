@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { analyticsConfigured, readAnalyticsConsent } from "../lib/analytics";
 import { useTour } from "../lib/TourProvider";
 import { useI18n } from "../i18n";
 
@@ -9,13 +10,29 @@ export default function TourWelcome() {
   const location = useLocation();
   const { seen, startTour, markWelcomePrompted, markSeen, activeTourId } = useTour();
   const [open, setOpen] = useState(false);
+  const [consentReady, setConsentReady] = useState(() => {
+    if (!analyticsConfigured()) return true;
+    return readAnalyticsConsent() !== null;
+  });
+
+  useEffect(() => {
+    if (consentReady) return;
+    const tick = window.setInterval(() => {
+      if (!analyticsConfigured() || readAnalyticsConsent() !== null) {
+        setConsentReady(true);
+        window.clearInterval(tick);
+      }
+    }, 400);
+    return () => window.clearInterval(tick);
+  }, [consentReady]);
 
   useEffect(() => {
     if (location.pathname !== "/tracker") return;
+    if (!consentReady) return;
     if (seen.welcome_prompt || seen.tracker || activeTourId) return;
     const t = window.setTimeout(() => setOpen(true), 600);
     return () => window.clearTimeout(t);
-  }, [location.pathname, seen, activeTourId]);
+  }, [location.pathname, seen, activeTourId, consentReady]);
 
   useEffect(() => {
     if (location.pathname !== "/desk") return;

@@ -10,6 +10,7 @@ locals {
     var.alphahunter_api_key != "" ? { alphahunter_api_key = var.alphahunter_api_key } : {},
     var.intellens_api_key != "" ? { intellens_api_key = var.intellens_api_key } : {},
     var.intellens_abuse_secret != "" ? { intellens_abuse_secret = var.intellens_abuse_secret } : {},
+    var.bedrock_api_key != "" ? { bedrock_api_key = var.bedrock_api_key } : {},
   )
   secrets_enabled = var.use_secrets_manager && length(local.secret_payload) > 0
   secret_key_map = {
@@ -21,6 +22,7 @@ locals {
     alphahunter_api_key    = "ALPHAHUNTER_API_KEY"
     intellens_api_key      = "INTELLENS_API_KEY"
     intellens_abuse_secret = "INTELLENS_ABUSE_SECRET"
+    bedrock_api_key        = "AWS_BEARER_TOKEN_BEDROCK"
   }
   api_secret_refs = [
     for key, env_name in local.secret_key_map : {

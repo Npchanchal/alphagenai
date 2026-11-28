@@ -106,6 +106,13 @@ variable "gemini_api_key" {
   description = "Optional Gemini key. When set, LLM extract, embeddings and web-search discovery use Gemini instead of OpenAI."
 }
 
+variable "bedrock_api_key" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "Bedrock runtime API key. Filing reads use gpt-oss when this is set. Search and embeddings stay on Gemini."
+}
+
 variable "gemini_chat_model" {
   type        = string
   default     = "gemini-3.8-flash"

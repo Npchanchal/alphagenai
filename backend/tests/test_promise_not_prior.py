@@ -47,13 +47,23 @@ def test_same_filing_is_not_a_prior_promise():
 
 
 def test_india_alerts_stay_on_india_companies():
+    from app.data.markets import company_market_id
     from app.data.seed import list_companies
-    from app.services.repository import list_alerts
+    from app.services.repository import _resolve_company_market, list_alerts
 
-    markets = {c["id"]: str(c.get("market_id") or "IN").upper() for c in list_companies()}
+    markets = {c["id"]: _resolve_company_market(c) for c in list_companies()}
     alerts = list_alerts(market="IN")
     assert alerts
     assert all(markets.get(a.company_id, "IN") == "IN" for a in alerts)
+    assert all(company_market_id({"id": a.company_id}) == "IN" or markets.get(a.company_id) == "IN" for a in alerts)
+
+
+def test_world_listing_does_not_default_to_india_alerts():
+    from app.services.repository import _resolve_company_market
+
+    assert _resolve_company_market({"id": "us_aapl", "market_id": "US"}) == "US"
+    assert _resolve_company_market({"id": "us_msft"}) == "US"
+    assert _resolve_company_market({"id": "infy"}) == "IN"
 
 
 def test_reading_room_lists_every_published_india_score():
