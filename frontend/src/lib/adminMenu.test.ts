@@ -118,6 +118,14 @@ describe("admin menus", () => {
     ).toBe(false);
     expect(adminItemActive("/org/settings", "", "/org/settings?section=overview")).toBe(true);
     expect(adminItemActive("/org/gril", "", "/org/gril")).toBe(true);
+    expect(adminItemActive("/org/routes", "", "/org/routes")).toBe(true);
     expect(adminItemActive("/tracker", "", "/admin?section=overview")).toBe(false);
+  });
+
+  it("lists the off-nav routes map for every organisation admin", () => {
+    const ids = organisationMenu({ analyst: false, pilot: false, labeling: false }).flatMap((g) =>
+      g.items.map((i) => i.id),
+    );
+    expect(ids).toContain("routes");
   });
 });

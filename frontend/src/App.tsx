@@ -103,6 +103,7 @@ const VerifyEmailPage = lazy(() =>
 const AccountSettingsPage = lazy(() => import("./pages/AccountSettingsPage"));
 const OrgSettingsPage = lazy(() => import("./pages/OrgSettingsPage"));
 const OrgGrilPage = lazy(() => import("./pages/OrgGrilPage"));
+const OrgRoutesPage = lazy(() => import("./pages/OrgRoutesPage"));
 
 export default function App() {
   const { t } = useI18n();
@@ -243,6 +244,7 @@ export default function App() {
             <Route path="/account" element={<AccountSettingsPage />} />
             <Route path="/org/settings" element={<OrgSettingsPage />} />
             <Route path="/org/gril" element={<OrgGrilPage />} />
+            <Route path="/org/routes" element={<OrgRoutesPage />} />
             <Route path="/admin" element={<AdminPortalPage />} />
             <Route path="/terms" element={<LegalPage />} />
             <Route path="/privacy" element={<LegalPage />} />

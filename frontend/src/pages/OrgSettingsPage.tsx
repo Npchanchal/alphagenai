@@ -543,6 +543,9 @@ export default function OrgSettingsPage() {
             <Link to="/org/gril" className="btn" data-testid="org-gril-link">
               GRIL
             </Link>
+            <Link to="/org/routes" className="btn-ghost" data-testid="org-routes-link">
+              Routes outside nav
+            </Link>
             <Link to="/org/settings?section=billing" className="btn-ghost">
               Billing
             </Link>

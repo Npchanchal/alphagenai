@@ -32,6 +32,7 @@ const PLATFORM_LAYOUT: PlatformRow[] = [
   { groupId: "tenants", group: "Tenants", id: "users", label: "Users" },
   { groupId: "index", group: "Index", id: "labeling", label: "Labeling queue" },
   { groupId: "index", group: "Index", id: "org-gril", label: "GRIL desk", to: "/org/gril" },
+  { groupId: "index", group: "Index", id: "org-routes", label: "Routes outside nav", to: "/org/routes" },
   { groupId: "index", group: "Index", id: "commitments", label: "Commitments" },
   { groupId: "index", group: "Index", id: "filings", label: "Filing archive", permission: "filings.read" },
   {
@@ -149,6 +150,11 @@ export function organisationMenu(opts: {
       id: "access",
       label: "Access",
       items: [item("signin", "Sign-in"), item("keys", "API keys")],
+    },
+    {
+      id: "surfaces",
+      label: "Surfaces",
+      items: [{ id: "routes", label: "Routes outside nav", to: "/org/routes" }],
     },
   ];
   if (opts.labeling) {

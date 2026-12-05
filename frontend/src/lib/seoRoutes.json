@@ -271,6 +271,12 @@
     "robots": "noindex,nofollow"
   },
   {
+    "path": "/org/routes",
+    "title": "Routes outside the top nav — CiteAlpha",
+    "description": "Admin map of App routes that are not primary top-nav entries.",
+    "robots": "noindex,nofollow"
+  },
+  {
     "path": "/404",
     "title": "Page not found — CiteAlpha",
     "description": "This URL is not on CiteAlpha. Open the GCI Screener, documentation, or support pages.",
