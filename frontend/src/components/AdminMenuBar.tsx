@@ -129,6 +129,7 @@ export default function AdminMenuBar() {
       groups: organisationMenu({
         analyst: !entitlementsLoading && has("analyst_agent"),
         pilot: !entitlementsLoading && (entitlements.plan || "") === "pilot",
+        labeling: !entitlementsLoading && (has("labeling") || has("gril_extended")),
       }),
     });
   }

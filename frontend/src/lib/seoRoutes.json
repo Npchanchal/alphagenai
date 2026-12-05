@@ -265,6 +265,12 @@
     "robots": "noindex,nofollow"
   },
   {
+    "path": "/org/gril",
+    "title": "GRIL — CiteAlpha",
+    "description": "Organisation GCI-Relevance Identification Layer: taxonomy, discovery queue, and measurement jobs.",
+    "robots": "noindex,nofollow"
+  },
+  {
     "path": "/404",
     "title": "Page not found — CiteAlpha",
     "description": "This URL is not on CiteAlpha. Open the GCI Screener, documentation, or support pages.",

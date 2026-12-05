@@ -20,6 +20,8 @@ type PlatformRow = {
   section?: string;
   report?: string;
   permission?: string;
+  /** Absolute path when the item is not an admin section (e.g. organisation GRIL). */
+  to?: string;
 };
 
 const PLATFORM_LAYOUT: PlatformRow[] = [
@@ -29,6 +31,7 @@ const PLATFORM_LAYOUT: PlatformRow[] = [
   { groupId: "tenants", group: "Tenants", id: "orgs", label: "Organisations" },
   { groupId: "tenants", group: "Tenants", id: "users", label: "Users" },
   { groupId: "index", group: "Index", id: "labeling", label: "Labeling queue" },
+  { groupId: "index", group: "Index", id: "org-gril", label: "GRIL desk", to: "/org/gril" },
   { groupId: "index", group: "Index", id: "commitments", label: "Commitments" },
   { groupId: "index", group: "Index", id: "filings", label: "Filing archive", permission: "filings.read" },
   {
@@ -99,9 +102,20 @@ export function platformMenu(
   const perms = new Set(permissions);
   const groups = new Map<string, AdminMenuGroup>();
   for (const row of PLATFORM_LAYOUT) {
+    if (row.permission && !perms.has(row.permission)) continue;
+    if (row.to) {
+      let group = groups.get(row.groupId);
+      if (!group) {
+        group = { id: row.groupId, label: row.group, items: [] };
+        groups.set(row.groupId, group);
+      }
+      // Show when the operator can open Index work (labeling or system).
+      if (!ids.has("labeling") && !ids.has("system")) continue;
+      group.items.push({ id: row.id, label: row.label, to: row.to });
+      continue;
+    }
     const section = row.section || row.id;
     if (!ids.has(section)) continue;
-    if (row.permission && !perms.has(row.permission)) continue;
     const to = row.report
       ? `/admin?section=reports&report=${row.report}`
       : `/admin?section=${section}`;
@@ -119,7 +133,11 @@ function item(id: string, label: string): AdminMenuItem {
   return { id, label, to: `/org/settings?section=${id}` };
 }
 
-export function organisationMenu(opts: { analyst: boolean; pilot: boolean }): AdminMenuGroup[] {
+export function organisationMenu(opts: {
+  analyst: boolean;
+  pilot: boolean;
+  labeling?: boolean;
+}): AdminMenuGroup[] {
   const groups: AdminMenuGroup[] = [
     { id: "overview", label: "Overview", items: [item("overview", "Summary")] },
     {
@@ -133,6 +151,16 @@ export function organisationMenu(opts: { analyst: boolean; pilot: boolean }): Ad
       items: [item("signin", "Sign-in"), item("keys", "API keys")],
     },
   ];
+  if (opts.labeling) {
+    groups.push({
+      id: "index",
+      label: "Index",
+      items: [
+        { id: "gril", label: "GRIL", to: "/org/gril" },
+        { id: "labeling", label: "Guidance Labeling", to: "/labeling" },
+      ],
+    });
+  }
   if (opts.analyst) {
     groups.push({
       id: "delivery",
@@ -150,6 +178,9 @@ export function organisationMenu(opts: { analyst: boolean; pilot: boolean }): Ad
 export function adminItemActive(pathname: string, search: string, to: string): boolean {
   const [path, query = ""] = to.split("?");
   if (pathname !== path) return false;
+  // Absolute org pages without ?section= (e.g. /org/gril).
+  if (!query && !search) return true;
+  if (!query && path !== "/org/settings" && path !== "/admin") return true;
   const want = new URLSearchParams(query);
   const have = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const wantSection = want.get("section") || "overview";

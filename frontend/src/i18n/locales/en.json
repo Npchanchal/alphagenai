@@ -2,6 +2,7 @@
   "nav.tracker": "GCI Screener",
   "nav.desk": "Analyst Workbench",
   "nav.labeling": "Labeling",
+  "nav.gril": "GRIL",
   "ui.LabelingPage.kicker": "Hand-label desk",
   "ui.LabelingPage.title": "Guidance labeling",
   "ui.LabelingPage.lede": "See every name’s stage, then act. Labelers draft; a different reviewer accepts. Never invent actuals.",

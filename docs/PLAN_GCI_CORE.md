@@ -11,9 +11,10 @@ validation gate 8 is reviewed, a ledger snapshot is written, and a methodology c
 says so (rule `index-integrity`). `scorer_version()` cannot return Core; promotion flips
 `CORE_ENGINE_APPROVED` in `gci_scoring.py` in the same change as the ledger and changelog rows.
 
-**GRIL N11:** Core Qual and the 80/20 composite are **not** a rename of GRIL and are **not**
-the published GCI. GRIL routes statements; Classic v4 remains the published scorer until Core
-promotion. See `docs/PLAN_GRIL.md`.
+**GRIL N11 / N14:** Core Qual and the 80/20 composite are not a rename of GRIL.
+`QUAL_COMPOSITE_PUBLISH_APPROVED = True` (2026-12-05) approves the base 0.80/0.20 weights for
+Keystone; `CORE_ENGINE_APPROVED` still gates any Keystone promotion. Published headline remains
+**GCI Integrity** (`gci_integrity_v1`). GRIL routes statements. See `docs/PLAN_GRIL.md`.
 
 ## Owner rulings (Corrective Action Plan v1.1, 09 Nov 2026)
 

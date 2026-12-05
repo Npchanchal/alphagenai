@@ -23,8 +23,13 @@ from app.services.gci_scoring import QUAL_COMPOSITE_PUBLISH_APPROVED, algorithm_
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("INTELLENS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("AUTH_SQLITE_PATH", str(tmp_path / "auth.db"))
     monkeypatch.delenv("INTELLENS_GRIL_EXTENDED", raising=False)
+    from app.data.seed import reset_data
+
+    reset_data()
     yield
+    reset_data()
 
 
 def test_section5_metrics_exist_but_hidden_until_extended():
@@ -59,13 +64,15 @@ def test_formalisation_payload_on_catalog_row():
     assert row["formalisation"]["reconciliation"]
 
 
-def test_qual_composite_stays_shadow_and_extended_off():
-    assert QUAL_COMPOSITE_PUBLISH_APPROVED is False
+def test_qual_composite_approved_integrity_still_published():
+    assert QUAL_COMPOSITE_PUBLISH_APPROVED is True
     assert gril_extended_enabled() is False
     guard = tg.publish_path_gril_safe()
     assert guard["ok"] is True
-    assert guard["qual_composite_is_shadow"] is True
-    assert algorithm_id()  # published Integrity / active algorithm still resolves
+    assert guard["qual_composite_publish_approved"] is True
+    assert guard["qual_composite_is_shadow"] is False
+    # Published customer headline stays Integrity until CORE_ENGINE_APPROVED.
+    assert algorithm_id() == "gci_integrity_v1"
 
 
 def test_formula_signoff_and_quarterly_review(tmp_path):

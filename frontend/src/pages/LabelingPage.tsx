@@ -38,6 +38,10 @@ export default function LabelingPage() {
         </p>
         <p className="muted" data-testid="labeling-methods-link">
           <Link to="/methods">{t("methods.surfaceLink")}</Link>
+          {" · "}
+          <Link to="/org/gril" data-testid="labeling-gril-link">
+            Organisation GRIL
+          </Link>
         </p>
         <PlanScopeNotice subject={t("ui.LabelingPage.scopeIndia")} />
 

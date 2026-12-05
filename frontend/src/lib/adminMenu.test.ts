@@ -95,10 +95,15 @@ describe("admin menus", () => {
     expect(plain).not.toContain("destinations");
     expect(plain).not.toContain("style");
     expect(plain).not.toContain("pilot");
+    expect(plain).not.toContain("gril");
 
-    const full = organisationMenu({ analyst: true, pilot: true }).flatMap((g) => g.items.map((i) => i.id));
+    const full = organisationMenu({ analyst: true, pilot: true, labeling: true }).flatMap((g) =>
+      g.items.map((i) => i.id),
+    );
     expect(full).toContain("destinations");
     expect(full).toContain("pilot");
+    expect(full).toContain("gril");
+    expect(full).toContain("labeling");
   });
 
   it("marks the open query as the active item", () => {
@@ -112,6 +117,7 @@ describe("admin menus", () => {
       adminItemActive("/admin", "?section=reports&report=index", "/admin?section=reports&report=coverage"),
     ).toBe(false);
     expect(adminItemActive("/org/settings", "", "/org/settings?section=overview")).toBe(true);
+    expect(adminItemActive("/org/gril", "", "/org/gril")).toBe(true);
     expect(adminItemActive("/tracker", "", "/admin?section=overview")).toBe(false);
   });
 });

@@ -310,9 +310,9 @@ def publish_path_gril_safe() -> Dict[str, Any]:
         "core_quant_weight_shadow": float(CORE_QUANT_WEIGHT),
         "taxonomy_version": TAXONOMY_VERSION,
         "note": (
-            "INTELLENS_GRIL_EXTENDED stays off for production publish; "
-            "Core Qual / 80–20 stays shadow until change control "
-            f"(QUAL_COMPOSITE_PUBLISH_APPROVED={QUAL_COMPOSITE_PUBLISH_APPROVED})"
+            "Publish scoring refuses INTELLENS_GRIL_EXTENDED unless opted in; "
+            f"Qual 80/20 composite approved={QUAL_COMPOSITE_PUBLISH_APPROVED} "
+            "(Keystone still shadow until CORE_ENGINE_APPROVED; headline is Integrity)"
         ),
     }
 

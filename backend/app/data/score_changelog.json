@@ -4,6 +4,12 @@
     {
       "date": "2026-12-05",
       "reason": "methodology",
+      "companies": [],
+      "change": "The 80% numeric / 20% commitments composite weights for GCI Keystone are approved (QUAL_COMPOSITE_PUBLISH_APPROVED). Published customer headline remains GCI Integrity. Keystone stays in shadow until a separate Core engine approval. No published hand-labeled level moved."
+    },
+    {
+      "date": "2026-12-05",
+      "reason": "methodology",
       "companies": ["infy", "cipla"],
       "change": "GCI Integrity v1 is the published headline: a proper range score on the opening guided band (width charge and distance outside the range; later revisions do not replace the promise). Infosys 76.5 → 80.0 (deep). Cipla 65.5 → 76.2 (provisional). Classic v4 remains available for comparison only. Companion indexes (bias, setting, revision discipline, continuity) stay beside the level and are not part of it."
     },

@@ -805,9 +805,10 @@ GCI_METHODS: Tuple[Dict[str, Any], ...] = (
         "algorithm_id": CORE_ALGORITHM_ID,
         "ruleset": CORE_RULESET_LOCKED,
         "status": "shadow",
-        "when_to_use": "Preview the 80% numeric / 20% commitments composite before any promotion.",
-        "summary": "Approved v2.4 methodology in shadow: 80% numeric guidance, 20% commitments, with "
-        "revision-count and lead-time adjustments. Not a published level.",
+        "when_to_use": "Preview the 80% numeric / 20% commitments composite before Keystone promotion.",
+        "summary": "v2.4 methodology in shadow: 80% numeric guidance, 20% commitments "
+        "(composite weights approved), with revision-count and lead-time adjustments. "
+        "Not the published headline until the Core engine is approved.",
     },
     {
         "code": "range",
@@ -847,12 +848,13 @@ CORE_LEAD_TIME_STEPS: Tuple[Tuple[int, Decimal], ...] = (
 )
 CORE_LEAD_TIME_TOP = Decimal("1.1")
 CORE_LATE_GUIDANCE_DAYS = 30
-#: §17. Calibration of the split is an open v2.5 item.
+#: §17. Base composite weights (versioned policy constant).
 CORE_QUANT_WEIGHT = Decimal("0.8")
 CORE_QUAL_WEIGHT = Decimal("0.2")
-#: GRIL / Core Qual 80–20 composite. Flip only with score ledger + methodology
-#: changelog + gate 8 (citealpha-index-integrity). Default False — shadow only.
-QUAL_COMPOSITE_PUBLISH_APPROVED = False
+#: Owner-approved 80/20 Qual composite for GCI Keystone (local + production).
+#: Published customer headline remains GCI Integrity while CORE_ENGINE_APPROVED is false.
+#: Flip of this constant is recorded in methodology changelog (citealpha-index-integrity).
+QUAL_COMPOSITE_PUBLISH_APPROVED = True
 #: §14.1: (revisions at the normal ceiling, penalty there, slope beyond). The methodology
 #: names annual and quarterly ceilings only; half-year guidance uses the annual curve.
 CORE_FREQUENCY_CURVES: Dict[str, Tuple[int, Decimal, Decimal]] = {

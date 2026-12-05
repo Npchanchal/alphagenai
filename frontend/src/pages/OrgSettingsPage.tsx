@@ -540,6 +540,9 @@ export default function OrgSettingsPage() {
             <Link to="/org/settings?section=keys" className="btn">
               API keys
             </Link>
+            <Link to="/org/gril" className="btn" data-testid="org-gril-link">
+              GRIL
+            </Link>
             <Link to="/org/settings?section=billing" className="btn-ghost">
               Billing
             </Link>
