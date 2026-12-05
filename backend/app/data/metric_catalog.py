@@ -509,6 +509,273 @@ METRICS: List[Dict[str, Any]] = [
         "direction": "two_sided",
         "gril_extended": True,
     },
+    # ── GRIL §5 MECE line items (observation fill for scored India sectors) ──
+    # Flag-gated: never enter extract / published path until INTELLENS_GRIL_EXTENDED=1
+    # and methodology review. Formalisation fields are first-class taxonomy maturity.
+    {
+        "id": "gross_sales",
+        "display_name": "Gross sales",
+        "unit": "inr_cr",
+        "family": "level",
+        "sectors": [],
+        "aliases": ["gross_turnover", "gross_revenue", "gross_sales_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Gross sales / turnover before returns, discounts and taxes as guided by the issuer.",
+        "calculation_basis": "Issuer-stated gross sales for the guided period.",
+        "scope": "Consolidated unless the quote states standalone.",
+        "reconciliation": "Reconcile to reported gross sales or state none when non-GAAP.",
+    },
+    {
+        "id": "net_sales",
+        "display_name": "Net sales / revenue from operations",
+        "unit": "inr_cr",
+        "family": "level",
+        "sectors": [],
+        "aliases": ["revenue_from_operations", "net_revenue", "net_sales_inr_cr", "revenue_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Net sales or revenue from operations for the guided period.",
+        "calculation_basis": "Issuer-stated net sales / revenue from operations.",
+        "scope": "Consolidated unless the quote states standalone.",
+        "reconciliation": "Reconcile to Ind AS revenue from operations when non-GAAP labels are used.",
+    },
+    {
+        "id": "gross_profit",
+        "display_name": "Gross profit",
+        "unit": "inr_cr",
+        "family": "level",
+        "sectors": [],
+        "aliases": ["gross_profit_inr_cr", "gp_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Gross profit as a standalone guided level (not only margin-derived).",
+        "calculation_basis": "Gross sales or net sales minus cost of sales, as defined by the issuer.",
+        "scope": "Consolidated unless the quote states standalone.",
+        "reconciliation": "Reconcile to reported gross profit line when present.",
+    },
+    {
+        "id": "employee_cost",
+        "display_name": "Employee benefits / staff cost",
+        "unit": "inr_cr",
+        "family": "level",
+        "sectors": [],
+        "aliases": ["staff_cost", "employee_benefits", "personnel_cost", "employee_cost_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "direction": "two_sided",
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Employee benefits expense guided for the period.",
+        "calculation_basis": "Issuer-stated employee / staff cost.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to employee benefits expense in the P&L.",
+    },
+    {
+        "id": "interest_expense",
+        "display_name": "Interest / finance cost",
+        "unit": "inr_cr",
+        "family": "level",
+        "sectors": [],
+        "aliases": ["finance_cost", "finance_costs", "interest_cost", "borrowing_cost"],
+        "tier": "core",
+        "bands_preferred": True,
+        "direction": "lower",
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Interest expense or finance cost for the guided period.",
+        "calculation_basis": "Issuer-stated finance cost.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to finance costs in the P&L.",
+    },
+    {
+        "id": "ebit_guidance",
+        "display_name": "EBIT / operating profit",
+        "unit": "inr_cr",
+        "family": "level",
+        "sectors": [],
+        "aliases": ["ebit", "operating_profit", "ebit_inr_cr", "operating_profit_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "EBIT or operating profit level for the guided period.",
+        "calculation_basis": "Issuer-stated EBIT / operating profit.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to reported operating profit / EBIT.",
+    },
+    {
+        "id": "pat_guidance",
+        "display_name": "PAT / net profit",
+        "unit": "inr_cr",
+        "family": "level",
+        "sectors": [],
+        "aliases": ["pat", "net_profit", "net_income", "profit_after_tax", "pat_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Profit after tax / net profit for the guided period.",
+        "calculation_basis": "Issuer-stated PAT or net profit.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to reported PAT attributable to owners when stated.",
+    },
+    {
+        "id": "depreciation_amortisation",
+        "display_name": "Depreciation and amortisation",
+        "unit": "inr_cr",
+        "family": "level",
+        "sectors": [],
+        "aliases": ["depreciation", "amortisation", "amortization", "d_and_a", "da_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "direction": "two_sided",
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Depreciation and amortisation expense for the guided period.",
+        "calculation_basis": "Issuer-stated D&A.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to D&A in the P&L or cash-flow bridge.",
+    },
+    {
+        "id": "capital_employed",
+        "display_name": "Capital employed",
+        "unit": "inr_cr",
+        "family": "capital",
+        "sectors": [],
+        "aliases": ["capital_employed_inr_cr", "invested_capital", "average_capital_employed"],
+        "tier": "core",
+        "bands_preferred": True,
+        "direction": "two_sided",
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Capital employed or invested capital guided as a denominator for returns.",
+        "calculation_basis": "Issuer definition of capital employed / invested capital.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "State the issuer formula (equity + debt − cash, or equivalent).",
+    },
+    {
+        "id": "total_debt",
+        "display_name": "Total debt",
+        "unit": "inr_cr",
+        "family": "capital",
+        "sectors": [],
+        "aliases": ["gross_debt", "borrowings", "total_borrowings"],
+        "tier": "core",
+        "bands_preferred": True,
+        "direction": "two_sided",
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Total debt / borrowings for the guided period or as-of date.",
+        "calculation_basis": "Issuer-stated gross debt.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to short- and long-term borrowings.",
+    },
+    {
+        "id": "net_debt",
+        "display_name": "Net debt",
+        "unit": "inr_cr",
+        "family": "capital",
+        "sectors": [],
+        "aliases": ["net_debt_inr_cr", "net_borrowings"],
+        "tier": "core",
+        "bands_preferred": True,
+        "direction": "lower",
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Net debt (total debt less cash and cash equivalents) as guided.",
+        "calculation_basis": "Issuer definition of net debt.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "State cash items netted.",
+    },
+    {
+        "id": "total_equity",
+        "display_name": "Total equity / net worth",
+        "unit": "inr_cr",
+        "family": "capital",
+        "sectors": [],
+        "aliases": ["net_worth", "shareholders_equity", "total_equity_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "direction": "two_sided",
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Total equity or net worth for the guided period.",
+        "calculation_basis": "Issuer-stated equity / net worth.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to equity attributable to owners when stated.",
+    },
+    {
+        "id": "operating_cash_flow",
+        "display_name": "Operating cash flow",
+        "unit": "inr_cr",
+        "family": "capital",
+        "sectors": [],
+        "aliases": ["ocf", "cfo", "cash_from_operations", "operating_cash_flow_inr_cr"],
+        "tier": "core",
+        "bands_preferred": True,
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Cash flow from operating activities for the guided period.",
+        "calculation_basis": "Issuer-stated CFO / OCF.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to cash-flow statement operating section.",
+    },
+    {
+        "id": "dividends_paid",
+        "display_name": "Dividends paid",
+        "unit": "inr_cr",
+        "family": "capital",
+        "sectors": [],
+        "aliases": ["dividend_paid", "dividends_distributed", "cash_dividends"],
+        "tier": "core",
+        "bands_preferred": True,
+        "direction": "two_sided",
+        "gril_extended": True,
+        "layer": "universal",
+        "maturity_level": "universal",
+        "definition": "Cash dividends paid (distribution), not EPS dilution.",
+        "calculation_basis": "Issuer-stated dividends paid.",
+        "scope": "Consolidated unless stated otherwise.",
+        "reconciliation": "Reconcile to financing cash-flow dividends line.",
+    },
+    {
+        "id": "rd_spend",
+        "display_name": "R&D spend",
+        "unit": "inr_cr",
+        "family": "volume",
+        "sectors": ["Pharma", "Pharmaceuticals", "Healthcare", "IT", "Auto"],
+        "aliases": ["research_and_development", "rd_expense", "r_and_d"],
+        "tier": "sector",
+        "bands_preferred": True,
+        "direction": "two_sided",
+        "gril_extended": True,
+        "layer": "operating",
+        "maturity_level": "industry",
+        "definition": "Research and development spend for the guided period.",
+        "calculation_basis": "Issuer-stated R&D expense or capitalised R&D as quoted.",
+        "scope": "As stated in the source quote.",
+        "reconciliation": "State whether capitalised development is included.",
+    },
 ]
 
 #: Markets whose filings use a currency unit. Metrics without ``markets`` are global.
@@ -690,11 +957,70 @@ def normalize_statement_metrics(
     return out
 
 
+#: Taxonomy vintage for GRIL §5 / formalisation change control (not a published GCI level).
+TAXONOMY_VERSION = "2026-12-05.gril-s5"
+
+#: First-class formalisation fields on every catalog entry (spec §8.4).
+FORMALISATION_FIELDS = (
+    "definition",
+    "calculation_basis",
+    "unit",
+    "scope",
+    "reconciliation",
+)
+
+LAYERS = ("universal", "operating", "industry", "sub_industry", "company")
+MATURITY_LEVELS = ("provisional", "industry", "universal", "admitted")
+
+
+def formalisation_of(metric: Dict[str, Any]) -> Dict[str, Any]:
+    """Normalised formalisation block for a catalog row (missing keys → None)."""
+    unit = metric.get("unit")
+    return {
+        "definition": metric.get("definition"),
+        "calculation_basis": metric.get("calculation_basis") or metric.get("basis"),
+        "unit": unit,
+        "scope": metric.get("scope"),
+        "reconciliation": metric.get("reconciliation"),
+        "layer": metric.get("layer")
+        or ("industry" if metric.get("tier") == "sector" else "universal"),
+        "maturity_level": metric.get("maturity_level")
+        or ("industry" if metric.get("tier") == "sector" else "universal"),
+        "aliases": list(metric.get("aliases") or []),
+        "complete": formalisation_complete(metric),
+    }
+
+
+def formalisation_complete(metric: Dict[str, Any]) -> bool:
+    """True when definition, basis, unit, scope and reconciliation are all present."""
+    basis = metric.get("calculation_basis") or metric.get("basis")
+    return bool(
+        str(metric.get("definition") or "").strip()
+        and str(basis or "").strip()
+        and str(metric.get("unit") or "").strip()
+        and str(metric.get("scope") or "").strip()
+        and str(metric.get("reconciliation") or "").strip()
+    )
+
+
+def with_formalisation(metric: Dict[str, Any]) -> Dict[str, Any]:
+    """Catalog row plus a ``formalisation`` object for API / review UI."""
+    out = dict(metric)
+    out["formalisation"] = formalisation_of(metric)
+    out["taxonomy_version"] = TAXONOMY_VERSION
+    return out
+
+
 def catalog_summary() -> Dict[str, Any]:
+    formalised = sum(1 for m in METRICS if formalisation_complete(m))
+    extended = sum(1 for m in METRICS if m.get("gril_extended"))
     return {
         "count": len(METRICS),
         "core_count": len(CORE_METRICS),
         "sector_count": sum(1 for m in METRICS if m["tier"] == "sector"),
+        "gril_extended_count": extended,
+        "formalisation_complete_count": formalised,
+        "taxonomy_version": TAXONOMY_VERSION,
         "metrics": METRICS,
     }
 

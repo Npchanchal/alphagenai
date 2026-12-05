@@ -13,9 +13,91 @@ import {
   type MethodsCompareLabMethod,
   type MethodsCompareMatrix,
   type MethodsComparePayload,
+  type MethodsStackCompanionCell,
+  type MethodsStackReading,
 } from "../lib/api";
 import { LEGAL_ENTITY } from "../lib/legal";
 import { formatScore } from "../lib/score";
+
+const STACK_COMPANION_COLS: Array<{
+  key: keyof Pick<MethodsStackReading, "bias" | "setting" | "rev_disc" | "visibility" | "qual">;
+  labelKey: string;
+  titleKey: string;
+}> = [
+  { key: "bias", labelKey: "methods.matrix.stack.bias", titleKey: "methods.matrix.stack.biasTitle" },
+  { key: "setting", labelKey: "methods.matrix.stack.setting", titleKey: "methods.matrix.stack.settingTitle" },
+  { key: "rev_disc", labelKey: "methods.matrix.stack.revDisc", titleKey: "methods.matrix.stack.revDiscTitle" },
+  { key: "visibility", labelKey: "methods.matrix.stack.visibility", titleKey: "methods.matrix.stack.visibilityTitle" },
+  { key: "qual", labelKey: "methods.matrix.stack.qual", titleKey: "methods.matrix.stack.qualTitle" },
+];
+
+function formatCompanionCell(cell: MethodsStackCompanionCell | undefined): string {
+  if (!cell || cell.value == null) return "—";
+  return formatScore(cell.value);
+}
+
+function StackCells({
+  stack,
+  t,
+  rowSpan,
+}: {
+  stack?: MethodsStackReading;
+  t: (k: string) => string;
+  rowSpan: number;
+}) {
+  const dx = stack?.diagnosis?.ids?.length ? stack.diagnosis.ids.join(" · ") : "—";
+  const flagsLabel = stack?.flags?.label || "W— · R— · D—";
+  const coverage =
+    stack?.coverage?.scored
+      ? stack.coverage.silence || t("methods.matrix.stack.coverageScored")
+      : stack?.coverage?.silence || stack?.coverage?.reason || stack?.coverage?.status || "—";
+  return (
+    <>
+      {STACK_COMPANION_COLS.map((col) => {
+        const cell = stack?.[col.key];
+        return (
+          <td
+            key={col.key}
+            rowSpan={rowSpan}
+            className="num mono methods-matrix-stack-cell"
+            title={cell?.sentence || t(col.titleKey)}
+            data-testid={col.key === "bias" ? "methods-stack-bias" : undefined}
+          >
+            {formatCompanionCell(cell)}
+          </td>
+        );
+      })}
+      <td
+        rowSpan={rowSpan}
+        className="methods-matrix-stack-cell methods-matrix-dx"
+        title={stack?.diagnosis?.patterns?.map((p) => `${p.id} ${p.label}`).join("; ") || undefined}
+        data-testid="methods-stack-diagnosis"
+      >
+        {dx}
+      </td>
+      <td
+        rowSpan={rowSpan}
+        className="methods-matrix-stack-cell methods-matrix-flags mono"
+        title={
+          stack?.flags?.deduction
+            ? t("methods.matrix.stack.flagsDeduction").replace("{n}", String(stack.flags.deduction))
+            : t("methods.matrix.stack.flagsTitle")
+        }
+        data-testid="methods-stack-flags"
+      >
+        {flagsLabel}
+      </td>
+      <td
+        rowSpan={rowSpan}
+        className="methods-matrix-stack-cell methods-matrix-coverage"
+        title={coverage}
+        data-testid="methods-stack-coverage"
+      >
+        {coverage}
+      </td>
+    </>
+  );
+}
 
 type Target =
   | { kind: "catalogue"; code: string; label: string }
@@ -298,6 +380,20 @@ function MethodMatrix({
                 </th>
               ))}
               <th className="methods-matrix-path">{t("methods.matrix.path")}</th>
+              {STACK_COMPANION_COLS.map((col) => (
+                <th key={col.key} className="num methods-matrix-stack-head" title={t(col.titleKey)}>
+                  {t(col.labelKey)}
+                </th>
+              ))}
+              <th className="methods-matrix-stack-head" title={t("methods.matrix.stack.diagnosisTitle")}>
+                {t("methods.matrix.stack.diagnosis")}
+              </th>
+              <th className="methods-matrix-stack-head" title={t("methods.matrix.stack.flagsTitle")}>
+                {t("methods.matrix.stack.flags")}
+              </th>
+              <th className="methods-matrix-stack-head" title={t("methods.matrix.stack.coverageTitle")}>
+                {t("methods.matrix.stack.coverage")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -306,6 +402,7 @@ function MethodMatrix({
                 const yearValues = matrix.years.map((year) => c.by_method[m.code]?.[year] ?? null);
                 const color = METHOD_LINE_COLORS[mi % METHOD_LINE_COLORS.length];
                 const selected = c.company_id === chartCompany?.company_id;
+                const stackSpan = matrix.methods.length;
                 return (
                   <tr
                     key={`${c.company_id}-${m.code}`}
@@ -313,7 +410,7 @@ function MethodMatrix({
                     data-testid={mi === 0 ? `methods-matrix-row-${c.company_id}` : undefined}
                   >
                     {mi === 0 ? (
-                      <td rowSpan={matrix.methods.length} className="methods-matrix-company">
+                      <td rowSpan={stackSpan} className="methods-matrix-company">
                         <button
                           type="button"
                           className="linkish"
@@ -328,6 +425,11 @@ function MethodMatrix({
                       <span className="methods-matrix-swatch" style={{ background: color }} aria-hidden />
                       {m.name}
                       <span className="muted"> ({m.version})</span>
+                      {m.family === "lab_research" ? (
+                        <span className="quality-badge listing_provisional methods-matrix-lab-badge">
+                          Lab research
+                        </span>
+                      ) : null}
                     </td>
                     {matrix.years.map((year, yi) => (
                       <td key={`${c.company_id}-${m.code}-${year}`} className="num mono">
@@ -337,6 +439,7 @@ function MethodMatrix({
                     <td className="methods-matrix-path-cell">
                       <Sparkline values={yearValues} color={color} width={96} height={28} />
                     </td>
+                    {mi === 0 ? <StackCells stack={c.stack} t={t} rowSpan={stackSpan} /> : null}
                   </tr>
                 );
               }),

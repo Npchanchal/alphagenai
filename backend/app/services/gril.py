@@ -208,6 +208,81 @@ _METRIC_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "default_class": RELEVANCE_INDIRECT,
         "formulas": ["Revenue = ASK × load factor × yield"],
     },
+    "gross_sales": {
+        "part": PART_NUMERATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["Gross Sales enters revenue / turnover numerators"],
+    },
+    "net_sales": {
+        "part": PART_NUMERATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["Net Sales = Revenue from operations (margin denominator)"],
+    },
+    "gross_profit": {
+        "part": PART_NUMERATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["Gross Profit = Sales − Cost of sales", "Gross Margin = Gross Profit / Revenue"],
+    },
+    "employee_cost": {
+        "part": PART_DIVIDER,
+        "default_class": RELEVANCE_INDIRECT,
+        "formulas": ["Operating profit = Revenue − employee cost − other opex"],
+    },
+    "interest_expense": {
+        "part": PART_DIVIDER,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["PAT = EBIT − Interest − Tax"],
+    },
+    "ebit_guidance": {
+        "part": PART_NUMERATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["EBIT / operating profit is a return numerator"],
+    },
+    "pat_guidance": {
+        "part": PART_NUMERATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["PAT is the net profit numerator", "EPS = PAT / Shares"],
+    },
+    "depreciation_amortisation": {
+        "part": PART_DIVIDER,
+        "default_class": RELEVANCE_INDIRECT,
+        "formulas": ["EBITDA = EBIT + D&A", "Capex raises D&A with lag"],
+    },
+    "capital_employed": {
+        "part": PART_DENOMINATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["ROCE = EBIT / Capital Employed"],
+    },
+    "total_debt": {
+        "part": PART_DENOMINATOR,
+        "default_class": RELEVANCE_INDIRECT,
+        "formulas": ["Net Debt = Total Debt − Cash", "Capital Employed includes debt"],
+    },
+    "net_debt": {
+        "part": PART_DENOMINATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["Leverage = Net Debt / EBITDA"],
+    },
+    "total_equity": {
+        "part": PART_DENOMINATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["ROE = Net Profit / Equity"],
+    },
+    "operating_cash_flow": {
+        "part": PART_NUMERATOR,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["FCF = OCF − Capex (− ΔNWC)"],
+    },
+    "dividends_paid": {
+        "part": PART_DIVIDER,
+        "default_class": RELEVANCE_DIRECT,
+        "formulas": ["Dividend distribution (not EPS)"],
+    },
+    "rd_spend": {
+        "part": PART_MULTIPLIER,
+        "default_class": RELEVANCE_INDIRECT,
+        "formulas": ["R&D scales future pipeline / opex; conditional on recognition"],
+    },
     "pre_sales_guidance": {
         "part": PART_MULTIPLIER,
         "default_class": RELEVANCE_INDIRECT,

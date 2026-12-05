@@ -191,15 +191,47 @@ def report(pieces: List[Dict[str, Any]], answers_by_spec: Dict[str, Dict[str, An
     return rows
 
 
+def readiness() -> Dict[str, Any]:
+    """PLAN_GRIL B1: whether a live model compare can run (quota/credit), else blocked."""
+    from app.services.llm_client import llm_configured
+
+    gemini_key = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    bedrock = (os.environ.get("INTELLENS_LLM_PROVIDER", "") or "").strip().lower() == "bedrock"
+    configured = llm_configured()
+    runnable = configured and (gemini_key or bedrock)
+    return {
+        "runnable": runnable,
+        "llm_configured": configured,
+        "gemini_api_key_present": gemini_key,
+        "bedrock_provider_selected": bedrock,
+        "blocked_reason": None
+        if runnable
+        else (
+            "Waiting on Gemini prepaid credit or Bedrock request/token quota "
+            "(PLAN_GRIL B1). CloudThat = AWS ops escalation only if blocked (B2)."
+        ),
+        "command": (
+            "python -m app.jobs.extract_model_compare run --out RUN "
+            "--model gemini:gemini-3.8-flash --model bedrock:openai.gpt-oss-120b-1:0"
+        ),
+    }
+
+
 def main(argv: Optional[Iterable[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("step", choices=("sample", "run", "report"))
+    ap.add_argument("step", choices=("sample", "run", "report", "ready"))
     ap.add_argument("--docs", type=Path)
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=False)
     ap.add_argument("--model", action="append", default=[])
     ap.add_argument("--baseline", default="gemini:gemini-3.8-flash")
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args(list(argv) if argv is not None else None)
+    if args.step == "ready":
+        status = readiness()
+        print(json.dumps(status, indent=2))
+        return 0 if status.get("runnable") else 2
+    if args.out is None:
+        ap.error("--out is required for sample/run/report")
     pieces_path = args.out / "pieces.json"
     if args.step == "sample":
         args.out.mkdir(parents=True, exist_ok=True)

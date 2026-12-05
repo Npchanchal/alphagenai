@@ -33,8 +33,10 @@ import {
   postAdminPortalLegalAttest,
   postAdminPortalOwnerInvite,
   postAdminPortalPilot,
+  runAdminGrilJob,
   type AdminBoardRow,
   type AdminCommitmentItem,
+  type AdminGrilJob,
   type AdminLabelingView,
   type AdminPortalMe,
   type AdminPortalUser,
@@ -216,6 +218,8 @@ export default function AdminPortalPage() {
   const [report, setReport] = useState<Record<string, unknown> | null>(null);
   const [reportDenied, setReportDenied] = useState(false);
   const [system, setSystem] = useState<AdminSystemStatus | null>(null);
+  const [grilRunning, setGrilRunning] = useState<string | null>(null);
+  const [grilResult, setGrilResult] = useState<{ jobId: string; payload: Record<string, unknown> } | null>(null);
   const [cleanupPreview, setCleanupPreview] = useState<{ users_removed: string[]; orgs_removed: string[] } | null>(null);
   const [standingOnly, setStandingOnly] = useState(false);
   const [invoiceOrg, setInvoiceOrg] = useState("demo");
@@ -1449,6 +1453,74 @@ export default function AdminPortalPage() {
                     Checked {system.source_verification.checked}, failed {system.source_verification.failed}.
                     {system.source_verification.as_of ? ` As of ${system.source_verification.as_of}.` : ""}
                   </p>
+                  <h3 id="gril-ops">GRIL ops</h3>
+                  <p className="muted">
+                    {system.gril_jobs?.note ||
+                      "In-process runners for the GRIL measurement jobs. Does not change published GCI."}
+                  </p>
+                  <table className="admin-table" data-testid="admin-gril-jobs">
+                    <thead>
+                      <tr>
+                        <th>Job</th>
+                        <th>CLI</th>
+                        <th>Run</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(system.gril_jobs?.jobs || []).map((job: AdminGrilJob) => (
+                        <tr key={job.id} id={`gril-job-${job.id}`}>
+                          <td>
+                            <div>{job.label}</div>
+                            <div className="muted" style={{ fontSize: 12 }}>
+                              {job.description}
+                            </div>
+                            <a href={job.href} className="muted" style={{ fontSize: 12 }}>
+                              Link
+                            </a>
+                          </td>
+                          <td>
+                            <code style={{ fontSize: 12 }}>{job.command}</code>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn-ghost"
+                              data-testid={`admin-gril-run-${job.id}`}
+                              disabled={!token || grilRunning === job.id}
+                              onClick={() => {
+                                if (!token) return;
+                                setGrilRunning(job.id);
+                                setErr(null);
+                                void runAdminGrilJob(job.id, token)
+                                  .then((res) => {
+                                    setGrilResult({ jobId: job.id, payload: res.result || res });
+                                    setMsg(`Ran ${job.label}`);
+                                  })
+                                  .catch((ex) => setErr((ex as Error).message))
+                                  .finally(() => setGrilRunning(null));
+                              }}
+                            >
+                              {grilRunning === job.id ? "Running…" : "Run"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {grilResult && (
+                    <pre
+                      data-testid="admin-gril-result"
+                      style={{
+                        maxHeight: 280,
+                        overflow: "auto",
+                        fontSize: 12,
+                        background: "var(--paper-2, #f6f4ef)",
+                        padding: 12,
+                      }}
+                    >
+                      {JSON.stringify({ job: grilResult.jobId, ...grilResult.payload }, null, 2)}
+                    </pre>
+                  )}
                   <h3>Flags</h3>
                   <table className="admin-table">
                     <thead>

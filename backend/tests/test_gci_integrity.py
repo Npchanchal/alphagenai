@@ -167,3 +167,111 @@ def test_diagnosis_coverage_not_miss():
     d = integrity_diagnosis([], coverage_status="no_quantified_guidance", coverage_reason="No numeric guide")
     assert d["status"] == "coverage"
     assert d["patterns"][0]["id"] == "F9"
+    assert d["patterns"][0]["label"] == "No scored delivery record"
+
+
+def _pattern_ids(d: dict) -> set[str]:
+    return {p["id"] for p in d["patterns"]}
+
+
+def test_diagnosis_a1_sandbag_requires_compound_tell():
+    """High GCI + many exceeds + Bias high + Setting clearance → A1; Bias alone does not."""
+    # Three large clears above a tight band → exceeded + Bias high + cleared_by_wide_margin
+    rows = [
+        _row("FY22", 8.0, 10.0, 16.0),
+        _row("FY23", 8.0, 10.0, 17.0),
+        _row("FY24", 8.0, 10.0, 15.0),
+    ]
+    fire = integrity_diagnosis(rows, gci=82.0)
+    assert "A1" in _pattern_ids(fire)
+
+    # Same record, mid GCI — do not fire sandbag theatre
+    no_gci = integrity_diagnosis(rows, gci=50.0)
+    assert "A1" not in _pattern_ids(no_gci)
+
+    # High Bias path without clearance and without enough rows for usually_above: mostly small beats inside-ish
+    mild = [
+        _row("FY22", 8.0, 12.0, 12.5),
+        _row("FY23", 8.0, 12.0, 12.2),
+        _row("FY24", 8.0, 12.0, 11.5),
+    ]
+    bias_alone = integrity_diagnosis(mild, gci=85.0)
+    # May or may not clear; must not fire A1 without clearance or usually_above
+    setting_cleared = (bias_alone.get("companions") or {}).get("guidance_setting", {}).get(
+        "beaten_by_wide_margin", 0
+    )
+    if not setting_cleared:
+        assert "A1" not in _pattern_ids(bias_alone)
+
+
+def test_diagnosis_a3_empty_ranges_requires_high_gci_and_met_share():
+    ref = {GROWTH: 2.0}  # typical width 2 pp → guide 0–10 is wide
+    met_wide = [
+        _row("FY22", 0.0, 10.0, 5.0),
+        _row("FY23", 0.0, 10.0, 4.0),
+        _row("FY24", 0.0, 10.0, 6.0),
+    ]
+    fire = integrity_diagnosis(met_wide, gci=88.0, setting_ref=ref)
+    assert "A3" in _pattern_ids(fire)
+
+    no_gci = integrity_diagnosis(met_wide, gci=40.0, setting_ref=ref)
+    assert "A3" not in _pattern_ids(no_gci)
+
+
+def test_diagnosis_a2_over_promise_requires_low_gci():
+    misses = [
+        _row("FY22", 12.0, 14.0, 4.0),
+        _row("FY23", 12.0, 14.0, 3.0),
+        _row("FY24", 12.0, 14.0, 5.0),
+    ]
+    fire = integrity_diagnosis(misses, gci=40.0)
+    assert "A2" in _pattern_ids(fire)
+
+    high = integrity_diagnosis(misses, gci=75.0)
+    assert "A2" not in _pattern_ids(high)
+
+    no_level = integrity_diagnosis(misses, gci=None)
+    assert "A2" not in _pattern_ids(no_level)
+
+
+def test_diagnosis_b1_walk_down():
+    # Opening 12–14, then walk down to 8–10 (leaves prior range; dated before result)
+    o = _row(
+        "FY22",
+        12.0,
+        14.0,
+        9.0,
+        guidance_as_of="2021-04-15",
+        as_of="2022-04-15",
+        revisions=({"as_of": "2022-01-01", "guided_low": 8.0, "guided_high": 10.0},),
+    )
+    d = integrity_diagnosis([o], gci=70.0)
+    assert "B1" in _pattern_ids(d)
+    assert (d["companions"]["revision_discipline"]["left_prior_range_count"] or 0) >= 1
+
+
+def test_diagnosis_b3_withdrawal_flag():
+    rows = [
+        _row("FY22", 8.0, 10.0, 9.0),
+        _row("FY23", 8.0, 10.0, 9.5),
+        _row("FY24", 8.0, 10.0, 9.2),
+    ]
+    d = integrity_diagnosis(rows, gci=70.0, audit_flags=("guidance_withdrawal",))
+    assert "B3" in _pattern_ids(d)
+
+
+def test_diagnosis_c2_unscored_basis():
+    rows = [
+        _row("FY22", 8.0, 10.0, 9.0),
+        _row("FY23", 8.0, 10.0, 9.5),
+        _row("FY24", 8.0, 10.0, 9.2),
+    ]
+    d = integrity_diagnosis(rows, gci=70.0, unscored_basis_n=2)
+    assert "C2" in _pattern_ids(d)
+    assert d["unscored_basis_n"] == 2
+
+
+def test_integrity_route_passes_gci_into_diagnosis():
+    body = client.get("/api/v1/index/integrity/infy", headers=DEMO).json()
+    assert body["integrity_diagnosis"]["gci"] == body["integrity"]["gci"]
+    assert body["integrity_diagnosis"]["part_of_gci"] is False

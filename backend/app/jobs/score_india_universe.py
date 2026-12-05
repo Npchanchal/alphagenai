@@ -17,7 +17,29 @@ from app.data.gci_score_cache import build_india_gci_cache
 def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Score NSE+BSE listings with the active GCI scorer")
     p.add_argument("--limit", type=int, default=None)
+    p.add_argument(
+        "--allow-gril-extended",
+        action="store_true",
+        help="Refuse by default when INTELLENS_GRIL_EXTENDED=1 on the publish path",
+    )
     args = p.parse_args(argv)
+    from app.services.taxonomy_governance import publish_path_gril_safe
+
+    guard = publish_path_gril_safe()
+    if not guard.get("ok") and not args.allow_gril_extended:
+        print(
+            json.dumps(
+                {
+                    "ok": False,
+                    "error": "publish_path_gril_unsafe",
+                    "guard": guard,
+                    "hint": "Unset INTELLENS_GRIL_EXTENDED for production scoring, "
+                    "or pass --allow-gril-extended after methodology review",
+                },
+                indent=2,
+            )
+        )
+        return 2
     report = build_india_gci_cache(limit=args.limit)
     print(
         json.dumps(

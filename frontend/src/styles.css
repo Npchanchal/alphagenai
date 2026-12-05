@@ -1151,6 +1151,12 @@ h3 {
   font-size: 13px;
 }
 
+.methods-matrix-table .methods-matrix-lab-badge {
+  margin-left: 8px;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
 .methods-matrix-table .methods-matrix-swatch {
   display: inline-block;
   width: 8px;
@@ -1162,6 +1168,28 @@ h3 {
 .methods-matrix-table td.methods-matrix-path-cell {
   min-width: 104px;
   vertical-align: middle;
+}
+
+.methods-matrix-table th.methods-matrix-stack-head {
+  white-space: nowrap;
+  font-size: 0.85em;
+  vertical-align: bottom;
+}
+
+.methods-matrix-table td.methods-matrix-stack-cell {
+  vertical-align: middle;
+  max-width: 9rem;
+  font-size: 0.9em;
+}
+
+.methods-matrix-table td.methods-matrix-dx,
+.methods-matrix-table td.methods-matrix-coverage {
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.methods-matrix-table td.methods-matrix-flags {
+  white-space: nowrap;
 }
 
 .methods-matrix-table tr.row-selected td {

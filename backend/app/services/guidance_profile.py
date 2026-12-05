@@ -805,6 +805,16 @@ def guidance_continuity(outcomes: Sequence[GuidanceOutcome]) -> Dict[str, Any]:
     )
 
 
+# Compound "issue still there?" gates (desk tells). Diagnosis only — never moves GCI.
+_DIAG_HIGH_GCI = 70.0
+_DIAG_LOW_GCI = 55.0
+_DIAG_EXCEEDED_SHARE = 0.4
+_DIAG_MET_SHARE = 0.5
+_DIAG_MISSED_SHARE = 0.4
+_DIAG_BIAS_HIGH = 60.0
+_DIAG_BIAS_LOW = 40.0
+
+
 def integrity_diagnosis(
     outcomes: Sequence[GuidanceOutcome],
     *,
@@ -816,8 +826,14 @@ def integrity_diagnosis(
     market_id: str = "IN",
     fy_end_mmdd: Optional[str] = None,
     as_of: str = "",
+    gci: Optional[float] = None,
+    unscored_basis_n: int = 0,
 ) -> Dict[str, Any]:
-    """Desk checklist: map Integrity stack fields to problem patterns (A1–F9). Never moves GCI."""
+    """Desk checklist: map Integrity stack fields to problem patterns (A1–F9). Never moves GCI.
+
+    Compound tells require the full conjunction (high/low GCI + label shares + Bias/Setting),
+    so a single companion reading alone does not fire sandbag / empty-range / over-promise.
+    """
     rows = closed_rows(outcomes)
     flags = set(audit_flags or [])
     if coverage_status and coverage_status != "scored":
@@ -832,6 +848,7 @@ def integrity_diagnosis(
             ],
             "note": "Coverage is not a miss. Integrity level is null until dual-cited closed rows exist.",
             "part_of_gci": False,
+            "gci": gci,
         }
 
     bias = guidance_bias(rows)
@@ -842,16 +859,63 @@ def integrity_diagnosis(
     profile = guidance_profile(outcomes, market_id=market_id)
     patterns: List[Dict[str, Any]] = []
 
+    labels = [classify_outcome(o) for o in rows]
+    n = len(labels)
+    exceeded_n = labels.count(OutcomeLabel.EXCEEDED)
+    met_n = labels.count(OutcomeLabel.MET)
+    missed_n = labels.count(OutcomeLabel.MISSED)
+    exceeded_share = (exceeded_n / n) if n else 0.0
+    met_share = (met_n / n) if n else 0.0
+    missed_share = (missed_n / n) if n else 0.0
+
     bias_val = bias.get("value")
-    tags = (bias.get("tags") or {}) if isinstance(bias.get("tags"), dict) else {}
-    if bias_val is not None and bias_val >= 60 and (tags.get("beat") or 0) >= 2:
-        patterns.append({"id": "A1", "label": "Sandbag / reputation theatre pattern", "detail": bias.get("sentence")})
-    if bias_val is not None and bias_val <= 40 and (tags.get("miss") or 0) >= 2:
-        patterns.append({"id": "A2", "label": "Over-promise pattern", "detail": bias.get("sentence")})
-    if (setting.get("wide_ranges") or 0) > 0:
-        patterns.append({"id": "A3", "label": "Empty / wide ranges", "detail": setting.get("sentence")})
-    if (setting.get("beaten_by_wide_margin") or 0) > 0:
-        patterns.append({"id": "A1", "label": "Cleared by wide margin", "detail": setting.get("sentence")})
+    results_label = (profile.get("results_vs_range") or {}).get("label")
+    cleared = int(setting.get("beaten_by_wide_margin") or 0)
+    wide = int(setting.get("wide_ranges") or 0)
+    high_gci = gci is not None and gci >= _DIAG_HIGH_GCI
+    low_gci = gci is not None and gci < _DIAG_LOW_GCI
+
+    # A1 — sandbag / reputation theatre: high GCI + many exceeds + Bias high + Setting clearance or usually_above
+    if (
+        high_gci
+        and exceeded_share >= _DIAG_EXCEEDED_SHARE
+        and bias_val is not None
+        and bias_val >= _DIAG_BIAS_HIGH
+        and (cleared > 0 or results_label == "usually_above")
+    ):
+        patterns.append(
+            {
+                "id": "A1",
+                "label": "Sandbag / reputation theatre pattern",
+                "detail": bias.get("sentence"),
+            }
+        )
+
+    # A3 — empty / wide ranges: high GCI + mostly met + Setting wide
+    if high_gci and met_share >= _DIAG_MET_SHARE and wide > 0:
+        patterns.append(
+            {
+                "id": "A3",
+                "label": "Empty / wide ranges",
+                "detail": setting.get("sentence"),
+            }
+        )
+
+    # A2 — over-promise: low GCI + many misses + Bias low
+    if (
+        low_gci
+        and missed_share >= _DIAG_MISSED_SHARE
+        and bias_val is not None
+        and bias_val <= _DIAG_BIAS_LOW
+    ):
+        patterns.append(
+            {
+                "id": "A2",
+                "label": "Over-promise pattern",
+                "detail": bias.get("sentence"),
+            }
+        )
+
     if (rev.get("left_prior_range_count") or 0) > 0 or (
         profile.get("in_year_revisions", {}).get("label") == "walk_down"
     ):
@@ -862,6 +926,14 @@ def integrity_diagnosis(
         patterns.append({"id": "B3", "label": "Withdrawal / continuity break", "detail": cont.get("sentence")})
     if "definition_shift" in flags:
         patterns.append({"id": "C1", "label": "Definition shift (analyst flag)", "detail": "definition_shift flag set"})
+    if unscored_basis_n > 0:
+        patterns.append(
+            {
+                "id": "C2",
+                "label": "Basis / unit mismatch (unscored)",
+                "detail": f"{unscored_basis_n} row(s) excluded for basis, unit, or scope mismatch",
+            }
+        )
     if "restatement" in flags:
         patterns.append({"id": "C4", "label": "Restatement (analyst flag)", "detail": "restatement flag set"})
     if div:
@@ -873,6 +945,16 @@ def integrity_diagnosis(
     return {
         "status": "scored",
         "patterns": patterns,
+        "gci": gci,
+        "label_shares": {
+            "n": n,
+            "exceeded": exceeded_n,
+            "met": met_n,
+            "missed": missed_n,
+            "exceeded_share": round(exceeded_share, 3),
+            "met_share": round(met_share, 3),
+            "missed_share": round(missed_share, 3),
+        },
         "companions": {
             "guidance_bias": {"value": bias.get("value"), "sentence": bias.get("sentence")},
             "guidance_setting": {
@@ -894,10 +976,11 @@ def integrity_diagnosis(
         },
         "audit_flags": sorted(flags),
         "divergences_n": len(div),
+        "unscored_basis_n": unscored_basis_n,
         "as_of": as_of,
         "fy_end_mmdd": fy_end_mmdd,
         "part_of_gci": False,
-        "note": "Integrity diagnosis reads the stack beside GCI Integrity / Classic. It never moves the headline.",
+        "note": "Integrity diagnosis reads the stack beside GCI Verity. It never moves the headline.",
     }
 
 

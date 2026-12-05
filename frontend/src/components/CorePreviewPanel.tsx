@@ -344,8 +344,7 @@ export default function CorePreviewPanel({ companyId }: { companyId: string }) {
         <section style={{ marginBottom: 20 }} data-testid="integrity-stack">
           <h3>GCI Verity + diagnosis stack</h3>
           <p className="muted">
-            Proper-range opening-band headline. Comparison only until gate 8. Stack patterns never move the published
-            Classic level.
+            Published GCI Verity · stack patterns never move the headline.
           </p>
           <p data-testid="integrity-level">
             Integrity level: <strong>{formatScore(companions.integrity.gci)}</strong>

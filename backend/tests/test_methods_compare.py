@@ -40,9 +40,56 @@ def test_index_methods_catalogue_and_lab():
     assert matrix["years"][0].startswith("FY")
     method_codes = [m["code"] for m in matrix["methods"]]
     assert method_codes == ["integrity", "classic", "delivery", "core", "range", "draft"]
+    assert matrix.get("include_lab_research") is False
     infy = next(c for c in matrix["companies"] if c["company_id"] == "infy")
     assert infy["by_method"]["integrity"][matrix["years"][-1]] is not None
     assert "comparison" in matrix["note"].lower()
+    assert matrix["stack_columns"] == [
+        "bias",
+        "setting",
+        "rev_disc",
+        "visibility",
+        "qual",
+        "diagnosis",
+        "flags",
+        "coverage",
+    ]
+    stack = infy["stack"]
+    assert stack["part_of_gci"] is False
+    assert "value" in stack["bias"]
+    assert "value" in stack["setting"]
+    assert "value" in stack["rev_disc"]
+    assert "value" in stack["visibility"]
+    assert "value" in stack["qual"]
+    assert isinstance(stack["diagnosis"]["ids"], list)
+    assert set(stack["flags"]) >= {"W", "R", "D", "deduction", "label"}
+    assert stack["flags"]["W"]["key"] == "guidance_withdrawal"
+    assert stack["coverage"]["status"]
+    assert "integrity stack" in matrix["note"].lower()
+
+
+def test_index_methods_matrix_lab_research_for_admin():
+    body = client.get("/api/v1/index/methods", headers={"X-API-Key": "intellens-admin"}).json()
+    matrix = body["matrix"]
+    assert matrix.get("include_lab_research") is True
+    codes = [m["code"] for m in matrix["methods"]]
+    for code in ("range_p", "interval", "midpoint_pp", "mape", "hit_rate", "diffusion", "rubric"):
+        assert code in codes
+    research = [m for m in matrix["methods"] if m.get("family") == "lab_research"]
+    assert len(research) == 7
+    names = {m["name"] for m in research}
+    assert names == {
+        "GCI Span",
+        "GCI Gauge",
+        "GCI Midline",
+        "GCI Relative",
+        "GCI Inside",
+        "GCI Skew",
+        "GCI Dialogue",
+    }
+    infy = next(c for c in matrix["companies"] if c["company_id"] == "infy")
+    assert infy["by_method"]["range_p"][matrix["years"][-1]] is not None
+    assert "lab research" in matrix["note"].lower()
 
 
 def test_method_feedback_catalogue_and_admin_list(monkeypatch):

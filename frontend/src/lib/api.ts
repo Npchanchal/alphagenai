@@ -1332,9 +1332,20 @@ export type IntegrityDetail = {
 export type IntegrityDiagnosis = {
   status: string;
   patterns: Array<{ id: string; label: string; detail?: string | null }>;
+  gci?: number | null;
+  label_shares?: {
+    n: number;
+    exceeded: number;
+    met: number;
+    missed: number;
+    exceeded_share: number;
+    met_share: number;
+    missed_share: number;
+  };
   companions?: Record<string, unknown>;
   audit_flags?: string[];
   divergences_n?: number;
+  unscored_basis_n?: number;
   part_of_gci: false;
   note: string;
 };
@@ -3497,6 +3508,18 @@ export function fetchEmFactorCsvUrl(companyId: string): string {
   return `${API_BASE || ""}/api/export/em-factor/${encodeURIComponent(companyId)}?format=csv`;
 }
 
+export type MetricFormalisation = {
+  definition?: string | null;
+  calculation_basis?: string | null;
+  unit?: string | null;
+  scope?: string | null;
+  reconciliation?: string | null;
+  layer?: string | null;
+  maturity_level?: string | null;
+  aliases?: string[];
+  complete?: boolean;
+};
+
 export type MetricCatalogRow = {
   id: string;
   display_name: string;
@@ -3507,11 +3530,35 @@ export type MetricCatalogRow = {
   tier: string;
   bands_preferred: boolean;
   outcome_count?: number;
+  formalisation?: MetricFormalisation;
+  taxonomy_version?: string;
+  formula_link_signed_off?: boolean;
+  gril_extended?: boolean;
 };
 
-export function fetchMetrics(sector?: string): Promise<{ count: number; metrics: MetricCatalogRow[] }> {
+export function fetchMetrics(sector?: string): Promise<{
+  count: number;
+  metrics: MetricCatalogRow[];
+  taxonomy_version?: string;
+  formalisation_complete_count?: number;
+  gril_extended_count?: number;
+}> {
   const qs = sector ? `?sector=${encodeURIComponent(sector)}` : "";
   return getJson(`/api/metrics${qs}`);
+}
+
+export function fetchTaxonomyStatus(): Promise<Record<string, unknown>> {
+  return getJson("/api/taxonomy/status");
+}
+
+export function postTaxonomyFormulaSignoff(
+  metricId: string,
+  body: { by?: string; note?: string },
+): Promise<Record<string, unknown>> {
+  return getJson(`/api/taxonomy/formula-signoff/${encodeURIComponent(metricId)}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
 export function apiDocsUrl(): string {
@@ -3760,6 +3807,14 @@ export function fetchAdminPortalCommitments(
 
 export type AdminFlag = { id: string; label: string; on: boolean };
 
+export type AdminGrilJob = {
+  id: string;
+  label: string;
+  command: string;
+  href: string;
+  description: string;
+};
+
 export type AdminSystemStatus = {
   as_of: string;
   guidance_review: { ran: boolean; market_id?: string | null; date?: string | null; at?: string | null; bound_rows?: number | null };
@@ -3768,11 +3823,19 @@ export type AdminSystemStatus = {
   us_coverage: Record<string, unknown>;
   source_verification: { as_of?: string | null; checked: number; verified: number; failed: number; fetch_failed: number; note?: string };
   flags: AdminFlag[];
+  gril_jobs?: { jobs: AdminGrilJob[]; note?: string };
   note: string;
 };
 
 export function fetchAdminPortalSystem(token?: string | null): Promise<AdminSystemStatus> {
   return authJson("/api/admin/portal/system", undefined, token);
+}
+
+export function runAdminGrilJob(
+  jobId: string,
+  token?: string | null,
+): Promise<{ ok: boolean; job_id: string; label?: string; command?: string; result: Record<string, unknown> }> {
+  return authJson(`/api/admin/portal/gril/jobs/${encodeURIComponent(jobId)}`, { method: "POST", body: "{}" }, token);
 }
 
 export type ArchiveExchange = "nse" | "bse" | "intl";
@@ -5115,7 +5178,44 @@ export type MethodsCompareMatrixMethod = {
   version: string;
   label: string;
   status: string;
-  algorithm_id: string;
+  algorithm_id?: string | null;
+  family?: "catalogue" | "lab_research" | string;
+};
+
+export type MethodsStackCompanionCell = {
+  value: number | null;
+  low?: number | null;
+  high?: number | null;
+  sentence?: string | null;
+  rows?: number;
+  min_rows?: number | null;
+};
+
+export type MethodsStackReading = {
+  bias: MethodsStackCompanionCell;
+  setting: MethodsStackCompanionCell;
+  rev_disc: MethodsStackCompanionCell;
+  visibility: MethodsStackCompanionCell;
+  qual: MethodsStackCompanionCell;
+  diagnosis: {
+    status?: string;
+    patterns: Array<{ id?: string; label?: string }>;
+    ids: string[];
+  };
+  flags: {
+    W: { on: boolean; pts: number; key: string };
+    R: { on: boolean; pts: number; key: string };
+    D: { on: boolean; pts: number; key: string };
+    deduction: number;
+    label: string;
+  };
+  coverage: {
+    status: string;
+    reason?: string | null;
+    silence?: string | null;
+    scored: boolean;
+  };
+  part_of_gci?: false;
 };
 
 export type MethodsCompareMatrixCompany = {
@@ -5124,12 +5224,15 @@ export type MethodsCompareMatrixCompany = {
   name: string;
   sector?: string | null;
   by_method: Record<string, Record<string, number | null>>;
+  stack?: MethodsStackReading;
 };
 
 export type MethodsCompareMatrix = {
   years: string[];
   methods: MethodsCompareMatrixMethod[];
   companies: MethodsCompareMatrixCompany[];
+  include_lab_research?: boolean;
+  stack_columns?: string[];
   note: string;
 };
 
@@ -5152,6 +5255,7 @@ export type MethodsComparePayload = {
 };
 
 export function fetchMethodsCompare(): Promise<MethodsComparePayload> {
+  // getJson attaches Bearer when signed in — admin/owner get Lab research rows.
   return getJson("/api/v1/index/methods");
 }
 

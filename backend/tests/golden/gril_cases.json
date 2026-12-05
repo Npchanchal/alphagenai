@@ -1,0 +1,130 @@
+{
+  "version": "gril-v3.1",
+  "targets": {"recall": 0.95, "precision": 0.9, "field_accuracy": 0.98},
+  "cases": [
+    {
+      "id": "infy-op-margin",
+      "metric": "operating_margin_pct",
+      "value": 21.0,
+      "unit": "pct",
+      "period": "FY25",
+      "relevance_class": "direct",
+      "track": "quant",
+      "formula_part": "numerator"
+    },
+    {
+      "id": "hdfc-nim",
+      "metric": "nim_pct",
+      "value": 3.5,
+      "unit": "pct",
+      "period": "FY25",
+      "relevance_class": "direct",
+      "track": "quant",
+      "formula_part": "numerator"
+    },
+    {
+      "id": "itc-dividend-payout",
+      "metric": "dividend_payout_pct",
+      "value": 85.0,
+      "unit": "pct",
+      "period": "FY25",
+      "relevance_class": "direct",
+      "track": "quant",
+      "formula_part": "divider"
+    },
+    {
+      "id": "tcs-rev-growth",
+      "metric": "revenue_growth_pct",
+      "value": 8.0,
+      "unit": "pct",
+      "period": "FY26",
+      "relevance_class": "indirect",
+      "track": "quant",
+      "formula_part": "multiplier"
+    },
+    {
+      "id": "ril-capex",
+      "metric": "capex_guidance",
+      "value": 100000,
+      "unit": "inr_cr",
+      "period": "FY26",
+      "relevance_class": "indirect",
+      "track": "quant",
+      "formula_part": "denominator"
+    },
+    {
+      "id": "lt-order-inflow",
+      "metric": "order_inflow_guidance",
+      "value": 50000,
+      "unit": "inr_cr",
+      "period": "FY26",
+      "relevance_class": "conditional",
+      "track": "quant",
+      "formula_part": "multiplier"
+    },
+    {
+      "id": "gross-profit-level",
+      "metric": "gross_profit",
+      "value": 12000,
+      "unit": "inr_cr",
+      "period": "FY26",
+      "relevance_class": "direct",
+      "track": "quant",
+      "formula_part": "numerator"
+    },
+    {
+      "id": "net-sales-level",
+      "metric": "net_sales",
+      "value": 40000,
+      "unit": "inr_cr",
+      "period": "FY26",
+      "relevance_class": "direct",
+      "track": "quant",
+      "formula_part": "numerator"
+    },
+    {
+      "id": "qual-margin-expand",
+      "metric": "operating_margin_pct",
+      "direction": "up",
+      "period": "FY26",
+      "relevance_class": "direct",
+      "track": "qual",
+      "formula_part": "numerator"
+    },
+    {
+      "id": "narrative-ai-first",
+      "narrative": true,
+      "relevance_class": "non_relevant",
+      "track": null
+    },
+    {
+      "id": "personal-founder",
+      "personal": true,
+      "relevance_class": "non_relevant",
+      "track": null
+    },
+    {
+      "id": "governance-control",
+      "governance": true,
+      "relevance_class": "non_relevant",
+      "track": null
+    },
+    {
+      "id": "context-to-quant",
+      "metric": "operating_margin_pct",
+      "direction": "up",
+      "period": "FY26",
+      "existing_quant_for_period": true,
+      "relevance_class": "non_relevant",
+      "track": null
+    },
+    {
+      "id": "discovery-unmapped",
+      "variable_label": "AI attach rate",
+      "direction": "up",
+      "period": "FY26",
+      "relevance_class": "non_relevant",
+      "track": "discovery"
+    }
+  ]
+}

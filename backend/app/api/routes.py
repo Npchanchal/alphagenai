@@ -2089,7 +2089,7 @@ def ingest_media(body: IngestMediaRequest, auth=Depends(require_feature("desk_wr
 def metrics_list(sector: Optional[str] = None) -> Dict[str, Any]:
     from collections import Counter
 
-    from app.data.metric_catalog import list_metrics
+    from app.data.metric_catalog import catalog_summary, list_metrics, with_formalisation
     from app.data.seed import get_outcomes, list_companies
 
     counts: Counter = Counter()
@@ -2098,14 +2098,24 @@ def metrics_list(sector: Optional[str] = None) -> Dict[str, Any]:
             counts[o.metric] += 1
     rows = []
     for m in list_metrics(sector=sector):
-        rows.append({**m, "outcome_count": counts.get(m["id"], 0)})
-    return {"count": len(rows), "metrics": rows}
+        row = with_formalisation(m)
+        row["outcome_count"] = counts.get(m["id"], 0)
+        rows.append(row)
+    summary = catalog_summary()
+    return {
+        "count": len(rows),
+        "taxonomy_version": summary.get("taxonomy_version"),
+        "formalisation_complete_count": summary.get("formalisation_complete_count"),
+        "gril_extended_count": summary.get("gril_extended_count"),
+        "metrics": rows,
+    }
 
 
 @router.get("/api/metrics/{metric_id}")
 def metrics_detail(metric_id: str) -> Dict[str, Any]:
-    from app.data.metric_catalog import get_metric, normalize_metric
+    from app.data.metric_catalog import get_metric, normalize_metric, with_formalisation
     from app.data.seed import get_outcomes, list_companies
+    from app.services import taxonomy_governance as tg
 
     nid = normalize_metric(metric_id) or metric_id
     m = get_metric(nid)
@@ -2118,7 +2128,82 @@ def metrics_detail(metric_id: str) -> Dict[str, Any]:
             if o.metric == nid:
                 n += 1
                 companies.add(c["id"])
-    return {**m, "outcome_count": n, "company_count": len(companies)}
+    row = with_formalisation(m)
+    row["outcome_count"] = n
+    row["company_count"] = len(companies)
+    row["formula_link_signed_off"] = tg.formula_link_signed_off(nid)
+    return row
+
+
+@router.get("/api/taxonomy/status")
+def taxonomy_status(_auth=Depends(require_feature("labeling"))) -> Dict[str, Any]:
+    """GRIL taxonomy formalisation, sign-offs, retirement candidates (ops governance)."""
+    from app.services import taxonomy_governance as tg
+
+    return tg.taxonomy_status()
+
+
+@router.post("/api/taxonomy/formula-signoff/{metric_id}")
+def taxonomy_formula_signoff(
+    metric_id: str,
+    body: Dict[str, Any],
+    auth=Depends(require_feature("labeling")),
+) -> Dict[str, Any]:
+    """Accounting reviewer sign-off on formula links before first score."""
+    from app.services import taxonomy_governance as tg
+
+    actor = auth if isinstance(auth, dict) else {}
+    by = str((body or {}).get("by") or actor.get("user_id") or actor.get("key") or "").strip()
+    if not by:
+        raise HTTPException(status_code=400, detail="by (reviewer id) is required")
+    try:
+        return tg.record_formula_signoff(metric_id, by=by, note=str((body or {}).get("note") or ""))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/api/taxonomy/review")
+def taxonomy_quarterly_review(
+    body: Dict[str, Any],
+    auth=Depends(require_feature("labeling")),
+) -> Dict[str, Any]:
+    from app.services import taxonomy_governance as tg
+
+    actor = auth if isinstance(auth, dict) else {}
+    by = str((body or {}).get("by") or actor.get("user_id") or actor.get("key") or "").strip()
+    if not by:
+        raise HTTPException(status_code=400, detail="by is required")
+    return tg.record_quarterly_review(
+        by=by,
+        note=str((body or {}).get("note") or ""),
+        lookback_quarters=int((body or {}).get("lookback_quarters") or 4),
+    )
+
+
+@router.post("/api/taxonomy/retro-identify")
+def taxonomy_retro_identify(
+    body: Dict[str, Any],
+    auth=Depends(require_feature("labeling")),
+) -> Dict[str, Any]:
+    """Retro-identify earlier statements under the current taxonomy (out of published GCI)."""
+    from app.services import taxonomy_governance as tg
+
+    actor = auth if isinstance(auth, dict) else {}
+    by = str((body or {}).get("by") or actor.get("user_id") or actor.get("key") or "").strip()
+    metric_id = str((body or {}).get("metric_id") or "").strip()
+    statements = (body or {}).get("statements") or []
+    if not by or not metric_id:
+        raise HTTPException(status_code=400, detail="metric_id and by are required")
+    try:
+        return tg.retro_identify(
+            metric_id=metric_id,
+            statement_keys=list(statements),
+            by=by,
+            note=str((body or {}).get("note") or ""),
+            publish=bool((body or {}).get("publish")),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/api/actuals/import")
@@ -3891,8 +3976,12 @@ def index_ledger_digest() -> Dict[str, Any]:
 
 
 @router.get("/api/v1/index/methods")
-def index_methods_compare() -> Dict[str, Any]:
-    """Public catalogue: every GCI method plus Method Lab research rules (no live lab run)."""
+def index_methods_compare(ent: Dict[str, Any] = Depends(resolve_actor)) -> Dict[str, Any]:
+    """Public catalogue: every GCI method plus Method Lab research rules (no live lab run).
+
+    Admin and owner seats (and platform admins) also get Lab research levels in the
+    stock × method × year matrix (Span · Gauge · Midline · Relative · Inside · Skew · Dialogue).
+    """
     from app.services import gci_scoring as g
 
     catalogue = [
@@ -3904,7 +3993,9 @@ def index_methods_compare() -> Dict[str, Any]:
         for m in g.GCI_METHODS
     ]
     lab = g.lab_catalogue()
-    matrix = g.methods_compare_matrix()
+    role = str(ent.get("role") or "").lower()
+    include_lab = role in {"admin", "owner"} or bool(ent.get("platform_admin_role"))
+    matrix = g.methods_compare_matrix(include_lab_research=include_lab)
     return {
         "catalogue": catalogue,
         "lab": {
@@ -4341,6 +4432,7 @@ def index_companions(
         market_id=kw["market_id"],
         fy_end_mmdd=kw["fy_end_mmdd"],
         as_of=kw["as_of"],
+        gci=integrity.get("gci"),
     )
     return {
         "company_id": company_id,
@@ -4374,6 +4466,7 @@ def index_integrity(
         market_id=kw["market_id"],
         fy_end_mmdd=kw["fy_end_mmdd"],
         as_of=kw["as_of"],
+        gci=detail.get("gci"),
     )
     return {
         "company_id": company_id,
@@ -4684,6 +4777,28 @@ def admin_portal_system(
     actor=Depends(admin_portal_svc.require_platform_perm("system.ops")),
 ) -> Dict[str, Any]:
     return admin_portal_svc.system_status()
+
+
+@router.get("/api/admin/portal/gril/jobs")
+def admin_portal_gril_jobs(
+    actor=Depends(admin_portal_svc.require_platform_perm("system.ops")),
+) -> Dict[str, Any]:
+    from app.services import gril_jobs
+
+    return gril_jobs.catalog()
+
+
+@router.post("/api/admin/portal/gril/jobs/{job_id}")
+def admin_portal_gril_run(
+    job_id: str,
+    actor=Depends(admin_portal_svc.require_platform_perm("system.ops")),
+) -> Dict[str, Any]:
+    from app.services import gril_jobs
+
+    try:
+        return gril_jobs.run_job(job_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/api/admin/portal/filings")

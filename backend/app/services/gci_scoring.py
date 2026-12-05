@@ -850,6 +850,9 @@ CORE_LATE_GUIDANCE_DAYS = 30
 #: §17. Calibration of the split is an open v2.5 item.
 CORE_QUANT_WEIGHT = Decimal("0.8")
 CORE_QUAL_WEIGHT = Decimal("0.2")
+#: GRIL / Core Qual 80–20 composite. Flip only with score ledger + methodology
+#: changelog + gate 8 (citealpha-index-integrity). Default False — shadow only.
+QUAL_COMPOSITE_PUBLISH_APPROVED = False
 #: §14.1: (revisions at the normal ceiling, penalty there, slope beyond). The methodology
 #: names annual and quarterly ceilings only; half-year guidance uses the annual curve.
 CORE_FREQUENCY_CURVES: Dict[str, Tuple[int, Decimal, Decimal]] = {
@@ -1138,19 +1141,187 @@ def method_year_series(
     return out
 
 
+#: Method Lab research rules shown on Method compare for admin/owner (not catalogue engines).
+LAB_RESEARCH_METHOD_CODES: Tuple[str, ...] = (
+    "range_p",  # Span
+    "interval",  # Gauge
+    "midpoint_pp",  # Midline
+    "mape",  # Relative
+    "hit_rate",  # Inside
+    "diffusion",  # Skew
+    "rubric",  # Dialogue
+)
+
+
+def lab_research_year_series(
+    outcomes: Sequence[GuidanceOutcome],
+    lab_code: str,
+    years: Sequence[str],
+    *,
+    audit_flags: Optional[Sequence[str]] = None,
+) -> Dict[str, Optional[float]]:
+    """Cumulative Method Lab level after each fiscal year (default preset; research only)."""
+    comparison = lab_resolve({"method": lab_code, "id": f"lab:{lab_code}"})
+    year_set = set(years)
+    by_period: Dict[str, List[GuidanceOutcome]] = {}
+    for o in outcomes:
+        if o.period in year_set:
+            by_period.setdefault(o.period, []).append(o)
+    accumulated: List[GuidanceOutcome] = []
+    out: Dict[str, Optional[float]] = {}
+    for year in years:
+        accumulated.extend(by_period.get(year) or [])
+        if not accumulated:
+            out[year] = None
+            continue
+        run = lab_run(accumulated, [comparison], audit_flags=audit_flags)
+        level = (run.get("levels") or {}).get(comparison["id"]) or {}
+        out[year] = level.get("level")
+    return out
+
+
+_STACK_COMPANION_KEYS = (
+    ("bias", "guidance_bias"),
+    ("setting", "guidance_setting"),
+    ("rev_disc", "revision_discipline"),
+    ("visibility", "guidance_visibility"),
+    ("qual", "commitment_delivery"),
+)
+
+_STACK_FLAG_KEYS = (
+    ("W", "guidance_withdrawal", 15.0),
+    ("R", "restatement", 15.0),
+    ("D", "definition_shift", 10.0),
+)
+
+
+def _companion_cell(index: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Compact companion reading for Method compare columns (never part of GCI)."""
+    if not index:
+        return {"value": None, "sentence": None, "rows": 0, "min_rows": None}
+    return {
+        "value": index.get("value"),
+        "low": index.get("low"),
+        "high": index.get("high"),
+        "sentence": index.get("sentence"),
+        "rows": index.get("rows") or 0,
+        "min_rows": index.get("min_rows"),
+    }
+
+
+def methods_stack_reading(
+    company_id: str,
+    outcomes: Sequence[GuidanceOutcome],
+    *,
+    audit_flags: Optional[Sequence[str]] = None,
+    commitments: Sequence[Dict[str, Any]] = (),
+    market_id: str = "IN",
+    fy_end_mmdd: Optional[str] = None,
+    as_of: str = "",
+    setting_ref: Optional[Dict[str, float]] = None,
+) -> Dict[str, Any]:
+    """Final Integrity Stack readings for one stock on Method compare.
+
+    Bias · Setting · RevDisc · Visibility · Qual, diagnosis pattern ids,
+    W/R/D flags, and coverage/silence. Companions never enter any GCI level.
+    """
+    from app.services.coverage import coverage_reason, coverage_status_for
+    from app.services.guidance_profile import companion_indexes, integrity_diagnosis
+
+    flags = list(audit_flags or [])
+    flag_set = set(flags)
+    companions = companion_indexes(
+        outcomes,
+        market_id=market_id,
+        fy_end_mmdd=fy_end_mmdd,
+        commitments=commitments,
+        as_of=as_of,
+        setting_ref=setting_ref,
+    )
+    by_id = {ix["id"]: ix for ix in companions.get("indexes") or []}
+    integrity = compute_integrity_detail(outcomes, audit_flags=flags, as_of=as_of or None)
+    cov_status = coverage_status_for(company_id, outcomes=outcomes)
+    cov_reason = coverage_reason(company_id, cov_status, outcomes=outcomes)
+    diagnosis = integrity_diagnosis(
+        outcomes,
+        coverage_status=cov_status,
+        coverage_reason=cov_reason,
+        audit_flags=flags,
+        commitments=commitments,
+        setting_ref=setting_ref,
+        market_id=market_id,
+        fy_end_mmdd=fy_end_mmdd,
+        as_of=as_of,
+        gci=integrity.get("gci"),
+    )
+    patterns = [
+        {"id": p.get("id"), "label": p.get("label")}
+        for p in (diagnosis.get("patterns") or [])
+        if p.get("id")
+    ]
+    flag_cells: Dict[str, Any] = {}
+    deduction = 0.0
+    for code, key, pts in _STACK_FLAG_KEYS:
+        on = key in flag_set
+        flag_cells[code] = {"on": on, "pts": -pts if on else 0.0, "key": key}
+        if on:
+            deduction += pts
+    continuity = by_id.get("guidance_continuity") or {}
+    drops = continuity.get("drops") or []
+    silence = None
+    if cov_status and cov_status != "scored":
+        silence = cov_reason or cov_status
+    elif drops:
+        silence = continuity.get("sentence") or f"{len(drops)} continuity break(s)"
+    out: Dict[str, Any] = {
+        ix_key: _companion_cell(by_id.get(cid)) for ix_key, cid in _STACK_COMPANION_KEYS
+    }
+    out.update(
+        {
+            "diagnosis": {
+                "status": diagnosis.get("status"),
+                "patterns": patterns,
+                "ids": [p["id"] for p in patterns],
+            },
+            "flags": {
+                **flag_cells,
+                "deduction": round(deduction, 1),
+                "label": " · ".join(
+                    f"{code}{'−' + str(int(pts)) if key in flag_set else '—'}"
+                    for code, key, pts in _STACK_FLAG_KEYS
+                ),
+            },
+            "coverage": {
+                "status": cov_status,
+                "reason": cov_reason,
+                "silence": silence,
+                "scored": cov_status == "scored",
+            },
+            "part_of_gci": False,
+        }
+    )
+    return out
+
+
 def methods_compare_matrix(
     *,
     max_years: int = 5,
     min_years: int = 2,
     company_limit: int = 20,
+    include_lab_research: bool = False,
 ) -> Dict[str, Any]:
     """Stock × method × fiscal-year GCI for the public Method compare page.
 
     Levels are research comparison only — never ranked or written to the ledger.
+    When ``include_lab_research`` is true (admin/owner), append Span · Gauge · Midline ·
+    Relative · Inside · Skew · Dialogue under their default Method Lab presets.
+    Each company also carries Integrity Stack final readings (companions, diagnosis,
+    W/R/D flags, coverage) — preview only; never part of any published GCI.
     """
-    from app.data.seed import get_outcomes, list_companies
+    from app.data.seed import list_companies
     from app.jobs.validation_gates import core_inputs, _scored_companies
     from app.services.changes import sort_periods
+    from app.services.guidance_profile import setting_reference
 
     scored = _scored_companies()
     names = {c["id"]: c for c in list_companies()}
@@ -1166,7 +1337,7 @@ def methods_compare_matrix(
     # so the table and chart show a real 5-year window rather than a sparse union.
     deepest = candidates[0][1] if candidates else []
     years = list(deepest)[-max_years:]
-    methods = [
+    methods: List[Dict[str, Any]] = [
         {
             "code": m["code"],
             "name": m["name"],
@@ -1174,9 +1345,28 @@ def methods_compare_matrix(
             "label": method_label(str(m["algorithm_id"])),
             "status": m["status"],
             "algorithm_id": m["algorithm_id"],
+            "family": "catalogue",
         }
         for m in GCI_METHODS
     ]
+    if include_lab_research:
+        lab_by_code = {m["code"]: m for m in LAB_METHODS}
+        for code in LAB_RESEARCH_METHOD_CODES:
+            lm = lab_by_code.get(code)
+            if not lm:
+                continue
+            methods.append(
+                {
+                    "code": code,
+                    "name": lm["name"],
+                    "version": lm["version"],
+                    "label": f"{lm['name']} ({lm['version']})",
+                    "status": lm.get("status") or "research",
+                    "algorithm_id": None,
+                    "family": "lab_research",
+                }
+            )
+    setting_ref = setting_reference(scored) if candidates else {}
     companies_out: List[Dict[str, Any]] = []
     for cid, _fy in candidates:
         meta = names.get(cid) or {}
@@ -1186,9 +1376,25 @@ def methods_compare_matrix(
         flags = kw.get("audit_flags") or []
         by_method: Dict[str, Dict[str, Optional[float]]] = {}
         for m in methods:
-            by_method[str(m["code"])] = method_year_series(
-                outcomes, str(m["code"]), years, audit_flags=flags, core_kw=kw
-            )
+            code = str(m["code"])
+            if m.get("family") == "lab_research":
+                by_method[code] = lab_research_year_series(
+                    outcomes, code, years, audit_flags=flags
+                )
+            else:
+                by_method[code] = method_year_series(
+                    outcomes, code, years, audit_flags=flags, core_kw=kw
+                )
+        stack = methods_stack_reading(
+            cid,
+            outcomes,
+            audit_flags=flags,
+            commitments=kw.get("commitments") or (),
+            market_id=str(kw.get("market_id") or "IN"),
+            fy_end_mmdd=kw.get("fy_end_mmdd"),
+            as_of=str(kw.get("as_of") or ""),
+            setting_ref=setting_ref,
+        )
         companies_out.append(
             {
                 "company_id": cid,
@@ -1196,16 +1402,36 @@ def methods_compare_matrix(
                 "name": meta.get("name") or cid,
                 "sector": meta.get("sector"),
                 "by_method": by_method,
+                "stack": stack,
             }
+        )
+    note = (
+        "Comparison matrix only. Cumulative GCI after each fiscal year under each catalogue method. "
+        "Integrity Stack columns (Bias · Setting · RevDisc · Visibility · Qual · diagnosis · "
+        "W/R/D · coverage) are final readings beside the methods — preview only, never ranked or "
+        "blended into a published GCI. Only the published method is the index level."
+    )
+    if include_lab_research:
+        note += (
+            " Lab research rows (Span · Gauge · Midline · Relative · Inside · Skew · Dialogue) "
+            "use each method’s default preset and are visible to admin and owner seats only."
         )
     return {
         "years": years,
         "methods": methods,
         "companies": companies_out,
-        "note": (
-            "Comparison matrix only. Cumulative GCI after each fiscal year under each catalogue method. "
-            "Only the published method is the index level; nothing here is ranked or stored."
-        ),
+        "include_lab_research": bool(include_lab_research),
+        "stack_columns": [
+            "bias",
+            "setting",
+            "rev_disc",
+            "visibility",
+            "qual",
+            "diagnosis",
+            "flags",
+            "coverage",
+        ],
+        "note": note,
     }
 
 

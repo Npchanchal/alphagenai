@@ -84,11 +84,25 @@ Partners are **not** on this path except optional Bedrock ops help (below).
 | N10 | Pilot/desk/enterprise `gril_extended` entitlement; env still gates extract | **Done** (publish path stays flag-off by default) |
 | N11 | Core Qual / 80–20 stays shadow — documented in `PLAN_GCI_CORE.md` | **Done** |
 
+### Spec gaps — product / scoring + measurement (2026-12-05)
+
+| # | Action | Status |
+|---|---|---|
+| N12 | Section 5 MECE line items (Gross Sales/Profit, net sales, PAT/EBIT, capital, OCF, dividends, …) as `gril_extended` with formalisation fields | **Done** — flag-gated; publish path unchanged |
+| N13 | Formalisation helpers + `/api/metrics` payload (`definition`, basis, unit, scope, reconciliation, layer, maturity) | **Done** |
+| N14 | Qual 80/20 stays shadow — `QUAL_COMPOSITE_PUBLISH_APPROVED = False`; flip only with ledger + changelog | **Done** (lock + guard) |
+| N15 | Publish-path guard: `score_india_universe` refuses `INTELLENS_GRIL_EXTENDED=1` unless `--allow-gril-extended` | **Done** |
+| N16 | Ops governance: formula sign-off, quarterly review, 8q retirement scan, retro-identify (`taxonomy_governance`) | **Done** |
+| N17 | Golden eval job (`gril_eval`) — 95/90/98 targets on `tests/golden/gril_cases.json` | **Done** |
+| N18 | Weekly no-detection sweep + cost/latency baseline (`gril_ops`) | **Done** |
+| N19 | Bedrock compare readiness (`extract_model_compare ready`) | **Done** (run still owner quota) |
+| N20 | Admin System UI links + Run for the five GRIL CLI jobs (`/admin?section=system#gril-ops`) | **Done** |
+
 ### Bedrock (CloudThat optional — only if blocked)
 
 | # | Action | Status |
 |---|---|---|
-| B1 | WS5.7 `extract_model_compare` — ready; **run blocked** on Gemini credit / Bedrock quota | Owner action |
+| B1 | WS5.7 `extract_model_compare` — ready check shipped; **run blocked** on Gemini credit / Bedrock quota | Owner action |
 | B2 | CloudThat = AWS ops escalation only if B1 blocked on quota/Flex/Batch | Policy locked |
 | B3 | No GRIL Pilot SOW | Policy locked |
 
@@ -104,6 +118,7 @@ Partners are **not** on this path except optional Bedrock ops help (below).
 
 | Date | Change |
 |---|---|
+| 2026-12-05 | **N12–N19:** Section 5 catalog fill (flag-gated) + formalisation fields; taxonomy governance (sign-off, quarterly review, retirement, retro-identify); publish-path guard; Qual 80/20 lock; golden `gril_eval`; `gril_ops` sweep/baseline; `extract_model_compare ready`. **Published levels unchanged; extended off; Qual composite shadow.** |
 | 2026-12-05 | **N1–N11 + B1–B3 executed:** persist `track`/`guidance_direction`; Discovery + Conditional queue kinds; Tier 1/2 ledger + admit; industry extended metrics; Qual orthogonality + Conditional auto-resolve hooks; H1/H2 confirm API/UI; pilot `gril_extended` entitlement; Core Qual stays shadow; Bedrock compare remains WS5.7 owner action; CloudThat = ops escalation only; no GRIL Pilot SOW. **Published levels unchanged.** |
 | 2026-12-05 | Next-actions sequence N1–N11 + Bedrock B1–B3; CiteAlpha owns GRIL; CloudThat = Bedrock ops only. |
 | 2026-12-05 | Spec v3.1 plan refresh: naming lock (GCI ≠ GRIL); trigger registry; Qual six-test + orthogonality; Discovery draft + `taxonomy_discovery` queue kind; order_inflow extended metric. **Published levels unchanged.** |

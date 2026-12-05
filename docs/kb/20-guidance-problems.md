@@ -56,16 +56,18 @@ Plan: `docs/PLAN_GCI_INTEGRITY.md` · `algorithm_id` `gci_integrity_v1` · `INTE
 
 ## Find problems from a calculated GCI
 
-Do not diagnose from the scalar alone. Sequence: coverage → tier → row labels (`met`/`exceeded`/`missed`/`dropped`) → Bias / Setting / RevDisc → audit flags → divergences / metric breadth. Full decision tree and thresholds: review pack § “How to find these problems from a calculated GCI”.
+Do not diagnose from the scalar alone. Sequence: coverage → tier → row labels (`met`/`exceeded`/`missed`/`dropped`) → Bias / Setting / RevDisc → audit flags → divergences / metric breadth. Full decision tree: review pack § “How to find these problems from a calculated GCI”. Owner: `guidance_profile.integrity_diagnosis` (preview; `part_of_gci: false`).
+
+Compound gates in code (all must hold for A1/A2/A3): GCI ≥ 70 with `exceeded` share ≥ 0.4, Bias ≥ 60, and Setting clearance or `usually_above` → **A1**; GCI ≥ 70 with `met` share ≥ 0.5 and Setting `wide_ranges` > 0 → **A3**; GCI below 55 with `missed` share ≥ 0.4 and Bias ≤ 40 → **A2**. A single companion reading alone does not fire those three.
 
 | Tell | Read as |
 |---|---|
 | High GCI + many `exceeded` + Bias high + Setting clearance | Sandbag / theatre (A1/E5/F3) |
-| High GCI + `met` + Setting `wide_range` | Empty ranges (A3) |
+| High GCI + mostly `met` + Setting wide | Empty ranges (A3) |
 | Low GCI + many `missed` + Bias low | Over-promise (A2) |
-| Opening vs final band diverge; RevDisc walk_down | Walk-down (B1) |
-| Flag-W / coverage after drop | Withdrawal (B3/F5) |
-| Flag-D / basis unscored | Definition / basis (C1/C2) |
+| Opening vs final band diverge; RevDisc walk_down / left prior range | Walk-down (B1) |
+| Flag-W / continuity drop | Withdrawal (B3/F5) |
+| Flag-D / unscored basis mismatch | Definition / basis (C1/C2) |
 | No GCI + coverage sentence | Silence / India opacity (F8/F9) — not a miss |
 
 ## Related

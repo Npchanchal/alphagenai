@@ -763,7 +763,7 @@ def _coverage_brief(progress: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def system_status() -> Dict[str, Any]:
-    from app.services import guidance_review
+    from app.services import guidance_review, gril_jobs
     from app.services.agent import monitors as monitor_svc
     from app.services.feature_flags import operator_flags
     from app.services.india_coverage import coverage_progress as india_progress
@@ -786,6 +786,7 @@ def system_status() -> Dict[str, Any]:
             "note": report.get("note") or "",
         },
         "flags": operator_flags(),
+        "gril_jobs": gril_jobs.catalog(),
         "note": "Flags are shown here. Changing one is an environment change. Demo reset stays off this page.",
     }
 
