@@ -1,0 +1,42 @@
+---
+description: Map guidance gaming problems to GCI, companions, flags, and coverage — never mash into one slogan
+globs: backend/app/services/gci_scoring.py,backend/app/services/guidance_profile.py,backend/app/services/guidance_flags.py,backend/app/services/commitments.py,docs/review/Guidance_Problems*,docs/kb/20-guidance-problems.md,docs/kb/03-scoring.md
+alwaysApply: false
+---
+
+# Guidance problems → CiteAlpha surfaces
+
+Full taxonomy: `docs/kb/20-guidance-problems.md` · plan: `docs/PLAN_GCI_INTEGRITY.md` · research pack: `docs/review/Guidance_Problems_GCI_Algorithms_Taxonomy_05_Dec_2026.md`.
+
+## Separate questions
+
+| Question | Surface | Must not |
+|---|---|---|
+| Deliver the promise? | Published Classic v4; shadow **GCI Integrity** (`gci_integrity_v1`) | Blend Bias / Setting / RevDisc into the headline |
+| Sandbag / over-promise? | Guidance Bias + Setting | Call a large beat “excellent delivery” |
+| Walk-down / walk-up? | Revision Discipline (+ left-range count) | Rescore the final revision as the GCI row |
+| Withdraw / redefine / restate? | Analyst-set audit flags + Continuity | Auto-apply heuristic deductions |
+| Multi-year / qualitative? | Commitment Record / Qual | Stuff into period GCI |
+| No numeric guidance? | Coverage reason | Score silence as a miss |
+| Desk pattern checklist? | `integrity_diagnosis` | Treat diagnosis as a published score |
+
+## Integrity headline (shadow)
+
+- Owner: `compute_integrity_detail` in `gci_scoring.py` — not a second module.
+- Opening vintage only; width charge + distance (Range-P); `INTEGRITY_ENGINE_APPROVED` false until gate 8 + ledger + changelog.
+- Continuity companion id: `guidance_continuity`.
+
+## Invariants
+
+- Companions stay `part_of_gci: false` and never feed `compute_company_gci`.
+- Opening band is the scored promise; revisions feed Revision Discipline / profile labels only.
+- Basis, unit, or scope mismatch → unscored row (not forced match).
+- India / voluntary silence → coverage, never a GCI penalty.
+- Candidate rulesets must pass the anti-gaming checklist in kb 20 before gate 8.
+- Any move to a published level follows `index-integrity` / `citealpha-index-integrity`.
+
+## When extending
+
+- New *describe-the-record* measure → `guidance_profile.py` companion, not a second scorer.
+- New governance event → `guidance_flags.AUDIT_LABELS` + analyst-set path, not keyword auto-deduction.
+- Non-period promise → `commitments` / Commitment Record.

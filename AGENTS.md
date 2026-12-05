@@ -24,7 +24,9 @@ Ship a credible **Guidance Credibility Index (GCI)** for Indian equity desks und
 
 `docs/PLAN_WHITESPACE.md` — India guidance extract, match vs actuals, and the ranked index (WS0–WS4). Extend `disclosures.py`. Execute on request with `citealpha-gci-dev`.
 
-`docs/PLAN_GCI_CORE.md` — GCI Core v2.4 in shadow (`compute_core_detail`, locked rules; owner's `v2.4-R2` with amendments A1–A5 pending ruling, `delivery` and v2.5 proposals behind `ruleset`), Qual branch and 80/20 composite, companion indexes in `guidance_profile.py`, market profiles, calculation snapshots, release gates and two-person publication. Promotion only through gate 8 + release gates + ledger + changelog (`citealpha-index-integrity`).
+`docs/PLAN_GCI_CORE.md` — GCI Keystone (Core) v2.4 in shadow (`compute_core_detail`, locked rules; Contour / Outturn / Prospect behind `ruleset`), Qual branch and 80/20 composite, companion indexes in `guidance_profile.py`, market profiles, calculation snapshots, release gates and two-person publication. Promotion only through gate 8 + release gates + ledger + changelog (`citealpha-index-integrity`).
+
+`docs/PLAN_GCI_INTEGRITY.md` — **GCI Verity** v1 published headline (`compute_integrity_detail`, `gci_integrity_v1`, `INTEGRITY_ENGINE_APPROVED`): proper-range opening-band score + Integrity Stack (companions including Continuity, flags, coverage, `integrity_diagnosis`). Canon (Classic v4) is Workbench comparison only.
 
 ## Specialist agents
 
@@ -36,6 +38,7 @@ Ship a credible **Guidance Credibility Index (GCI)** for Indian equity desks und
 | [research-terminal](.cursor/agents/research-terminal.md) | Search, cite-only chat, snapshots |
 | [labeling-analyst](.cursor/agents/labeling-analyst.md) | Hand-labeled Sensex outcomes |
 | [guidance-reviewer](.cursor/agents/guidance-reviewer.md) | Daily guidance-quote and later-filing review, one market per day |
+| [guidance-problems-analyst](.cursor/agents/guidance-problems-analyst.md) | Guidance gaming taxonomy → companions, flags, algorithms, IR map |
 | [product-strategist](.cursor/agents/product-strategist.md) | Scope, GTM, user stories, pitch |
 | [qa-release](.cursor/agents/qa-release.md) | pytest, Playwright, docker verify |
 | [devops-aws](.cursor/agents/devops-aws.md) | ECS deploy, idle/wake, health checks |

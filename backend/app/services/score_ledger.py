@@ -163,10 +163,16 @@ def snapshot_payload(
 ) -> Dict[str, Any]:
     """Everything needed to recompute ``gci``: the stored outcome rows, audit flags, method."""
     from app.data.seed import get_data
-    from app.services.gci_scoring import ALGORITHM_REVISION, CORE_REVISION
+    from app.services.gci_scoring import (
+        ALGORITHM_REVISION,
+        CORE_REVISION,
+        INTEGRITY_ALGORITHM_ID,
+        INTEGRITY_REVISION,
+    )
     from app.services.guidance_flags import applied_audit_flags
 
     core = algorithm_id.startswith("gci_core")
+    integrity = algorithm_id == INTEGRITY_ALGORITHM_ID
     inputs: Dict[str, Any] = {
         "outcomes": list(get_data()["outcomes"].get(company_id, [])),
         "audit_flags": sorted(applied_audit_flags(company_id)),
@@ -178,12 +184,18 @@ def snapshot_payload(
         inputs["commitments"] = held["commitments"]
         inputs["issuance_times"] = held["issuance_times"]
         inputs["market"] = {k: held[k] for k in ("market_id", "regime", "fy_end_mmdd")}
+    if integrity:
+        rev = INTEGRITY_REVISION
+    elif core:
+        rev = CORE_REVISION
+    else:
+        rev = ALGORITHM_REVISION
     return {
         "schema": SNAPSHOT_SCHEMA,
         "company_id": company_id,
         "as_of": as_of,
         "algorithm_id": algorithm_id,
-        "algorithm_revision": CORE_REVISION if core else ALGORITHM_REVISION,
+        "algorithm_revision": rev,
         "dataset_version": dataset_version,
         "gci": gci,
         "confidence_tier": confidence_tier,

@@ -8,16 +8,19 @@ Company GCI = scored closed outcomes aggregated to **0–100**. Higher = better 
 
 | Flag | Algorithm |
 |---|---|
-| `INTELLENS_GCI_VERSION=v4` (**default**) | v3 engine with beats floored: beat = `60 + 40·exp(−α δ^β)`. In-band and misses identical to v3 |
-| `INTELLENS_GCI_VERSION=v3` | Spec engine: band δ → exp(−α δ^β), γ miss asymmetry, exp recency λ, φ metric weights, audit deductions. Beats decay toward 0 |
-| `INTELLENS_GCI_VERSION=v2` | Legacy confidence-weighted heuristic (beats floored ≥85; dropped → 35) |
+| **Published:** `gci_integrity_v1` (`INTEGRITY_ENGINE_APPROVED`) | **GCI Verity** v1 — proper range score on the **opening** band (width charge 0.1, c=12.5, allowance 0.2, h=3). Companions diagnose bias / walk-downs / withdrawals. |
+| Classic `INTELLENS_GCI_VERSION=v4` | **GCI Canon** — retired comparison — v3 engine with beats floored at 60 |
+| Classic `=v3` / `=v2` | Retired Canon vintages — Method lab only |
 
-`GET /api/meta` → `gci_algorithm` / `feature_flags.INTELLENS_GCI_VERSION`. Rebuild listing cache after switching versions (`python -m app.jobs.score_india_universe`).
+`GET /api/meta` → `gci_algorithm` is `gci_integrity_v1` when Verity is approved. Rebuild listing cache after methodology switches (`python -m app.jobs.score_india_universe`).
+
+Workbench UI: seat holders compare all six named methods via `GciAlgorithmPicker` + `GciMethodGuide` (tooltips and “when to use”). The dossier header / Screener / index files show the **published** algorithm (**GCI Verity** v1).
 
 ### Methodology changelog
 
 Public mirror: `/changelog` ← `GET /api/v1/index/changelog` (source `backend/app/data/score_changelog.json`, plus entries the daily guidance review appends under `INTELLENS_DATA_DIR` when that volume is set). Every moved number also has a row in `backend/app/data/score_ledger.jsonl` (`GET /api/v1/index/ledger?company_id=`; job `python -m app.jobs.snapshot_scores --write --reason … --by …`).
 
+| 2026-12-05 | methodology | **GCI Integrity v1 is the published headline.** Proper range score on the opening band (α width charge 0.1, c=12.5 pts/unit, allowance 0.2, half-life 3, evidence weights min(n,5), min 2 periods into the composite). Final in-year revisions never score the row. Gate 8 impact table reviewed (deterministic). **Moved:** Infosys 76.5 → **80.0** (deep); Cipla 65.5 → **76.2** (provisional). Ledger `2026-12-05.1`, reason `methodology`, algorithm_id `gci_integrity_v1`. Classic v4 remains available as Workbench comparison only. Integrity Stack (Bias, Setting, RevDisc, Continuity, flags, coverage) stays descriptive. Plan: `docs/PLAN_GCI_INTEGRITY.md`. |
 | 2026-11-17 | data_correction | **Production levels that cited the result as the promise are withdrawn.** Axis Bank 90.7 → withdrawn (FY25 NIM, same filing and same day). Adani Ports 58.7 → withdrawn (FY25 cargo, same filing and same day). Apollo Hospitals 60.4 → withdrawn (the closed ARPOB row cites the result filing). HDFC Life 87.8 → withdrawn (the closed RoEV and APE rows cite the result filing or a later date). Ledger `2026-11-17.1`, reason `data_correction`. Infosys 76.5 and Cipla 65.5 are unchanged. The Infosys FY25 operating-margin row (promise dated 28 Jul 2026, result 17 Apr 2025) leaves the met count. |
 | 2026-11-16 | data_correction | **A promise cite has to be an earlier filing.** A closed row whose promise date is after the result date, or whose promise and result cite the same document, is labelled `not_prior_promise`. It stays on the dossier and stays out of the score and out of the met, exceeded, and missed counts. |
 | 2026-11-21 | methodology | **Filing reads reopened on gpt-oss-120b; search embeddings on Titan.** Stored NSE and BSE filings are read again. The reader is gpt-oss-120b on Bedrock (Flex), and a quote is kept only when it is in the filing. Research search ranks those filings with Amazon Titan embeddings. Web search for new issuer links stays on Gemini. New matches are provisional and unranked. **Published hand-labeled levels unchanged.** |
@@ -61,10 +64,11 @@ Public mirror: `/changelog` ← `GET /api/v1/index/changelog` (source `backend/a
 
 ### GRIL (relevance layer)
 
-Spec v2.0 · plan `docs/PLAN_GRIL.md` · owner `services/gril.py`.
+Spec v3.1 · plan `docs/PLAN_GRIL.md` · owner `services/gril.py`. **GRIL is not GCI** — it routes statements; GCI remains the published score.
 
 - **Needed** (`INTELLENS_GRIL`, default on): `non_relevant` and pending `conditional` never enter Core Quant; personal / governance commitments stay off Qual.
-- **Optional** (`INTELLENS_GRIL_EXTENDED`, default off): Direct/Indirect labels, formula links, Narrative Only capture, extended catalog metrics — for customers who want the full layer.
+- **Optional** (`INTELLENS_GRIL_EXTENDED`, default off): Direct/Indirect labels, formula links, Narrative Only capture, extended catalog metrics, trigger registry, Qual six-test / track orthogonality, Discovery drafts + Tier counters (no auto-admit), Conditional auto-resolve when the driver actual closes. Pilot/desk/enterprise entitlement `gril_extended` is UI-only; extract still needs the env flag.
+- Outcome fields: `track`, `guidance_direction`, `relevance_class`, `condition_state`, `formula_link`. Review queue kinds: `taxonomy_discovery`, `conditional_pending` (H1/H2 via `PATCH /api/labeling/queue/{id}` + `gril_stage`).
 
 Blank `relevance_class` on older rows keeps prior behaviour. **Does not move published v4 levels.**
 
@@ -79,6 +83,18 @@ Blank `relevance_class` on older rows keeps prior behaviour. **Does not move pub
 - `N < 4` periods → `low_confidence` (informational). Sector shrinkage removed 2026-09-28 (D5); `sector_mean` is accepted and ignored.
 - **Composite (v4.1):** weight per metric = `min(closed periods, 5)`; metrics with < 2 closed periods are `context_metrics` (not in the composite) when a deeper metric exists. `score_meta()` in `guidance_flags.py` returns `confidence_tier`, `closed_periods`, `metrics_scored`, `as_of`, `algorithm_id`, `composite_weights`.
 - Forensic “shenanigans engines” remain out of scope — only analyst-set audit flags.
+
+### Metric GCI vs company GCI
+
+Company **GCI Verity** is an evidence-weighted rollup of **per-metric GCIs** (`by_metric`). Each closed dual-cited metric has its own level; thin metrics (fewer than 2 closed periods) stay in `context_metrics` and do not move the composite when a deeper metric exists. Sector tags in `metric_catalog` never reweight the scorer — they only name which metrics a desk should watch for that company’s nature. `metric_relevance_for_company` / `metric_relevance` on the dossier (and `primary_metric` / `metric_gap_count` on screener rows) expose expected / scored / context / gaps for seat lenses. A missing sector metric is a **coverage gap**, not a delivery miss.
+
+## Guidance problems map
+
+How sandbagging, walk-downs, withdrawals, definition games, and India opacity map to GCI vs companions vs flags: [20-guidance-problems](20-guidance-problems.md). Full tables and figures: `docs/review/Guidance_Problems_GCI_Algorithms_Taxonomy_05_Dec_2026.md` (PDF/Word same stem). Skill `citealpha-guidance-problems`; rule `guidance-problems`.
+
+### GCI Integrity (shadow)
+
+Candidate proper-range headline on the **opening** band (`gci_integrity_v1`, `compute_integrity_detail`). Locked params: width_charge 0.1, c=12.5, allowance 0.2, h=3. Does not publish while `INTEGRITY_ENGINE_APPROVED` is false. Integrity Stack (Bias, Setting, RevDisc, Continuity, flags, coverage) diagnoses A–F; companions never feed the level. Plan: `docs/PLAN_GCI_INTEGRITY.md`.
 
 ## Layers
 
@@ -116,13 +132,14 @@ Not the published scorer; `scorer_version()` never returns it. Promotion = gate 
 
 | Name | Code | Version | Algorithm id | Status |
 |---|---|---|---|---|
-| GCI Classic | `classic` | v4 | `gci_scoring_v4` | Published (earlier `gci_scoring_v2/v3` rows read "GCI Classic (v3)", retired) |
-| GCI Core | `core` | v2.4 | `gci_core_v2_4` | Shadow |
-| GCI Range | `range` | v2.4-R2 | `gci_core_v2_4_r2` | Awaiting the owner's ruling |
-| GCI Delivery | `delivery` | v1 | `gci_core_delivery_v1` | Alternative view |
-| GCI Draft | `draft` | v2.5 | `gci_core_v2_5_proposal` | Change control |
+| GCI Verity | `integrity` | v1 | `gci_integrity_v1` | **Published** |
+| GCI Canon | `classic` | v4 | `gci_scoring_v4` | Retired compare (earlier `gci_scoring_v2/v3` rows read "GCI Canon (v3)") |
+| GCI Outturn | `delivery` | v1 | `gci_core_delivery_v1` | Alternative view |
+| GCI Keystone | `core` | v2.4 | `gci_core_v2_4` | Shadow |
+| GCI Contour | `range` | v2.4-R2 | `gci_core_v2_4_r2` | Awaiting the owner's ruling |
+| GCI Prospect | `draft` | v2.5 | `gci_core_v2_5_proposal` | Change control |
 
-A name never moves to another algorithm id. Renaming changes no number and needs no ledger row.
+Codes and algorithm ids stay fixed. Display names may change without a ledger row; a number move still needs ledger + changelog.
 
 | Step | Locked v2.4 (default) | Delivery | v2.5 proposal |
 |---|---|---|---|
@@ -180,24 +197,25 @@ Gates 5 (event study) and 6 (out-of-sample lift for any advanced construct) wait
 
 ## Method lab (research only — `gci_scoring` lab section)
 
-Every method put forward for the GCI, each with its own settings, compared side by side. Analyst Workbench → Method lab (`MethodLabPanel`); `GET /api/v1/index/lab` (catalogue) and `POST /api/v1/index/lab/run`. Nothing is stored, ranked, published or written to the ledger. The base column is GCI Classic (`LAB_BASE_METHOD`) until the owner rules.
+Every method put forward for the GCI, each with its own settings, compared side by side. Analyst Workbench → Method lab (`MethodLabPanel`); `GET /api/v1/index/lab` (catalogue) and `POST /api/v1/index/lab/run`. Nothing is stored, ranked, published or written to the ledger. The base column is GCI Verity (`LAB_BASE_METHOD`).
 
 | Method | Status | Reads | Settings | Presets |
 |---|---|---|---|---|
-| GCI Classic | published | accuracy | beat floor, miss γ, α, β | published, v3, lenient beats, harsh misses |
-| GCI Core | shadow | accuracy | reference (abs bounds / max(mid, width) / midpoint), growth floor, favourable-bound rate | locked, D-03, growth floor 5 |
-| GCI Range | pending ruling | accuracy | growth floor, scale includes midpoint, met bound scores 100 | with amendments, as written, no floor |
-| GCI Delivery | alternative | accuracy | growth floor | v1, floor 5 |
-| GCI Draft | change control | accuracy | favourable-bound rate, implied growth level | as built, without D-02 |
-| Range-P | research | accuracy | points per unit, width charge, allowance | scan, strict, lenient |
-| Interval score | research | accuracy | points per unit, width charge | linear |
-| Midpoint error in points | research | accuracy | points per unit | scan |
-| Relative error | research | accuracy | full scale | plain |
-| Hit rate | research | hit | tolerance, beat counts | strict, met or beat, tolerance 1 |
-| Diffusion | research | direction | full scale, growth floor, metric direction | owner note, Guidance Bias |
-| Conversation rubric | research | direction | τ, miss α | paper |
+| GCI Verity | published | accuracy | points/unit, width charge, allowance, miss extra | locked |
+| GCI Canon | retired | accuracy | beat floor, miss γ, α, β | Canon v4, v3, lenient beats, harsh misses |
+| GCI Keystone | shadow | accuracy | reference (abs bounds / max(mid, width) / midpoint), growth floor, favourable-bound rate | locked, D-03, growth floor 5 |
+| GCI Contour | pending ruling | accuracy | growth floor, scale includes midpoint, met bound scores 100 | with amendments, as written, no floor |
+| GCI Outturn | alternative | accuracy | growth floor | v1, floor 5 |
+| GCI Prospect | change control | accuracy | favourable-bound rate, implied growth level | as built, without D-02 |
+| GCI Span | research | accuracy | points/unit, width charge, allowance | scan, strict, lenient |
+| GCI Gauge | research | accuracy | points/unit, width charge | linear |
+| GCI Midline | research | accuracy | points/unit | scan |
+| GCI Relative | research | accuracy | full scale | plain MAPE |
+| GCI Inside | research | hit | tolerance, beat counts | strict, met or beat |
+| GCI Skew | research | direction | full scale, growth floor, use direction | owner note, guidance bias |
+| GCI Dialogue | research | direction | tau, miss slope | paper |
 
-Roll-up settings (`LAB_ROLLUP_PARAMS`, any method): vintage (opening or final), recency half-life, evidence weight cap, minimum periods per metric, weight by confidence, audit deduction. GCI Classic defaults reproduce published v4 exactly, audit flags included (`test_gci_method_lab.py`). Named methods also show the engine level (`compute_gci_v3_detail` / `compute_core_detail`), which keeps revisions, lead time and commitments; the lab scores one figure per period.
+Roll-up settings (`LAB_ROLLUP_PARAMS`, any method): vintage (opening or final), recency half-life, evidence weight cap, minimum periods per metric, weight by confidence, audit deduction. GCI Canon defaults reproduce retired v4 exactly, audit flags included (`test_gci_method_lab.py`). Named methods also show the engine level (`compute_gci_v3_detail` / `compute_core_detail` / `compute_integrity_detail`), which keeps revisions, lead time and commitments; the lab scores one figure per period.
 
 Role views (`LAB_ACTOR_VIEWS`): methodology owner / PM, research analyst, portfolio manager, quant researcher, investor relations. Row scope `published` (rows the published method may score) or `all_closed` (adds `pending_guidance_cite` rows for research). Behaviour checks (`lab_behaviour`) repeat the 12 Nov scan on any configuration: gain from guiding low, best half-width, 1 pp miss at 2% and 20%, alternating vs steady record, 0–3% guided / 3.1% reported. Typed-in figures (≤ 20) are scored but never stored.
 

@@ -35,6 +35,7 @@ from app.models.schemas import (
     IngestMediaRequest,
     IngestPasteRequest,
     IngestUrlRequest,
+    LabelCandidatePromoteRequest,
     LabelDraftRequest,
     LabRunRequest,
     SetAuditFlagRequest,
@@ -43,6 +44,7 @@ from app.models.schemas import (
     LegalAttestRequest,
     MatchRequest,
     MemberRoleRequest,
+    MethodFeedbackCreate,
     MsaInvoiceRequest,
     MsaSignRequest,
     OrgInviteRequest,
@@ -278,6 +280,28 @@ def company_clear_audit_flag(
 @router.get("/api/companies/{company_id}/gci/history", response_model=List[PitPoint])
 def company_gci_history(company_id: str) -> List[PitPoint]:
     return repository.pit_history(company_id)
+
+
+@router.get("/api/v1/companies/{company_id}/gci/algorithms")
+@router.get("/api/companies/{company_id}/gci/algorithms")
+def company_gci_algorithms(
+    company_id: str,
+    auth=Depends(require_any_feature("desk", "labeling", "analytics_experimental")),
+) -> Dict[str, Any]:
+    """Workbench: Classic v2–v4 and Core methods side by side. Does not change the published level."""
+    from app.jobs.validation_gates import core_inputs
+    from app.services import gci_scoring as g
+    from app.services import market_scope
+
+    _core_company(company_id)
+    in_scope = market_scope.predicate(auth)
+    if in_scope is not None and not in_scope(company_id):
+        raise HTTPException(status_code=403, detail="market_not_in_plan")
+    kw = core_inputs(company_id)
+    outcomes = kw.pop("outcomes")
+    body = g.company_algorithm_options(outcomes, **kw)
+    body["company_id"] = company_id
+    return body
 
 
 @router.get("/api/alerts", response_model=List[AlertItem])
@@ -1045,7 +1069,8 @@ def _meta_payload() -> Dict[str, Any]:
             "note": "Live IR crawl every 6 hours. New documents stay in the review queue until an analyst accepts them.",
         },
         "filing_to_score": _filing_to_score_payload(),
-        "document_count": len(doc_store.list_documents(include_rejected=True)),
+        # Never cold-load the full documents.json on /api/meta — that starves the worker.
+        "document_count": doc_store.document_count(include_rejected=True),
         "gci_metric_count": len(METRICS),
         "gci_source_policy": POLICY_SUMMARY,
         "source_policy": policy_payload(),
@@ -1238,12 +1263,29 @@ def trust_center() -> Dict[str, Any]:
                 "CiteAlpha stores a dated quote and a link; we do not redistribute original PDFs."
             ),
             "prices_on_public": False,
+            "grievance_officer": {
+                "status": "pending_counsel",
+                "note": (
+                    "A named Grievance Officer will be published after counsel review. "
+                    "Until then, privacy requests go to privacy@citealpha.com."
+                ),
+            },
+            "corrections": {
+                "note": (
+                    "Published GCI levels are never silently overwritten. "
+                    "A correction appends a ledger row and appears on the public changelog the same day."
+                ),
+                "changelog": "/changelog",
+                "methodology": "/methodology",
+            },
             "links": {
                 "terms": "/terms",
                 "privacy": "/privacy",
                 "package": "/products#plans",
                 "help": "/help",
                 "about": "/about",
+                "changelog": "/changelog",
+                "methodology": "/methodology",
             },
         },
         "data": {
@@ -2473,10 +2515,26 @@ def labeling_queue_patch(
 ) -> Dict[str, Any]:
     from app.services import labeling_queue as lq
 
+    scope = _labeling_queue_scope(auth, None, authorization, x_api_key)
+    # GRIL H1/H2 confirmation (taxonomy / conditional). Same person cannot do both.
+    if body.get("gril_stage"):
+        reviewer = str(
+            body.get("reviewer_id")
+            or auth.get("sub")
+            or auth.get("email")
+            or auth.get("org")
+            or "api"
+        )
+        item = lq.confirm_gril_review(
+            item_id,
+            stage=str(body["gril_stage"]),
+            reviewer_id=reviewer,
+            org_id=scope,
+        )
+        return {"ok": True, "item": item}
     status = body.get("status")
     if not status:
-        raise HTTPException(status_code=400, detail="status required")
-    scope = _labeling_queue_scope(auth, None, authorization, x_api_key)
+        raise HTTPException(status_code=400, detail="status or gril_stage required")
     return {"ok": True, "item": lq.update_status(item_id, str(status), org_id=scope)}
 
 
@@ -2503,6 +2561,38 @@ def labeling_board(
         org_id=auth.get("org_id") or auth.get("org"),
         limit=limit,
         stage=stage,
+    )
+
+
+@router.get("/api/labeling/candidates")
+def labeling_ai_candidates(
+    company_id: str,
+    limit: int = 200,
+    auth=Depends(require_feature("labeling")),
+) -> Dict[str, Any]:
+    """AI disclosure extracts for the workbench matrix — promote into label drafts."""
+    from app.services import labeling as lbl
+
+    rows = lbl.list_ai_candidates(
+        company_id,
+        org_id=auth.get("org_id") or auth.get("org"),
+        limit=limit,
+    )
+    return {"count": len(rows), "candidates": rows}
+
+
+@router.post("/api/labeling/candidates/promote")
+def labeling_promote_candidate(
+    body: LabelCandidatePromoteRequest,
+    auth=Depends(require_feature("labeling")),
+) -> Dict[str, Any]:
+    from app.services import labeling as lbl
+
+    return lbl.promote_candidate(
+        company_id=body.company_id,
+        candidate_id=body.candidate_id,
+        actor=auth,
+        edits=body.edits,
     )
 
 
@@ -2697,6 +2787,29 @@ def pilot_request(body: PilotRequestCreate) -> Dict[str, Any]:
     return {
         "ok": True,
         "request_id": row["id"],
+        "status": row["status"],
+        "submitted_at": row["created_at"],
+    }
+
+
+@router.post("/api/public/method-feedback")
+def public_method_feedback(body: MethodFeedbackCreate) -> Dict[str, Any]:
+    """Guest comment on a GCI catalogue or Method Lab method — does not move scores."""
+    from app.services import abuse
+    from app.services import feedback as fb
+
+    abuse.verify_challenge(body.challenge_id or "", body.challenge_answer or "")
+    row = fb.create_method_comment(
+        name=body.name,
+        email=body.email,
+        firm=body.firm,
+        comment=body.comment,
+        method_code=body.method_code,
+        lab_code=body.lab_code,
+    )
+    return {
+        "ok": True,
+        "item_id": row["id"],
         "status": row["status"],
         "submitted_at": row["created_at"],
     }
@@ -3591,7 +3704,7 @@ def public_gci_rankings(
     limit: int = 10,
     format: str = "json",
 ) -> Any:
-    """Public citeable-only GCI rankings (Guidance Credibility Quarterly)."""
+    """Public citeable-only GCI rankings (Public Snapshot)."""
     from app.services.gci_rankings import gci_rankings, rankings_markdown
 
     payload = gci_rankings(market=market, index=index, limit=limit, citeable_only=True)
@@ -3777,6 +3890,42 @@ def index_ledger_digest() -> Dict[str, Any]:
 # --- GCI Core v2.4 (shadow), market profiles, snapshots, change feed (docs/PLAN_GCI_CORE.md) ---
 
 
+@router.get("/api/v1/index/methods")
+def index_methods_compare() -> Dict[str, Any]:
+    """Public catalogue: every GCI method plus Method Lab research rules (no live lab run)."""
+    from app.services import gci_scoring as g
+
+    catalogue = [
+        {
+            **m,
+            "label": g.method_label(m["algorithm_id"]),
+            "when_to_use": m.get("when_to_use"),
+        }
+        for m in g.GCI_METHODS
+    ]
+    lab = g.lab_catalogue()
+    return {
+        "catalogue": catalogue,
+        "lab": {
+            "methods": lab["methods"],
+            "checks": lab["checks"],
+            "actor_views": lab.get("actor_views") or [],
+            "base_method": lab.get("base_method"),
+        },
+        "published": {
+            "algorithm_id": g.algorithm_id(),
+            "revision": g.ALGORITHM_REVISION,
+            "method_label": g.method_label(g.algorithm_id()),
+        },
+        "note": (
+            "Only the published method is the Guidance Credibility Index level. "
+            "Catalogue alternatives and Method Lab rules are for comparison and research; "
+            "they are never stored, ranked, or published from this page."
+        ),
+        "lab_cta": "/desk?tab=lab",
+    }
+
+
 @router.get("/api/v1/index/methodology")
 def index_methodology() -> Dict[str, Any]:
     """Which method publishes today, which runs in shadow, the alternatives, and the companion indexes."""
@@ -3784,7 +3933,15 @@ def index_methodology() -> Dict[str, Any]:
     from app.services.guidance_profile import COMPANION_IDS
 
     return {
-        "methods": [{**m, "label": g.method_label(m["algorithm_id"])} for m in g.GCI_METHODS],
+        "methods": [
+            {
+                **m,
+                "label": g.method_label(m["algorithm_id"]),
+                "when_to_use": m.get("when_to_use"),
+            }
+            for m in g.GCI_METHODS
+        ],
+        "customer_method_codes": sorted(g.CUSTOMER_METHOD_CODES),
         "published": {
             "algorithm_id": g.algorithm_id(),
             "revision": g.ALGORITHM_REVISION,
@@ -3797,6 +3954,20 @@ def index_methodology() -> Dict[str, Any]:
             "revision": g.CORE_REVISION,
             "approved": g.CORE_ENGINE_APPROVED,
             "composite_weights": {"quant": str(g.CORE_QUANT_WEIGHT), "qual": str(g.CORE_QUAL_WEIGHT)},
+        },
+        "integrity": {
+            "algorithm_id": g.INTEGRITY_ALGORITHM_ID,
+            "status": "published" if g.INTEGRITY_ENGINE_APPROVED else "shadow",
+            "approved": g.INTEGRITY_ENGINE_APPROVED,
+            "parameters": {
+                "alpha": g.INTEGRITY_ALPHA,
+                "width_charge": g.INTEGRITY_WIDTH_CHARGE,
+                "points_per_unit": g.INTEGRITY_POINTS_PER_UNIT,
+                "allowance": g.INTEGRITY_ALLOWANCE,
+                "vintage": "opening",
+                "calibration": "CAL-INT-01",
+            },
+            "plan": "docs/PLAN_GCI_INTEGRITY.md",
         },
         "default_ruleset": g.CORE_DEFAULT_RULESET,
         "r2": {
@@ -4109,7 +4280,7 @@ def index_core_vintage(
 @router.post("/api/v1/index/core/bulk")
 def index_core_bulk(
     body: Dict[str, Any],
-    auth=Depends(require_any_feature("labeling", "analytics_experimental")),
+    auth=Depends(require_any_feature("desk", "labeling", "analytics_experimental")),
 ) -> Dict[str, Any]:
     """Headline Core fields for up to 100 companies in one call (no families)."""
     ids = [str(i) for i in (body.get("company_ids") or [])][:100]
@@ -4134,23 +4305,85 @@ def index_companions(
 ) -> Dict[str, Any]:
     """Companion indexes (preview): what the GCI should not blend into a delivery score, plus record diagnostics."""
     from app.jobs.validation_gates import _scored_companies, core_inputs
-    from app.services.guidance_profile import companion_indexes, guidance_diagnostics, setting_reference
+    from app.services.guidance_profile import (
+        companion_indexes,
+        guidance_diagnostics,
+        integrity_diagnosis,
+        setting_reference,
+    )
+    from app.services import gci_scoring as g
+    from app.services.coverage import coverage_reason, coverage_status_for
 
     company = _core_company(company_id)
     kw = core_inputs(company_id, as_of=_as_of_param(as_of))
+    setting_ref = setting_reference(_scored_companies())
     body = companion_indexes(
         kw["outcomes"],
         market_id=kw["market_id"],
         fy_end_mmdd=kw["fy_end_mmdd"],
         commitments=kw["commitments"],
         as_of=kw["as_of"],
-        setting_ref=setting_reference(_scored_companies()),
+        setting_ref=setting_ref,
+    )
+    cov_status = coverage_status_for(company_id, outcomes=kw["outcomes"])
+    integrity = g.compute_integrity_detail(
+        kw["outcomes"], audit_flags=kw["audit_flags"], as_of=kw["as_of"]
+    )
+    diagnosis = integrity_diagnosis(
+        kw["outcomes"],
+        coverage_status=cov_status,
+        coverage_reason=coverage_reason(company_id, cov_status, outcomes=kw["outcomes"]),
+        audit_flags=kw["audit_flags"],
+        commitments=kw["commitments"],
+        setting_ref=setting_ref,
+        market_id=kw["market_id"],
+        fy_end_mmdd=kw["fy_end_mmdd"],
+        as_of=kw["as_of"],
     )
     return {
         "company_id": company_id,
         "name": company.get("name"),
         **body,
         "diagnostics": guidance_diagnostics(kw["outcomes"], commitments=kw["commitments"]),
+        "integrity": integrity,
+        "integrity_diagnosis": diagnosis,
+    }
+
+
+@router.get("/api/v1/index/integrity/{company_id}")
+def index_integrity(
+    company_id: str,
+    as_of: Optional[str] = None,
+    auth=Depends(require_any_feature("desk", "labeling", "analytics_experimental")),
+) -> Dict[str, Any]:
+    """GCI Verity level + Integrity Stack diagnosis. Published when INTEGRITY_ENGINE_APPROVED."""
+    from app.jobs.validation_gates import _scored_companies, core_inputs
+    from app.services import gci_scoring as g
+    from app.services.guidance_profile import integrity_diagnosis, setting_reference
+
+    company = _core_company(company_id)
+    kw = core_inputs(company_id, as_of=_as_of_param(as_of))
+    detail = g.compute_integrity_detail(kw["outcomes"], audit_flags=kw["audit_flags"], as_of=kw["as_of"])
+    diagnosis = integrity_diagnosis(
+        kw["outcomes"],
+        audit_flags=kw["audit_flags"],
+        commitments=kw["commitments"],
+        setting_ref=setting_reference(_scored_companies()),
+        market_id=kw["market_id"],
+        fy_end_mmdd=kw["fy_end_mmdd"],
+        as_of=kw["as_of"],
+    )
+    return {
+        "company_id": company_id,
+        "name": company.get("name"),
+        "integrity": detail,
+        "integrity_diagnosis": diagnosis,
+        "approved": g.INTEGRITY_ENGINE_APPROVED,
+        "note": (
+            "Published GCI Verity v1."
+            if g.INTEGRITY_ENGINE_APPROVED
+            else "Shadow until INTEGRITY_ENGINE_APPROVED + gate 8 + ledger + changelog."
+        ),
     }
 
 

@@ -23,6 +23,7 @@ Canonical project memory for humans and Cursor agents. Prefer these pages over r
 | CiteAlpha Analyst (cited agent) | [17-analyst-agent](17-analyst-agent.md) |
 | Filing walk (India + US, FY22 →) | [18-filing-walk](18-filing-walk.md) |
 | Reuse owners; read a source once | [19-reuse-and-source-once](19-reuse-and-source-once.md) |
+| Guidance problems → GCI / companions / flags | [20-guidance-problems](20-guidance-problems.md) · plan `docs/PLAN_GCI_INTEGRITY.md` · pack `docs/review/Guidance_Problems_GCI_Algorithms_Taxonomy_05_Dec_2026.md` |
 
 ## Source-of-truth docs (outside kb/)
 
@@ -32,10 +33,10 @@ Canonical project memory for humans and Cursor agents. Prefer these pages over r
 | Role UX research log | `docs/PLAN_ROLE_UX.md` |
 | **Seats BRD / PRD / TRD (next cycle)** | `docs/BRD_ROLES.md` · `docs/PRD_ROLES.md` · `docs/TRD_ROLES.md` |
 | India whitespace (extract → match → index) | `docs/PLAN_WHITESPACE.md` |
-| GRIL relevance layer (Direct / Indirect / Conditional / Non-Relevant) | `docs/PLAN_GRIL.md` |
+| GRIL relevance layer (feeds GCI; not a rename of GCI) | `docs/PLAN_GRIL.md` · owner reply `docs/review/CiteAlpha_Owner_Reply_GRIL_POC_v3_1.md` |
 | CiteAlpha Analyst agent + Commitment Record (draft) | `docs/PLAN_CITEALPHA_ANALYST.md` |
 | MVP scope | `docs/PRODUCT_DEFINITION.md` |
-| Portfolio SKUs | `docs/PRODUCT_PORTFOLIO.md` · `docs/PORTFOLIO_ROADMAP.md` |
+| Portfolio SKUs | `docs/PRODUCT_PORTFOLIO.md` · `docs/PORTFOLIO_ROADMAP.md` · `docs/SKU_SALES_SEQUENCE.md` |
 | Stories | `docs/USER_STORIES.md` |
 | Product requirements, one job per file | `docs/prd/README.md` · administration: `docs/PRD_ADMIN.md` |
 | Gaps G01–G23 | `docs/GAPS_AND_ROADMAP.md` |

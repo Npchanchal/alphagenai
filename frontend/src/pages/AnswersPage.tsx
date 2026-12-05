@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Disclaimer from "../components/Disclaimer";
 import { useI18n } from "../i18n";
 import { SEO_STRUCTURED } from "../lib/seoJsonLd";
-import { copyrightLine, LEGAL_ENTITY, PRODUCT_NAME } from "../lib/legal";
+import { copyrightLine, LEGAL_ENTITY } from "../lib/legal";
 
 /** Voice- and AEO-friendly FAQ hub with answer-first structure. */
 export default function AnswersPage() {
@@ -10,7 +10,7 @@ export default function AnswersPage() {
   return (
     <section className="page answers-page" data-testid="answers-page">
       <p className="page-kicker">{LEGAL_ENTITY}</p>
-      <h1 className="seo-speakable">{t("ui.AnswersPage.title", { product: PRODUCT_NAME })}</h1>
+      <h1 className="seo-speakable">{t("ui.AnswersPage.title")}</h1>
       <p className="muted seo-speakable">
         {t("ui.AnswersPage.lede")}
       </p>

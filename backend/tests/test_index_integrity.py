@@ -152,7 +152,7 @@ def test_dual_citation_required():
     assert "operating_margin_pct" not in (d.get("by_metric") or {})
     # FY24 margin is the cited closed row. One period, so it is context, not the composite.
     assert d.get("context_metrics", {}).get("operating_margin_pct") == 100.0
-    assert d["gci_score"] == 76.5
+    assert d["gci_score"] == 80.0
     for r in _companies():
         detail = client.get(f"/api/companies/{r['id']}/gci").json()
         for o in detail["outcomes"]:
@@ -186,7 +186,7 @@ def test_every_scored_company_has_tier_and_algorithm():
         else:
             assert r["confidence_tier"] in (TIER_PROVISIONAL, TIER_ESTABLISHED, TIER_DEEP), r["id"]
             assert d["confidence_tier"] == r["confidence_tier"], r["id"]
-            assert d["algorithm_id"] == r["algorithm_id"] == "gci_scoring_v4"
+            assert d["algorithm_id"] == r["algorithm_id"] == "gci_integrity_v1"
             assert d["closed_periods"] >= 1
             assert d["as_of"], r["id"]
 
@@ -219,13 +219,13 @@ def test_context_metrics_count_toward_tier_breadth():
     """Decision D-tier: a scored context-only metric still counts as evidence.
 
     After the FY24 margin citation, Infosys has five dual-cited revenue years and one
-    closed margin year. Breadth is 2 and the tier is deep. The 76.5 level is unchanged.
+    closed margin year. Breadth is 2 and the tier is deep. The published Integrity level is 80.0.
     """
     infy = client.get("/api/companies/infy/gci").json()
     assert infy["metrics_scored"] == len(infy["by_metric"]) + len(infy.get("context_metrics") or {})
     assert infy["metrics_scored"] == 2
     assert infy["confidence_tier"] == TIER_DEEP
-    assert infy["gci_score"] == 76.5
+    assert infy["gci_score"] == 80.0
     cipla = client.get("/api/companies/cipla/gci").json()
     if cipla["gci_score"] is not None:
         assert cipla["metrics_scored"] == len(cipla["by_metric"]) + len(
@@ -286,7 +286,7 @@ def test_badge_is_gci_with_tier_and_as_of():
     assert "trust score" not in blob
     assert "promoter" not in blob
     assert "trust_score" not in badge
-    assert badge["gci_score"] == 76.5
+    assert badge["gci_score"] == 80.0
     assert badge["confidence_tier"] == TIER_DEEP
     assert badge["as_of"]
     svg = client.get("/api/badge/INFY/svg").text.lower()

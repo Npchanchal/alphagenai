@@ -86,7 +86,7 @@ const TABS = [
   { id: "corpus", labelKey: "ui.DeskPage.tab.corpus", title: tipText("tier1") },
   { id: "reports", labelKey: "ui.DeskPage.tab.reports", title: tipText("citability") },
   { id: "pit", labelKey: "ui.DeskPage.tab.pit", title: tipText("pit") },
-  { id: "import", labelKey: "ui.DeskPage.tab.import", title: tipText("alphahunter") },
+  { id: "import", labelKey: "ui.DeskPage.tab.import", title: tipText("facts_import") },
   { id: "parameters", labelKey: "ui.DeskPage.tab.parameters", title: tipText("gci_parameter") },
   { id: "wordmap", labelKey: "ui.DeskPage.tab.wordmap", title: tipText("sentiment") },
   { id: "vernacular", labelKey: "ui.DeskPage.tab.vernacular", title: tipText("gci") },
@@ -120,7 +120,7 @@ const DEFAULT_FACTS = `[
     "guided_high": 8,
     "actual_value": 7.1,
     "guidance_change": "Imported guidance fact",
-    "source_ref": "alphahunter-demo"
+    "source_ref": "facts-demo"
   }
 ]`;
 
@@ -470,6 +470,9 @@ export default function DeskPage() {
         {t("desk.title")} <InfoTip termId="desk_sku" />
       </h1>
       <p className="muted lede">{t("desk.lede")}</p>
+      <p className="muted" data-testid="desk-methods-link">
+        <Link to="/methods">{t("methods.surfaceLink")}</Link>
+      </p>
       {outsidePlan > 0 &&
         (companies.length === 0 ? (
           <PlanScopeNotice subject={markets.find((m) => m.id === market)?.name || market} />
@@ -519,7 +522,7 @@ export default function DeskPage() {
             if (id === "tracker") navigate("/tracker");
             else if (id === "sectors") navigate("/tracker?tab=sectors");
             else if (id === "evidence") navigate(`/companies/${companyId}`);
-            else if (id === "labeling") navigate(`/labeling?company=${encodeURIComponent(companyId)}`);
+            else if (id === "labeling") navigate(`/labeling/${encodeURIComponent(companyId)}`);
             else if (TABS.some((x) => x.id === id)) setTab(id as TabId);
           }}
         />
@@ -715,6 +718,16 @@ export default function DeskPage() {
               </div>
               {batch.statements.map((s, i) => {
                 const d = decisionFor(batch.id, i);
+                const expected = new Set(
+                  (detail?.metric_relevance?.expected || []).map((e) => e.metric),
+                );
+                const gapMetrics = new Set(
+                  (detail?.metric_relevance?.gaps || []).map((g) => g.metric),
+                );
+                const sectorPrimary =
+                  expected.has(s.metric) &&
+                  (gapMetrics.has(s.metric) ||
+                    s.metric === detail?.metric_relevance?.primary_metric);
                 return (
                   <div
                     className={`queue-stmt ${d.action}`}
@@ -724,6 +737,15 @@ export default function DeskPage() {
                     <div className="queue-stmt-main">
                       <div className="queue-stmt-meta">
                         <strong>{metricDisplayName(s.metric)}</strong>
+                        {sectorPrimary ? (
+                          <span
+                            className="quality-badge"
+                            data-testid={`review-sector-primary-${batch.id}-${i}`}
+                            title="Closes a sector-primary coverage gap"
+                          >
+                            Sector primary
+                          </span>
+                        ) : null}
                         <span className="muted">{s.period}</span>
                         <span className="queue-band">
                           {s.guided_low != null && s.guided_high != null
@@ -1372,7 +1394,7 @@ export default function DeskPage() {
       {tab === "import" && (
         <div className="panel desk-panel">
           <h2 style={{ marginTop: 0 }}>
-            {t("ui.DeskPage.import.title")} <InfoTip termId="alphahunter" />
+            {t("ui.DeskPage.import.title")} <InfoTip termId="facts_import" />
           </h2>
           <p className="muted">
             {ahStatus?.configured

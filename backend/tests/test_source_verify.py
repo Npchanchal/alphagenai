@@ -107,7 +107,7 @@ def test_verify_job_marks_missing_quote_enqueues_and_trust_counts(tmp_path, monk
     assert queued == []
 
     infy = client.get("/api/companies/infy/gci").json()
-    assert infy["gci_score"] == 76.5
+    assert infy["gci_score"] == 80.0
     infy_row = next(o for o in infy["outcomes"] if o.get("guidance_quote"))
     assert infy_row["reviewed_by"] == "verifier:source_check"
     fy22 = next(s for s in infy["revision_summaries"] if s["period"] == "FY22")

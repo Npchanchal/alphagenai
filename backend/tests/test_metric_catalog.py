@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.data.metric_catalog import (
     METRICS,
+    build_metric_relevance,
+    metric_relevance_for_company,
     normalize_metric,
     require_metric,
     suggest_metrics,
@@ -122,3 +124,60 @@ def test_meta_has_policy():
     body = res.json()
     assert body["gci_metric_count"] >= 12
     assert "transcript" in body["gci_source_policy"].lower()
+
+
+def test_metric_relevance_infosys_it():
+    """IT Services: revenue CC drives the level; thin margin is context; R&D is a sector gap."""
+    from app.data.seed import get_outcomes, list_companies
+    from app.services.guidance_flags import score_meta
+
+    company = next(c for c in list_companies() if c["id"] == "infy")
+    outcomes = get_outcomes("infy")
+    meta = score_meta(outcomes, company_id="infy", data_quality=company.get("data_quality"))
+    rel = metric_relevance_for_company(
+        "infy",
+        sector=company.get("sector"),
+        by_metric=meta.get("by_metric"),
+        context_metrics=meta.get("context_metrics"),
+        periods_by_metric=meta.get("periods_by_metric"),
+        outcomes=outcomes,
+    )
+    assert rel["sector"] == "IT Services"
+    assert rel["primary_metric"] == "revenue_growth_cc_pct"
+    assert rel["primary_metric_gci"] == pytest.approx(80.0, abs=0.1)
+    assert any(g["metric"] == "rd_spend_pct_of_revenue" for g in rel["gaps"])
+    assert any(c["metric"] == "operating_margin_pct" for c in rel["context"])
+    # Gaps are coverage, not invented misses — no score attached.
+    for g in rel["gaps"]:
+        if g["metric"] == "rd_spend_pct_of_revenue":
+            assert g.get("gap_reason") == "unscored_sector_metric"
+            assert g.get("gci") is None
+
+
+def test_metric_relevance_bank_nim_fixture():
+    rel = build_metric_relevance(
+        "Banks",
+        by_metric={"nim_pct": 70.0},
+        periods_by_metric={"nim_pct": 3},
+        context_metrics={},
+    )
+    assert rel["primary_metric"] == "nim_pct"
+    assert rel["primary_metric_gci"] == 70.0
+    assert any(e["metric"] == "nim_pct" for e in rel["expected"])
+    assert rel["metric_gap_count"] >= 1  # loan_growth / other sector tags still open
+
+
+def test_api_dossier_includes_metric_relevance():
+    res = client.get("/api/companies/infy/gci")
+    assert res.status_code == 200
+    body = res.json()
+    assert "metric_relevance" in body
+    mr = body["metric_relevance"]
+    assert mr["primary_metric"] == "revenue_growth_cc_pct"
+    assert mr["primary_metric_gci"] == pytest.approx(80.0, abs=0.1)
+    assert isinstance(mr.get("gaps"), list)
+    rows = client.get("/api/companies?market=IN&index=SENSEX&limit=50").json()
+    infy = next(r for r in rows if r["id"] == "infy")
+    assert infy.get("primary_metric") == "revenue_growth_cc_pct"
+    assert infy.get("primary_metric_gci") == pytest.approx(80.0, abs=0.1)
+    assert "metric_gap_count" in infy

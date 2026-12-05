@@ -98,21 +98,68 @@ def clear_sql_store() -> None:
         pass
 
 
-def queue_companies(limit: int = 40) -> List[Dict[str, Any]]:
-    """Names that still need hand labels (demo_structured / thin HL)."""
-    from app.services import repository
+def _light_company_rows() -> List[Dict[str, Any]]:
+    """Labeling catalog from seed + score_meta only — never list_company_summaries.
 
+    The full summary path walks PIT bundles per name and times out under load.
+    Beachhead is India; other markets stay out of the board unless they already
+    have a draft or open queue item (caller merges those).
+    """
+    from app.data.seed import get_outcomes, list_companies
+    from app.services.guidance_flags import score_meta
+    from app.services.score_policy import is_scoreable
+
+    rows: List[Dict[str, Any]] = []
+    for c in list_companies():
+        if str(c.get("market_id") or "IN").upper() != "IN":
+            continue
+        cid = str(c["id"])
+        quality = c.get("data_quality") or "demo_structured"
+        if is_scoreable(quality):
+            meta = score_meta(
+                get_outcomes(cid),
+                scoreable=True,
+                company_id=cid,
+                data_quality=quality,
+            )
+        else:
+            meta = {
+                "gci_score": None,
+                "confidence_tier": None,
+                "closed_periods": 0,
+                "metrics_scored": 0,
+                "as_of": None,
+            }
+        rows.append(
+            {
+                "company_id": cid,
+                "ticker": c.get("ticker") or cid,
+                "name": c.get("name") or cid,
+                "data_quality": quality,
+                "gci_score": meta.get("gci_score"),
+                "confidence_tier": meta.get("confidence_tier"),
+                "closed_periods": int(meta.get("closed_periods") or 0),
+                "metrics_scored": int(meta.get("metrics_scored") or 0),
+                "as_of": meta.get("as_of"),
+                "market_id": str(c.get("market_id") or "IN").upper(),
+            }
+        )
+    return rows
+
+
+def queue_companies(limit: int = 40) -> List[Dict[str, Any]]:
+    """Names that still need hand labels (demo_structured / thin HL). India only."""
     rows = []
-    for c in repository.list_company_summaries()[:400]:
-        q = (c.data_quality or "").lower()
+    for c in _light_company_rows():
+        q = (c.get("data_quality") or "").lower()
         if q in ("demo_structured", "listing_provisional", "market_scaffold"):
             rows.append(
                 {
-                    "company_id": c.id,
-                    "ticker": c.ticker,
-                    "name": c.name,
-                    "data_quality": c.data_quality,
-                    "gci_score": c.gci_score,
+                    "company_id": c["company_id"],
+                    "ticker": c["ticker"],
+                    "name": c["name"],
+                    "data_quality": c["data_quality"],
+                    "gci_score": c.get("gci_score"),
                 }
             )
         if len(rows) >= limit:
@@ -475,7 +522,7 @@ def _stage_for(
 def _actions_for(stage: str, company_id: str) -> List[Dict[str, str]]:
     """Role-tagged next steps. UI shows only actions the seat can use."""
     dossier = f"/companies/{company_id}"
-    label = f"/labeling?company={company_id}"
+    label = f"/labeling/{company_id}"
     review = f"/desk?tab=review&company={company_id}"
     changelog = f"/changelog?company={company_id}"
     common_view = [
@@ -529,8 +576,8 @@ def board(
     stage: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Stock × pipeline stage matrix for the Labeling page."""
+    from app.data.seed import list_companies
     from app.services import labeling_queue as lq
-    from app.services import repository
     from app.services.score_policy import is_rankable
 
     drafts = list_drafts(org_id=org_id)
@@ -552,15 +599,48 @@ def board(
         if cid and cid not in open_queue:
             open_queue[cid] = item
 
+    by_id = {r["company_id"]: r for r in _light_company_rows()}
+    # Keep draft/queue names even when they are outside the India seed cut.
+    needed = set(by_company_drafts) | set(open_queue)
+    missing = needed - set(by_id)
+    if missing:
+        seed_by = {c["id"]: c for c in list_companies()}
+        for cid in missing:
+            c = seed_by.get(cid)
+            if not c:
+                by_id[cid] = {
+                    "company_id": cid,
+                    "ticker": cid,
+                    "name": cid,
+                    "data_quality": "listing_provisional",
+                    "gci_score": None,
+                    "confidence_tier": None,
+                    "closed_periods": 0,
+                    "metrics_scored": 0,
+                    "as_of": None,
+                }
+                continue
+            by_id[cid] = {
+                "company_id": cid,
+                "ticker": c.get("ticker") or cid,
+                "name": c.get("name") or cid,
+                "data_quality": c.get("data_quality") or "listing_provisional",
+                "gci_score": None,
+                "confidence_tier": None,
+                "closed_periods": 0,
+                "metrics_scored": 0,
+                "as_of": None,
+            }
+
     all_rows: List[Dict[str, Any]] = []
 
-    for c in repository.list_company_summaries()[:800]:
-        cid = c.id
+    for c in by_id.values():
+        cid = c["company_id"]
         dcounts = by_company_drafts.get(cid) or {"draft": 0, "submitted": 0, "accepted": 0, "rejected": 0}
         q_item = open_queue.get(cid)
         st = _stage_for(
-            quality=c.data_quality or "",
-            tier=c.confidence_tier,
+            quality=str(c.get("data_quality") or ""),
+            tier=c.get("confidence_tier"),
             drafts_draft=int(dcounts.get("draft") or 0),
             drafts_submitted=int(dcounts.get("submitted") or 0),
             queue_open=bool(q_item),
@@ -571,17 +651,17 @@ def board(
         all_rows.append(
             {
                 "company_id": cid,
-                "ticker": c.ticker,
-                "name": c.name,
-                "data_quality": c.data_quality,
-                "gci_score": c.gci_score,
-                "confidence_tier": c.confidence_tier,
-                "closed_periods": int(c.closed_periods or 0),
-                "metrics_scored": int(getattr(c, "metrics_scored", 0) or 0),
-                "as_of": c.as_of,
+                "ticker": c.get("ticker"),
+                "name": c.get("name"),
+                "data_quality": c.get("data_quality"),
+                "gci_score": c.get("gci_score"),
+                "confidence_tier": c.get("confidence_tier"),
+                "closed_periods": int(c.get("closed_periods") or 0),
+                "metrics_scored": int(c.get("metrics_scored") or 0),
+                "as_of": c.get("as_of"),
                 "stage": st,
                 "stage_label": STAGE_LABEL.get(st, st),
-                "rankable": is_rankable(c.confidence_tier),
+                "rankable": is_rankable(c.get("confidence_tier")),
                 "drafts": dcounts,
                 "queue_status": (q_item or {}).get("status"),
                 "queue_priority": (q_item or {}).get("priority"),
@@ -592,11 +672,42 @@ def board(
     if stage:
         all_rows = [r for r in all_rows if r["stage"] == stage]
 
+    # Prefer names with sector-primary coverage gaps (pending cite / unscored expected metrics).
+    try:
+        from app.data.metric_catalog import metric_relevance_for_company
+        from app.data.seed import get_outcomes
+        from app.services.guidance_flags import score_meta
+
+        for r in all_rows:
+            cid = r["company_id"]
+            try:
+                outcomes = get_outcomes(cid)
+                meta = score_meta(outcomes, company_id=cid, data_quality=r.get("data_quality"))
+                rel = metric_relevance_for_company(
+                    cid,
+                    by_metric=meta.get("by_metric"),
+                    context_metrics=meta.get("context_metrics"),
+                    periods_by_metric=meta.get("periods_by_metric"),
+                    outcomes=outcomes,
+                )
+                r["metric_gap_count"] = int(rel.get("metric_gap_count") or 0)
+                r["sector_primary"] = bool(r["metric_gap_count"] > 0)
+                r["primary_metric"] = rel.get("primary_metric")
+            except Exception:
+                r["metric_gap_count"] = 0
+                r["sector_primary"] = False
+                r["primary_metric"] = None
+    except Exception:
+        for r in all_rows:
+            r.setdefault("metric_gap_count", 0)
+            r.setdefault("sector_primary", False)
+
     stage_order = {s: i for i, s in enumerate(STAGES)}
     all_rows.sort(
         key=lambda r: (
             stage_order.get(r["stage"], 99),
             0 if r.get("queue_priority") == "high" else 1,
+            0 if r.get("sector_primary") else 1,
             (r.get("ticker") or "").upper(),
         )
     )
@@ -617,3 +728,201 @@ def board(
             "Ranked names need an established or deep confidence tier."
         ),
     }
+
+
+def _as_float(v: Any) -> Optional[float]:
+    if v is None or v == "":
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _outcome_field(o: Any, key: str) -> Any:
+    if isinstance(o, dict):
+        return o.get(key)
+    return getattr(o, key, None)
+
+
+def _covered_period_metrics(company_id: str, *, org_id: Optional[str] = None) -> set[tuple[str, str]]:
+    """period+metric pairs already in an open/accepted draft or a hand_labeled outcome."""
+    covered: set[tuple[str, str]] = set()
+    for d in list_drafts(org_id=org_id, company_id=company_id):
+        if d.get("status") == "rejected":
+            continue
+        period = str(d.get("period") or "").strip()
+        metric = str(d.get("metric") or "").strip()
+        if period and metric:
+            covered.add((period, metric))
+    from app.data.seed import get_data, get_outcomes
+
+    company = next((c for c in get_data().get("companies") or [] if c.get("id") == company_id), None)
+    hand = (company or {}).get("data_quality", "").lower() == "hand_labeled"
+    for o in get_outcomes(company_id):
+        period = str(_outcome_field(o, "period") or "").strip()
+        metric = str(_outcome_field(o, "metric") or "").strip()
+        if not period or not metric:
+            continue
+        reviewed = _outcome_field(o, "reviewed_by")
+        if hand or reviewed:
+            covered.add((period, metric))
+    return covered
+
+
+def _candidate_id(doc_id: str, chunk_key: str, metric: str, period: str) -> str:
+    return f"{doc_id}:{chunk_key}:{metric}:{period}"
+
+
+def list_ai_candidates(
+    company_id: str,
+    *,
+    org_id: Optional[str] = None,
+    limit: int = 200,
+) -> List[Dict[str, Any]]:
+    """Flatten disclosures.load_extracts into review rows. No model or network call."""
+    from app.services.disclosures import load_extracts
+
+    cid = (company_id or "").strip()
+    if not cid:
+        raise HTTPException(status_code=400, detail="company_id required")
+    blob = load_extracts(cid)
+    covered = _covered_period_metrics(cid, org_id=org_id)
+
+    # Index results by period+metric (latest wins) for actual fill.
+    results_by: Dict[tuple[str, str], Dict[str, Any]] = {}
+    for doc_id, entry in (blob.get("docs") or {}).items():
+        url = str((entry or {}).get("url") or "")
+        title = str((entry or {}).get("title") or "")
+        date = str((entry or {}).get("date") or "")
+        for chunk_key, found in ((entry or {}).get("chunks") or {}).items():
+            for item in found.get("results") or []:
+                if not isinstance(item, dict):
+                    continue
+                metric = str(item.get("metric") or "").strip()
+                period = str(item.get("period") or "").strip()
+                if not metric or not period:
+                    continue
+                results_by[(period, metric)] = {
+                    "value": _as_float(item.get("value")),
+                    "quote": str(item.get("quote") or "").strip(),
+                    "url": url,
+                    "title": title,
+                    "date": date,
+                    "doc_id": doc_id,
+                    "chunk_key": chunk_key,
+                }
+
+    rows: List[Dict[str, Any]] = []
+    seen: set[str] = set()
+    for doc_id, entry in (blob.get("docs") or {}).items():
+        url = str((entry or {}).get("url") or "")
+        title = str((entry or {}).get("title") or "")
+        date = str((entry or {}).get("date") or "")
+        for chunk_key, found in ((entry or {}).get("chunks") or {}).items():
+            for item in found.get("guidance") or []:
+                if not isinstance(item, dict):
+                    continue
+                metric = str(item.get("metric") or "").strip()
+                period = str(item.get("period") or "").strip()
+                if not metric or not period:
+                    continue
+                if (period, metric) in covered:
+                    continue
+                cid_key = _candidate_id(str(doc_id), str(chunk_key), metric, period)
+                if cid_key in seen:
+                    continue
+                seen.add(cid_key)
+                low = _as_float(item.get("low"))
+                high = _as_float(item.get("high"))
+                quote = str(item.get("quote") or "").strip()
+                matched = results_by.get((period, metric)) or {}
+                gv = None
+                if low is not None and high is not None:
+                    gv = (low + high) / 2.0
+                elif low is not None:
+                    gv = low
+                elif high is not None:
+                    gv = high
+                rows.append(
+                    {
+                        "candidate_id": cid_key,
+                        "company_id": cid,
+                        "doc_id": str(doc_id),
+                        "chunk_key": str(chunk_key),
+                        "period": period,
+                        "metric": metric,
+                        "guided_low": low,
+                        "guided_high": high,
+                        "guided_value": gv,
+                        "actual_value": matched.get("value"),
+                        "guided_text": quote,
+                        "quote_span": quote[:200] if quote else None,
+                        "guidance_source_url": url or None,
+                        "guidance_source_ref": title or None,
+                        "guidance_quote": quote or None,
+                        "guidance_as_of": date or None,
+                        "source_url": matched.get("url") or url or None,
+                        "source_ref": matched.get("title") or title or None,
+                        "as_of": matched.get("date") or date or None,
+                    }
+                )
+                if len(rows) >= max(1, int(limit)):
+                    return rows
+    return rows
+
+
+def get_ai_candidate(
+    company_id: str, candidate_id: str, *, org_id: Optional[str] = None
+) -> Dict[str, Any]:
+    for row in list_ai_candidates(company_id, org_id=org_id, limit=500):
+        if row.get("candidate_id") == candidate_id:
+            return row
+    raise HTTPException(status_code=404, detail="Candidate not found")
+
+
+def promote_candidate(
+    *,
+    company_id: str,
+    candidate_id: str,
+    actor: Dict[str, Any],
+    edits: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Create a label draft from an AI disclosure candidate (hand-label path)."""
+    org_id = actor.get("org_id") or actor.get("org")
+    row = get_ai_candidate(company_id, candidate_id, org_id=org_id)
+    body = {
+        "company_id": company_id,
+        "period": row.get("period"),
+        "metric": row.get("metric"),
+        "guided_low": row.get("guided_low"),
+        "guided_high": row.get("guided_high"),
+        "guided_value": row.get("guided_value"),
+        "actual_value": row.get("actual_value"),
+        "guided_text": row.get("guided_text") or "",
+        "quote_span": row.get("quote_span"),
+        "source_url": row.get("source_url") or row.get("guidance_source_url"),
+        "source_ref": row.get("source_ref") or row.get("guidance_source_ref"),
+        "as_of": row.get("as_of"),
+        "guidance_source_url": row.get("guidance_source_url"),
+        "guidance_source_ref": row.get("guidance_source_ref"),
+        "guidance_quote": row.get("guidance_quote"),
+        "guidance_as_of": row.get("guidance_as_of"),
+        "notes": f"promoted:{candidate_id}",
+    }
+    for k, v in (edits or {}).items():
+        if k in body or k in (
+            "guided_low",
+            "guided_high",
+            "guided_value",
+            "actual_value",
+            "period",
+            "metric",
+            "guided_text",
+            "quote_span",
+            "source_url",
+            "source_ref",
+        ):
+            body[k] = v
+    draft = create_draft(body=body, actor=actor)
+    return {"ok": True, "draft": draft, "candidate_id": candidate_id}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import Optional
 
 
 def _flag(name: str, default: bool = False) -> bool:
@@ -117,9 +118,29 @@ def gril_core_enabled() -> bool:
 def gril_extended_enabled() -> bool:
     """Optional GRIL for customers who want the full layer: Direct/Indirect classes, formula
     links on every row, Narrative Only capture on extract, and extended catalog metrics.
-    Off by default — set ``INTELLENS_GRIL_EXTENDED=1``.
+
+    Off by default for the **publish / extract job path**. Set ``INTELLENS_GRIL_EXTENDED=1``
+    only on pilot/desk deploys after review — never flip production Snapshot without
+    methodology review (PLAN_GRIL N10). Org entitlement ``gril_extended`` gates UI only.
     """
     return gril_core_enabled() and _flag("INTELLENS_GRIL_EXTENDED", False)
+
+
+def gril_extended_ui_allowed(org_id: Optional[str] = None) -> bool:
+    """Pilot/desk/enterprise may see GRIL audit fields when rows carry them.
+
+    Does not turn on extract annotate; that remains ``INTELLENS_GRIL_EXTENDED``.
+    """
+    if gril_extended_enabled():
+        return True
+    if not org_id:
+        return False
+    try:
+        from app.services.orgs import plan_allows
+
+        return plan_allows(org_id, "gril_extended")
+    except Exception:
+        return False
 
 
 def gci_version() -> str:

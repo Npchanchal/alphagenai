@@ -52,7 +52,7 @@ def test_provisional_internal_still_runs_production_scorer():
 def test_score_universe_cache_subset():
     clear_memory_cache()
     report = build_india_gci_cache(limit=80)
-    assert report["algorithm"] == "gci_scoring_v4"
+    assert report["algorithm"] == "gci_integrity_v1"
     for row in report["scores"].values():
         if row["data_quality"] not in ("hand_labeled", "extracted_verified"):
             assert row["gci_score"] is None

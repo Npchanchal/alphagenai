@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CiteAlpha — Trust Center</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm 14mm 15mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; color: #1c1915; background: #fff;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt; line-height: 1.45;
+  }
+  .footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt; letter-spacing: 0.04em; color: #6b645c;
+    border-top: 0.4pt solid #d9d2c8; padding-top: 3mm;
+  }
+  h1, h2, h3 {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600; color: #14110e; line-height: 1.22; page-break-after: avoid;
+  }
+  h1 { font-size: 16.5pt; margin: 7mm 0 3.5mm; letter-spacing: -0.015em; }
+  h1.first { margin-top: 0; }
+  h2 { font-size: 12pt; margin: 5.5mm 0 2mm; }
+  h3 { font-size: 10.5pt; margin: 4mm 0 1.4mm; }
+  p { margin: 0 0 2.4mm; page-break-inside: avoid; }
+  .note, li { page-break-inside: avoid; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin: 0 0 1.2mm; }
+  strong { font-weight: 650; }
+  code, .mono { font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 8.5pt; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; page-break-inside: avoid;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.3pt; line-height: 1.32;
+  }
+  table.layout { page-break-inside: auto; margin: 0; border: 0; }
+  table.layout > thead, table.layout > tfoot, table.layout > tbody > tr,
+  table.layout > tbody > tr > td, table.layout > thead > tr > td, table.layout > tfoot > tr > td {
+    border: 0; padding: 0; background: transparent; page-break-inside: auto;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt; font-weight: 400; letter-spacing: normal; text-transform: none; color: #1c1915;
+  }
+  .pad-bot { height: 16mm; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 1.45mm 1.7mm; border-bottom: 0.4pt solid #e4ddd4; }
+  th {
+    font-weight: 600; font-size: 7.4pt; letter-spacing: 0.045em; text-transform: uppercase;
+    color: #5c564e; border-bottom: 0.8pt solid #1c1915; background: #fff;
+  }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .note {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.5pt; color: #3f3a34; background: #f6f3ee;
+    border-left: 2.5pt solid #1c1915; padding: 2.6mm 3.5mm; margin: 2mm 0 4mm;
+  }
+  .formula {
+    font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.4pt; line-height: 1.45; background: #f7f5f1;
+    border: 0.4pt solid #e4ddd4; padding: 3mm 3.5mm; margin: 2mm 0 3.5mm;
+    page-break-inside: avoid;
+  }
+  .kicker {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; color: #6b645c; margin: 0 0 2mm;
+  }
+  .cover { page-break-after: always; padding-top: 26mm; }
+  .cover h1 { font-size: 26pt; letter-spacing: -0.025em; margin: 0 0 3mm; line-height: 1.05; }
+  .cover .sub { font-size: 13pt; line-height: 1.35; max-width: 160mm; margin: 0 0 8mm; }
+  .rule { border: 0; border-top: 1.2pt solid #1c1915; margin: 0 0 5mm; }
+  .meta { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5pt; line-height: 1.55; }
+  .toc { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10pt; }
+  .toc li { margin-bottom: 1.5mm; }
+  .small { font-size: 8.6pt; color: #3f3a34; }
+</style>
+</head>
+<body>
+<div class="footer">CiteAlpha · Trust Center · 25 October 2026 · Internal · Ocotillo Innovation Private Limited</div>
+<table class="layout">
+<thead><tr><td></td></tr></thead>
+<tfoot><tr><td><div class="pad-bot"></div></td></tr></tfoot>
+<tbody><tr><td>
+
+<section class="cover">
+  <p class="kicker">Internal · CEO and CTO</p>
+  <hr class="rule" />
+  <h1>Trust Center,<br>as the payload</h1>
+  <p class="sub">What citealpha.com/trust is allowed to say, which sentences are fixed, and which rows are whatever this process has switched on.</p>
+  <p class="meta">
+    25 October 2026<br>
+    Product of Ocotillo Innovation Private Limited<br>
+    Public page: citealpha.com/trust<br>
+    Security anchor: citealpha.com/trust#security<br><br>
+    The page loads <span class="mono">GET /api/trust</span> and prints it. A guest and an owner receive the same payload. This brief is that payload, read on 25 October 2026, with the rule for each block. Counts and switches below are from this workspace’s process. The deployed site prints the same builder against the process that is running there.
+  </p>
+</section>
+
+<h1 class="first">How to read this</h1>
+<p>Counsel, a Head of Research, and a procurement reviewer open Trust for a record, not a pitch. The page is written in the present tense. If a control is off in the process that answered, the row says it is off. The page does not borrow a production claim from a machine that does not have it.</p>
+<p>Two kinds of fact are mixed on the page, and they should stay distinct in your heads. Some sentences are written into the route and are the same everywhere: the legal entity, the independence line, the link-out policy, the filing-to-score target, the list of subprocessors. Some rows are read at request time: whether HTTPS is forced, whether HSTS is on, whether single sign-on is configured, whether a model is keyed, how many source links the last verification job checked, and the observed filing-to-score sample. This brief labels the second kind as a reading of this workspace.</p>
+<ol class="toc">
+  <li>Who operates it</li>
+  <li>Independence</li>
+  <li>Filings, prices, and cancellation</li>
+  <li>Where the data sits</li>
+  <li>Security switches</li>
+  <li>Single sign-on and the extract model</li>
+  <li>How a row is allowed into a score</li>
+  <li>Citations and the filing-to-score clock</li>
+  <li>Subprocessors, incidents, and the legal posture</li>
+  <li>What this page cannot do</li>
+</ol>
+
+<h1>1. Who operates it</h1>
+<p>The payload names the product CiteAlpha, the legal entity Ocotillo Innovation Private Limited, and the domain citealpha.com. The beachhead line is India equity, Sensex then Nifty. The index line is the Guidance Credibility Index: management promises against later delivery. Invented actuals are false. The quality line distinguishes a hand-labeled row that can be cited, sample data, and a listing that has no score.</p>
+<p>The contact on the page is sales@citealpha.com. Privacy requests go to privacy@citealpha.com. Terms and privacy are both versioned 2026-09-29 in this payload. The page names no colleague. About uses the same entity and the same independence sentence, and it links here at <span class="mono">/trust#security</span>. That anchor scrolls to the security article after the payload has loaded, so the reader does not land on an empty heading.</p>
+
+<h1>2. Independence</h1>
+<p>The sentence on the page is the same one as on the homepage and on About. Payment does not influence a score or the moment it changes. A covered company cannot buy, edit, or delay its score. A subscription gives that company the same read access as any other customer.</p>
+<p>The same boundary shows up in operations. Changing an organisation’s plan is a billing action. Attesting terms is a compliance action in the admin portal. Neither action writes a Guidance Credibility Index, and neither appends a score-ledger row. There is no form on Trust, About, methodology, or the changelog that moves a published level.</p>
+
+<h1>3. Filings, prices, and cancellation</h1>
+<p>Filings and transcripts stay on the issuer or the exchange. CiteAlpha stores a dated quote and a link. Original PDFs are not redistributed. The public pages do not show vendor prices, and the index does not take a price as an input. A research answer that cannot cite a stored passage is refused.</p>
+<p>Cancellation is on the same page, under the link-out article. Pilot seats are complimentary and end on the agreed date. Paid Desk and Enterprise contracts cancel under the order form. Unused prepaid time after the notice period is refunded pro rata unless the order form says otherwise.</p>
+
+<h1>4. Where the data sits</h1>
+<table>
+  <thead><tr><th>Block</th><th>What the payload says</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Residency</td>
+      <td>Region ap-south-1, provider AWS. Production compute and the load balancer are in Mumbai. Whether sign-in survives a restart depends on Postgres or a durable volume being configured.</td>
+    </tr>
+    <tr>
+      <td>Tenancy</td>
+      <td>Reviews, seats, API keys, and the labeling queue are isolated by organisation id. Sign-in is a session, an API key, or optional OpenID Connect when it is configured.</td>
+    </tr>
+    <tr>
+      <td>Another organisation’s project</td>
+      <td>A project, its uploads, and its runs belong to one organisation. A different organisation receives not-found. Those files do not enter the other organisation’s retrieval.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h1>5. Security switches</h1>
+<p>The security article lists the controls this process actually has. Force HTTPS is the environment variable <span class="mono">FORCE_HTTPS</span>. When it is on, a request that arrived as HTTP, and is not localhost, is redirected to HTTPS. HSTS is on when force-HTTPS is on, or when <span class="mono">ENABLE_HSTS</span> is on. The response headers named in the payload are <span class="mono">X-Content-Type-Options: nosniff</span>, <span class="mono">X-Frame-Options: DENY</span>, <span class="mono">Referrer-Policy: no-referrer</span>, a content-security policy that allows the analytics hosts after consent, and strict transport security when HSTS is enabled. The auth modes listed are register, login, guest, API key, and SSO.</p>
+<div class="note">
+  Reading of this workspace on 25 October 2026, by calling the trust route in-process. Force HTTPS: off. HSTS: off. That is the correct row for a process that does not have those variables set. It is not a statement about the deployed site. citealpha.com prints whatever the deployed process returns. If HSTS is off there, the row on the public page says it is off.
+</div>
+
+<h1>6. Single sign-on and the extract model</h1>
+<p>Enterprise SSO is described as available for a desk tenant on request. The payload then reports two booleans: whether SSO is enabled, and whether an OpenID Connect provider is configured. In this workspace both are false. The public flags that travel with the payload, SSO, research model, and model-configured, are also false here.</p>
+<p>The extract block says a model is optional. When a key is present, submitted extract text may be sent to OpenAI or Anthropic. A heuristic remains the fallback. The model is not used to invent an actual. In this workspace the model is not configured, so the page would print that the model is off and the heuristic is the path.</p>
+<p>Analytics processors are optional and are listed with the subprocessors. Google Analytics and Tag Manager load after consent. Plausible is listed as the privacy-friendly option when it is enabled for the site.</p>
+
+<h1>7. How a row is allowed into a score</h1>
+<p>The labeling article on the page states the gate in one sentence: a row counts when a fetch of the guidance filing and the results filing both contain the recorded quotes. The company page shows the date of that check. A quote that is not on the filing keeps the row out of the score. That is the same gate as the Infosys calculation. FY25 operating margin has a cited actual of 21.1% and no cited promise, so it stays out. FY24 constant-currency revenue stays a miss on 1.4%, and a reported rupee growth figure cannot close that row.</p>
+<p>The payload also carries queue counts. In this workspace on 25 October 2026 those counts were zero drafts, zero submitted, and six accepted. The two-person-review flag in the payload is false. The page shows the counts and the filing-check sentence. Recent accepts can be listed with a company, a period, a metric, a submitter, and a reviewer. This brief does not reprint those identities.</p>
+<p>Accepting a row is a workbench action, with a reviewer identity and a review date. Trust has no button that accepts one. A keyword that looks like a withdrawal, a restatement, or a definition shift can be queued as a suggestion. It deducts from a score only after a reviewer saves the flag with a source.</p>
+
+<h1>8. Citations and the filing-to-score clock</h1>
+<p>Citations are identified, and each one carries a quote and a locator. The formats named are a bibliographic line, Markdown, and an investment-committee footnote. The routes are <span class="mono">/api/citations</span>, <span class="mono">/api/citations/{id}</span>, and the public page <span class="mono">/c/{citationId}</span>. Research chat is cite-only. When the evidence is missing, the answer is refused.</p>
+<p>Source-link verification is a job, <span class="mono">python -m app.jobs.verify_sources</span>. The page prints how many links were checked, how many verified, and the date of the report. A failed quote stays out of the score. In this workspace the job has not run: checked, verified, and failed are all zero, and the payload says so. The public page will show the last report the deployed volume holds, including a non-zero count when that job has been run there.</p>
+<h2>The five-day target, and the sample behind it</h2>
+<p>The policy sentence is fixed. A score is to be published within five India business days of the results filing, for filings dated on or after 29 September 2026. India business days are Monday to Friday. The clock starts at the results date on the row and ends at the review date.</p>
+<p>The observed number is computed, and the payload separates two samples so a historical labeling pass is not presented as the live clock.</p>
+<table>
+  <thead>
+    <tr><th>Sample</th><th>What this workspace returned</th><th>How to read it</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Live</td>
+      <td>0 rows. Median empty.</td>
+      <td>No filing dated on or after 29 September 2026 has been scored yet. The page says the live sample is empty.</td>
+    </tr>
+    <tr>
+      <td>Historical batch</td>
+      <td>7 scored rows. Median 638 business days. Reviewed 29 September 2026.</td>
+      <td>The filing dates are the results releases. The review happened in one labeling pass. The payload’s own note says this batch is not the five-day target.</td>
+    </tr>
+    <tr>
+      <td>Target</td>
+      <td>5 business days, from 29 September 2026.</td>
+      <td>This is the policy. It is not a claim that the historical median met it.</td>
+    </tr>
+  </tbody>
+</table>
+<p>The 638 days are the distance from older results-release dates to a review stamped 29 September 2026, expressed in weekdays. They describe when the current hand-labeled set was signed. They are not a measure of how long a filing received after 29 September 2026 has waited, because that live sample is empty.</p>
+
+<h1>9. Subprocessors, incidents, and the legal posture</h1>
+<table>
+  <thead><tr><th>Processor</th><th>Role</th><th>Optional</th></tr></thead>
+  <tbody>
+    <tr><td>Amazon Web Services</td><td>Hosting in ap-south-1</td><td>Required</td></tr>
+    <tr><td>Amazon SES</td><td>Account email: verification, password reset, invites, pilot requests</td><td>Yes</td></tr>
+    <tr><td>OIDC identity provider</td><td>Enterprise single sign-on when configured</td><td>Yes</td></tr>
+    <tr><td>OpenAI or Anthropic</td><td>Optional guidance extract when a model is keyed. Not used to invent actuals.</td><td>Yes</td></tr>
+    <tr><td>Google Analytics / Tag Manager</td><td>Funnel analytics after consent</td><td>Yes</td></tr>
+    <tr><td>Plausible</td><td>Privacy-friendly analytics when enabled</td><td>Yes</td></tr>
+  </tbody>
+</table>
+<p>Security questionnaires and data-processing requests go to sales@citealpha.com. Privacy requests go to privacy@citealpha.com. The compliance lines on the page are: CiteAlpha is a factual research product and is not investment advice, and it carries no Buy, Hold, or Sell. It is not a SEBI-registered Research Analyst product unless that registration is separately disclosed.</p>
+<p>Incident history is not this page. The status page is <span class="mono">/status</span>. Help, terms, and privacy remain their own pages. Trust links to them and does not rewrite them.</p>
+
+<h1>10. What this page cannot do</h1>
+<table>
+  <thead><tr><th>Action</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Read Trust, methodology, the changelog, or About</td><td>Same text for a guest and for an owner.</td></tr>
+    <tr><td>Edit a methodology line, append a changelog entry, or move a GCI from these pages</td><td>No form and no write route. A published move is a ledger row and a changelog entry the same day, with a reason of methodology, data correction, new filing, or flag change.</td></tr>
+    <tr><td>Change a plan, or attest terms</td><td>Billing and compliance actions. The published level is unchanged.</td></tr>
+    <tr><td>See a stronger security claim than the payload</td><td>Refused by construction. The row matches the process that answered.</td></tr>
+  </tbody>
+</table>
+<div class="formula">
+from app.api.routes import trust_center<br>
+payload = trust_center()<br>
+# product, legal_entity, security.force_https, security.hsts,<br>
+# sso, llm.configured, source_verification, filing_to_score
+</div>
+<p>The route is <span class="mono">GET /api/trust</span>. The page is <span class="mono">frontend/src/pages/TrustPage.tsx</span>. The builder is <span class="mono">trust_center</span> in <span class="mono">backend/app/api/routes.py</span>. The filing clock is <span class="mono">backend/app/services/score_sla.py</span>. The requirement file is <span class="mono">docs/prd/PRD_INDEX_RECORD.md</span>, status implemented, 25 October 2026.</p>
+<div class="note">
+  Fixed sentences in this brief are the product record: the entity, independence, link-out, the five-day policy, and the subprocessor list. Switches and samples were read from this workspace on 25 October 2026: HTTPS off, HSTS off, SSO unconfigured, model unconfigured, source verification not yet run, live filing-to-score sample empty, historical batch of 7 rows with a median of 638 India business days. The public site shows the deployed process’s own values for those rows.
+</div>
+<p class="small">Prepared for the CEO and the CTO of Ocotillo Innovation Private Limited. Trust explains the record. It does not compute a Guidance Credibility Index. If the public changelog and the score ledger disagree, the ledger is the book and the changelog is corrected the same day.</p>
+
+</td></tr></tbody>
+</table>
+</body>
+</html>

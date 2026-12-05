@@ -28,6 +28,34 @@ export type CompanySummary = {
   coverage_status?: CoverageStatus | null;
   /** Plain sentence shown instead of a number, e.g. "First guided year (FY27) closes Mar 2027". */
   coverage_reason?: string | null;
+  primary_metric?: string | null;
+  primary_metric_gci?: number | null;
+  metric_gap_count?: number;
+  by_metric?: Record<string, number> | null;
+};
+
+export type MetricRelevanceEntry = {
+  metric: string;
+  display_name: string;
+  tier?: string;
+  sector_tagged?: boolean;
+  role?: string;
+  gci?: number | null;
+  periods?: number;
+  pending_guidance_cite?: boolean;
+  gap_reason?: string;
+};
+
+export type MetricRelevance = {
+  sector?: string | null;
+  expected: Array<{ metric: string; display_name: string; tier?: string }>;
+  scored: MetricRelevanceEntry[];
+  context: MetricRelevanceEntry[];
+  gaps: MetricRelevanceEntry[];
+  primary?: MetricRelevanceEntry | null;
+  primary_metric?: string | null;
+  primary_metric_gci?: number | null;
+  metric_gap_count: number;
 };
 
 export type CoverageStatus =
@@ -188,6 +216,7 @@ export type CompanyGCIDetail = {
     average_abs_move: number;
   }>;
   guidance_profile?: GuidanceProfile | null;
+  metric_relevance?: MetricRelevance | null;
   audit_note?: string | null;
 };
 
@@ -890,7 +919,7 @@ export function fetchScoreChangelog(
   return getJson(`/api/v1/index/changelog${qs}`);
 }
 
-export type GciMethodCode = "classic" | "core" | "range" | "delivery" | "draft";
+export type GciMethodCode = "classic" | "integrity" | "core" | "range" | "delivery" | "draft";
 
 export type GciMethodStatus = "published" | "shadow" | "pending_ruling" | "alternative" | "change_control" | "retired";
 
@@ -904,10 +933,48 @@ export type GciMethod = {
   status: GciMethodStatus;
   summary: string;
   label: string;
+  /** Short “when to use” line for customer guide / tooltips. */
+  when_to_use?: string | null;
 };
+
+/** Workbench side-by-side level for one named GCI method. */
+export type GciAlgorithmOption = {
+  id: string;
+  code: GciMethodCode;
+  name: string;
+  version: string;
+  algorithm_id: string;
+  ruleset: CoreRuleset | null;
+  status: GciMethodStatus;
+  label: string;
+  summary: string;
+  when_to_use?: string | null;
+  gci: number | null;
+  is_published: boolean;
+};
+
+export type GciAlgorithmsResponse = {
+  company_id: string;
+  published: {
+    algorithm_id: string;
+    version: string;
+    method_label: string | null;
+    gci: number | null;
+  };
+  options: GciAlgorithmOption[];
+  note: string;
+};
+
+export function fetchCompanyGciAlgorithms(companyId: string): Promise<GciAlgorithmsResponse> {
+  return getJson(`/api/v1/companies/${encodeURIComponent(companyId)}/gci/algorithms`, {
+    headers: authHeaders(),
+  });
+}
 
 export type IndexMethodology = {
   methods: GciMethod[];
+  /** Prefs / topbar allowlist: integrity, classic, delivery. */
+  customer_method_codes?: GciMethodCode[];
   published: { algorithm_id: string; revision: string; method_label: string };
   shadow: {
     algorithm_id: string;
@@ -1129,9 +1196,40 @@ export type CoreDetail = {
   input_digest: string;
 };
 
-export function fetchCoreDetail(companyId: string, ruleset?: CoreRuleset): Promise<CoreDetail> {
+export function fetchCoreDetail(
+  companyId: string,
+  ruleset?: CoreRuleset | GciMethodCode,
+): Promise<CoreDetail> {
   const q = ruleset ? `?ruleset=${encodeURIComponent(ruleset)}` : "";
   return getJson(`/api/v1/index/core/${encodeURIComponent(companyId)}${q}`, { headers: authHeaders() });
+}
+
+export type CoreBulkRow = {
+  company_id: string;
+  algorithm_id: string;
+  method?: { code?: GciMethodCode; name?: string; version?: string; status?: GciMethodStatus } | null;
+  method_label?: string | null;
+  ruleset: CoreRuleset;
+  headline?: string;
+  headline_rule?: CoreHeadlineRule;
+  headline_gci: number | null;
+  composite_gci?: number | null;
+  quant_gci?: number | null;
+  confidence_tier?: string | null;
+  calculation_status?: string | null;
+  publication_status?: string | null;
+};
+
+export function fetchCoreBulk(body: {
+  company_ids: string[];
+  ruleset?: CoreRuleset | GciMethodCode;
+  as_of?: string;
+}): Promise<{ count: number; rows: CoreBulkRow[] }> {
+  return getJson("/api/v1/index/core/bulk", {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(body),
+  });
 }
 
 export type CoreEvidence = {
@@ -1176,7 +1274,8 @@ export type CompanionId =
   | "commitment_delivery"
   | "guidance_setting"
   | "growth_accuracy_pp"
-  | "guidance_bias";
+  | "guidance_bias"
+  | "guidance_continuity";
 
 export type CompanionIndex = {
   id: CompanionId;
@@ -1218,6 +1317,28 @@ export type GuidanceDiagnostics = {
   note: string;
 };
 
+export type IntegrityDetail = {
+  algorithm_id: string;
+  method_label: string | null;
+  status: string;
+  approved: boolean;
+  gci: number | null;
+  closed_figures: number;
+  audit_deduction: number;
+  parameters: Record<string, unknown>;
+  note: string;
+};
+
+export type IntegrityDiagnosis = {
+  status: string;
+  patterns: Array<{ id: string; label: string; detail?: string | null }>;
+  companions?: Record<string, unknown>;
+  audit_flags?: string[];
+  divergences_n?: number;
+  part_of_gci: false;
+  note: string;
+};
+
 export type CompanionIndexes = {
   company_id: string;
   name?: string;
@@ -1225,11 +1346,23 @@ export type CompanionIndexes = {
   closed_figures: number;
   indexes: CompanionIndex[];
   diagnostics: GuidanceDiagnostics;
+  integrity?: IntegrityDetail;
+  integrity_diagnosis?: IntegrityDiagnosis;
   note: string;
 };
 
 export function fetchCompanionIndexes(companyId: string): Promise<CompanionIndexes> {
   return getJson(`/api/v1/index/companions/${encodeURIComponent(companyId)}`, { headers: authHeaders() });
+}
+
+export function fetchIntegrityStack(companyId: string): Promise<{
+  company_id: string;
+  integrity: IntegrityDetail;
+  integrity_diagnosis: IntegrityDiagnosis;
+  approved: boolean;
+  note: string;
+}> {
+  return getJson(`/api/v1/index/integrity/${encodeURIComponent(companyId)}`, { headers: authHeaders() });
 }
 
 export type CoreReleaseGates = {
@@ -1251,6 +1384,9 @@ export type CoreShadowRow = {
   company_id: string;
   market_id: string;
   v4_gci: number | null;
+  integrity_gci?: number | null;
+  integrity_algorithm_id?: string;
+  integrity_approved?: boolean;
   core_gci: number | null;
   core_basis: CoreDetail["composite_basis"];
   core_quant_gci: number | null;
@@ -2973,6 +3109,8 @@ export type TrustCenterPayload = {
     privacy_email?: string;
     link_out_policy?: string;
     prices_on_public?: boolean;
+    grievance_officer?: { status: string; note: string; name?: string };
+    corrections?: { note: string; changelog: string; methodology: string };
     links: Record<string, string>;
   };
   data: {
@@ -3059,6 +3197,9 @@ export type LabelingQueueItem = {
   period?: string | null;
   metric?: string | null;
   requested_by?: string;
+  h1_by?: string | null;
+  h2_by?: string | null;
+  gril_review?: string | null;
 };
 
 export type VernacularPayload = {
@@ -3128,14 +3269,20 @@ export type OrgPayload = {
 function authHeaders(): HeadersInit {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    "X-API-Key": API_KEY,
   };
   try {
     const tkn = localStorage.getItem("intellens.auth.token");
-    if (tkn) headers.Authorization = `Bearer ${tkn}`;
+    if (tkn) {
+      // Session alone — do not also send intellens-demo. When the Bearer is
+      // expired, resolve_actor would otherwise fall through to the demo key
+      // (pilot/analyst) and labeling APIs return 403 instead of a clean 401.
+      headers.Authorization = `Bearer ${tkn}`;
+      return headers;
+    }
   } catch {
     /* ignore */
   }
+  headers["X-API-Key"] = API_KEY;
   return headers;
 }
 
@@ -3311,12 +3458,17 @@ export function postLabelingQueue(body: {
 
 export function patchLabelingQueue(
   itemId: string,
-  status: "done" | "cancelled" | "in_progress" | "queued",
+  status?: "done" | "cancelled" | "in_progress" | "queued",
+  extra?: { gril_stage?: "h1" | "h2"; reviewer_id?: string },
 ): Promise<{ ok: boolean; item: LabelingQueueItem }> {
+  const body: Record<string, string> = {};
+  if (status) body.status = status;
+  if (extra?.gril_stage) body.gril_stage = extra.gril_stage;
+  if (extra?.reviewer_id) body.reviewer_id = extra.reviewer_id;
   return getJson(`/api/labeling/queue/${encodeURIComponent(itemId)}`, {
     method: "PATCH",
     headers: authHeaders(),
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -3380,6 +3532,10 @@ export type UserPreferences = {
   saved_queries?: string[];
   analytics_consent?: boolean | null;
   dossier_opens?: number;
+  /** Desk preview method code (classic · core · range · delivery · draft). Not a published promotion. */
+  gci_method?: GciMethodCode;
+  /** Customer signal: method they would like CiteAlpha to use. */
+  preferred_gci_method?: GciMethodCode | null;
 };
 
 /** Markets and exchanges on the desk's order form. Grants: "*", "IN", "IN:NSE", "IN:BSE", "US". */
@@ -4794,6 +4950,9 @@ export type LabelBoardRow = {
   drafts?: { draft?: number; submitted?: number; accepted?: number; rejected?: number };
   queue_status?: string | null;
   queue_priority?: string | null;
+  sector_primary?: boolean;
+  metric_gap_count?: number;
+  primary_metric?: string | null;
   actions: LabelBoardAction[];
 };
 
@@ -4814,6 +4973,48 @@ export function fetchLabelBoard(opts?: {
   const qs = params.toString();
   return getJson(`/api/labeling/board${qs ? `?${qs}` : ""}`, {
     headers: authHeaders(),
+  });
+}
+
+export type LabelAiCandidate = {
+  candidate_id: string;
+  company_id: string;
+  doc_id?: string;
+  chunk_key?: string;
+  period: string;
+  metric: string;
+  guided_low?: number | null;
+  guided_high?: number | null;
+  guided_value?: number | null;
+  actual_value?: number | null;
+  guided_text?: string | null;
+  quote_span?: string | null;
+  guidance_source_url?: string | null;
+  guidance_source_ref?: string | null;
+  guidance_quote?: string | null;
+  guidance_as_of?: string | null;
+  source_url?: string | null;
+  source_ref?: string | null;
+  as_of?: string | null;
+};
+
+export function fetchLabelCandidates(companyId: string): Promise<{
+  count: number;
+  candidates: LabelAiCandidate[];
+}> {
+  const qs = new URLSearchParams({ company_id: companyId });
+  return getJson(`/api/labeling/candidates?${qs}`, { headers: authHeaders() });
+}
+
+export function postLabelCandidatePromote(body: {
+  company_id: string;
+  candidate_id: string;
+  edits?: Record<string, unknown>;
+}): Promise<{ ok: boolean; draft: LabelDraft; candidate_id: string }> {
+  return getJson("/api/labeling/candidates/promote", {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(body),
   });
 }
 
@@ -4876,7 +5077,74 @@ export type FeedbackItem = {
   status: string;
   nps?: number | null;
   created_at?: string;
+  method_code?: string | null;
+  lab_code?: string | null;
+  algorithm_id?: string | null;
+  email?: string | null;
+  name?: string | null;
+  firm?: string | null;
 };
+
+export type MethodsCompareCatalogueItem = {
+  code: string;
+  name: string;
+  version: string;
+  algorithm_id: string;
+  ruleset?: string | null;
+  status: string;
+  summary: string;
+  when_to_use?: string;
+  label?: string;
+};
+
+export type MethodsCompareLabMethod = {
+  code: string;
+  name: string;
+  version: string;
+  gci_method?: string;
+  kind?: string;
+  status: string;
+  formula?: string;
+  summary: string;
+  params?: { key: string; label: string; help?: string }[];
+};
+
+export type MethodsComparePayload = {
+  catalogue: MethodsCompareCatalogueItem[];
+  lab: {
+    methods: MethodsCompareLabMethod[];
+    checks: Record<string, string | number>;
+    actor_views?: { id?: string; label?: string; summary?: string }[];
+    base_method?: string;
+  };
+  published: {
+    algorithm_id: string;
+    revision?: string;
+    method_label: string | null;
+  };
+  note: string;
+  lab_cta: string;
+};
+
+export function fetchMethodsCompare(): Promise<MethodsComparePayload> {
+  return getJson("/api/v1/index/methods");
+}
+
+export function postMethodFeedback(body: {
+  name: string;
+  email: string;
+  firm?: string;
+  comment: string;
+  method_code?: string;
+  lab_code?: string;
+  challenge_id?: string;
+  challenge_answer?: string;
+}): Promise<{ ok: boolean; item_id: string; status: string; submitted_at: string }> {
+  return getJson("/api/public/method-feedback", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
 
 export function fetchFeedback(status?: string): Promise<{
   count: number;

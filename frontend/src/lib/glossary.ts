@@ -201,8 +201,8 @@ export const GLOSSARY: Record<string, GlossaryTerm> = {
     term: "Period",
     tip: "Fiscal window the guidance applies to (e.g. FY24, Q2FY25).",
   },
-  alphahunter: {
-    id: "alphahunter",
+  facts_import: {
+    id: "facts_import",
     term: "Facts import",
     tip: "Paste facts JSON that matches the metric catalog and merge it into a company's record. Not a live vendor connector.",
   },
@@ -214,7 +214,7 @@ export const GLOSSARY: Record<string, GlossaryTerm> = {
   one_stop: {
     id: "one_stop",
     term: "Enterprise platform",
-    tip: "One contract for the screener, the workbench, Filing Search, CiteAlpha Analyst, Holdings, Financial Ninja, and the API. Guidance delivery only.",
+    tip: "Enterprise API / Data on one order form: screener, workbench, Filing Search, CiteAlpha Analyst, Holdings, Financial Ninja, and the API. Guidance delivery only.",
   },
   csm: {
     id: "csm",
@@ -269,7 +269,7 @@ export const GLOSSARY: Record<string, GlossaryTerm> = {
   sights: {
     id: "sights",
     term: "Disclosure Explorer",
-    tip: "Compare disclosures across Indian companies: delivery themes, street context, field evidence, a compare grid, and a deep dive. Search and cite-only questions are in Filing Search. Cited workflows are in CiteAlpha Analyst.",
+    tip: "Compare disclosures across Indian companies. Search and cite-only questions are in Filing Search. Cited workflows are in CiteAlpha Analyst. Advanced compare surfaces open only when enabled for the deployment.",
   },
   analyst: {
     id: "analyst",
@@ -400,7 +400,7 @@ export const HELP_SECTIONS: { title: string; ids: string[] }[] = [
       "review",
       "extract",
       "sentiment",
-      "alphahunter",
+      "facts_import",
       "labeling_queue",
       "csm",
       "label",

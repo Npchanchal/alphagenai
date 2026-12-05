@@ -85,6 +85,7 @@ def test_session_reads_use_api_bucket_and_credential_writes_use_auth_bucket():
     assert mw._limit_for("/api/auth/register", "POST") == (20, "auth")
     assert mw._limit_for("/api/auth/password-reset/request", "POST") == (20, "auth")
     assert mw._limit_for("/api/pilot-request", "POST") == (20, "auth")
+    assert mw._limit_for("/api/public/method-feedback", "POST") == (20, "auth")
 
 
 def test_limit_is_per_visitor_when_proxied(monkeypatch):

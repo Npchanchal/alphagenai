@@ -24,6 +24,7 @@ import {
   pingIndexNow,
   loadEnglishStrings,
   methodologyBodyHtml,
+  methodsCompareBodyHtml,
   workflowsBodyHtml,
   changelogBodyHtml,
 } from "./seo-shared.mjs";
@@ -486,6 +487,7 @@ for (const route of staticRoutes) {
   });
   if (marketingBody) seo.bodyHtml = marketingBody;
   if (route.path === "/methodology") seo.bodyHtml = methodologyBodyHtml(T, esc);
+  if (route.path === "/methods") seo.bodyHtml = methodsCompareBodyHtml(T, esc);
   if (route.path === "/workflows") seo.bodyHtml = workflowsBodyHtml(T, esc);
   if (route.path === "/changelog") seo.bodyHtml = changelogBodyHtml(T, esc, changelog);
   if ((route.path === "/tracker" || route.path === "/rankings") && dossiers.length) {

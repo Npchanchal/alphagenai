@@ -14,10 +14,11 @@ import {
   type CoreReleaseGates,
   type CoreRuleset,
   type CoreShadowRow,
+  type GciAlgorithmOption,
   type GciMethod,
-  type GciMethodStatus,
 } from "../lib/api";
-import { metricDisplayName } from "../lib/score";
+import { formatScore, metricDisplayName } from "../lib/score";
+import GciAlgorithmPicker from "./GciAlgorithmPicker";
 
 const REASON_TEXT: Record<string, string> = {
   PENDING_GUIDANCE_CITE: "Promise quote not yet cited",
@@ -51,15 +52,6 @@ const REASON_TEXT: Record<string, string> = {
   ACTUAL_UNAVAILABLE: "Results deadline passed; reported figure not yet captured",
   PRE_PERIOD_GUIDANCE: "Given before the period began",
   SCALE_FLOOR_APPLIED: "Growth miss read against a 5-point floor",
-};
-
-const METHOD_STATUS_TEXT: Record<GciMethodStatus, string> = {
-  published: "Published",
-  shadow: "Shadow, not published",
-  pending_ruling: "Awaiting methodology ruling",
-  alternative: "Alternative view",
-  change_control: "Proposal",
-  retired: "Retired",
 };
 
 const METHOD_KEY = "citealpha.gciMethod";
@@ -117,7 +109,7 @@ function band(low: number, high: number): string {
   return low === high ? `${low}` : `${low}–${high}`;
 }
 
-/** Workbench only: GCI Core rulesets and companion indexes beside the published level. Nothing here is a published number. */
+/** Workbench only: all six named methods beside the published level. Nothing here changes the published number. */
 export default function CorePreviewPanel({ companyId }: { companyId: string }) {
   const [ruleset, setRuleset] = useState<CoreRuleset>(() => storedRuleset() ?? "v2.4");
   const [methods, setMethods] = useState<GciMethod[]>([]);
@@ -128,6 +120,7 @@ export default function CorePreviewPanel({ companyId }: { companyId: string }) {
   const [shadow, setShadow] = useState<CoreShadowRow[]>([]);
   const [markets, setMarkets] = useState<CoreMarketProfile[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [picked, setPicked] = useState<GciAlgorithmOption | null>(null);
 
   useEffect(() => {
     void fetchCoreShadow()
@@ -144,20 +137,29 @@ export default function CorePreviewPanel({ companyId }: { companyId: string }) {
       .catch(() => setMethods([]));
   }, []);
 
-  const chooseMethod = (rs: CoreRuleset) => {
-    setRuleset(rs);
-    try {
-      window.localStorage.setItem(METHOD_KEY, rs);
-    } catch {
-      /* private mode: the choice lasts for this page only */
+  const onPickAlgorithm = (opt: GciAlgorithmOption) => {
+    setPicked(opt);
+    if (opt.ruleset) {
+      setRuleset(opt.ruleset);
+      try {
+        window.localStorage.setItem(METHOD_KEY, opt.ruleset);
+      } catch {
+        /* private mode */
+      }
     }
   };
+
   const published = methods.find((m) => m.status === "published");
-  const comparable = methods.filter((m) => m.ruleset !== null);
   const nameOf = (rs: CoreRuleset | null) => methods.find((m) => m.ruleset === rs)?.name;
+  const showCoreDetail = Boolean(picked?.ruleset);
 
   useEffect(() => {
-    if (!companyId) return;
+    if (!companyId || !showCoreDetail) {
+      setDetail(null);
+      setEvidence(null);
+      setGates(null);
+      return;
+    }
     setDetail(null);
     setEvidence(null);
     void fetchCoreDetail(companyId, ruleset)
@@ -166,7 +168,7 @@ export default function CorePreviewPanel({ companyId }: { companyId: string }) {
     void fetchCoreReadiness(companyId, ruleset)
       .then(setGates)
       .catch(() => setGates(null));
-  }, [companyId, ruleset]);
+  }, [companyId, ruleset, showCoreDetail]);
 
   useEffect(() => {
     if (!companyId) return;
@@ -181,41 +183,37 @@ export default function CorePreviewPanel({ companyId }: { companyId: string }) {
       .then(setEvidence)
       .catch((e: Error) => setErr(e.message));
   };
-  const selected = comparable.find((m) => m.ruleset === ruleset);
 
   return (
     <div className="panel desk-panel" data-testid="core-preview">
-      <h2 style={{ marginTop: 0 }}>GCI methods — side by side</h2>
+      <h2 style={{ marginTop: 0 }}>GCI algorithms — side by side</h2>
       <p className="muted">
         {published ? `${published.label} is the published level. ` : ""}
-        The methods below are comparisons, not published levels. Published scores change method only after review
-        and a methodology entry.
+        Choose any of the six named methods below. Open “What each GCI method means” for when to use
+        each one. Comparisons are not published levels.
       </p>
-      <div
-        role="group"
-        aria-label="GCI method"
-        data-testid="gci-method-picker"
-        style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}
-      >
-        {comparable.map((m) => (
-          <button
-            key={m.code}
-            type="button"
-            className={m.ruleset === ruleset ? "btn-primary" : "btn-ghost"}
-            aria-pressed={m.ruleset === ruleset}
-            title={`${m.label} · ${METHOD_STATUS_TEXT[m.status]}`}
-            onClick={() => m.ruleset && chooseMethod(m.ruleset)}
-          >
-            {m.name} <span style={{ opacity: 0.75, fontWeight: 400 }}>{m.version}</span>
-          </button>
-        ))}
-      </div>
-      {selected && (
-        <p className="muted" data-testid="gci-method-note">
-          <strong>{selected.label}</strong> · {METHOD_STATUS_TEXT[selected.status]}. {selected.summary}
-        </p>
-      )}
+      <GciAlgorithmPicker companyId={companyId} onSelect={onPickAlgorithm} />
       {err && <p className="error">{err}</p>}
+
+      {picked && !picked.ruleset && (
+        <section style={{ marginBottom: 20 }} data-testid="classic-algorithm-summary">
+          <h3>{picked.label}</h3>
+          <p>
+            Level <strong>{picked.gci ?? "—"}</strong>
+            {picked.is_published
+              ? " · published on the dossier header"
+              : picked.code === "classic"
+                ? " · retired Canon comparison only"
+                : " · comparison only"}
+          </p>
+          {picked.when_to_use ? (
+            <p>
+              <strong>When to use.</strong> {picked.when_to_use}
+            </p>
+          ) : null}
+          <p className="muted">{picked.summary}</p>
+        </section>
+      )}
 
       {detail && (
         <section style={{ marginBottom: 20 }}>
@@ -339,6 +337,32 @@ export default function CorePreviewPanel({ companyId }: { companyId: string }) {
           <p className="muted">
             Reviewed by {evidence.evidence.reviewed_by ?? "—"} on {evidence.evidence.reviewed_at ?? "—"}.
           </p>
+        </section>
+      )}
+
+      {companions?.integrity && (
+        <section style={{ marginBottom: 20 }} data-testid="integrity-stack">
+          <h3>GCI Verity + diagnosis stack</h3>
+          <p className="muted">
+            Proper-range opening-band headline. Comparison only until gate 8. Stack patterns never move the published
+            Classic level.
+          </p>
+          <p data-testid="integrity-level">
+            Integrity level: <strong>{formatScore(companions.integrity.gci)}</strong>
+            {companions.integrity.approved ? " · approved" : " · shadow"}
+          </p>
+          {companions.integrity_diagnosis?.patterns?.length ? (
+            <ul data-testid="integrity-patterns">
+              {companions.integrity_diagnosis.patterns.map((p) => (
+                <li key={`${p.id}-${p.label}`}>
+                  <strong>{p.id}</strong> {p.label}
+                  {p.detail ? ` — ${p.detail}` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">{companions.integrity_diagnosis?.note ?? "No stack patterns flagged."}</p>
+          )}
         </section>
       )}
 
@@ -468,6 +492,7 @@ export default function CorePreviewPanel({ companyId }: { companyId: string }) {
               <tr>
                 <th>Company</th>
                 <th>{published?.name ?? "Published"} (published)</th>
+                <th>Integrity</th>
                 <th>{nameOf("v2.4") ?? "Core"}</th>
                 <th>Difference</th>
                 <th>{nameOf("v2.4-R2") ?? "v2.4-R2"}</th>
@@ -480,6 +505,7 @@ export default function CorePreviewPanel({ companyId }: { companyId: string }) {
                 <tr key={r.company_id}>
                   <td>{r.company_id}</td>
                   <td>{r.v4_gci ?? "—"}</td>
+                  <td>{r.integrity_gci ?? "—"}</td>
                   <td>{r.core_gci ?? "—"}</td>
                   <td>{r.difference ?? "—"}</td>
                   <td>{r.r2_gci ?? "—"}</td>

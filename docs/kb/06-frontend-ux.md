@@ -12,6 +12,7 @@
 | Package / Help | `PackagePage`, `HelpPage` | Tours, glossary, source policy, and captures of the screener, search, evidence, and period documents |
 | About / Trust | `AboutPage`, `TrustPage` | Company story · procurement posture |
 | Nav | `NavMenu.tsx` | Jobs, left to right: GCI Screener · Research (Filing Search, CiteAlpha Analyst, Public Snapshot) · Workspace (Analyst Workbench, Disclosure Explorer, Financial Ninja, Holdings) · Pricing · Learn (Workflows, methodology, changelog, blog, help, FAQ, about, Trust, API, status, press). Billing stays in the account menu. An admin bar (`AdminMenuBar`) sits under this nav only for an organisation owner, organisation admin, or platform role. |
+| Top bar | `SessionMenu` + `GciMethodSelect` | Market, **GCI method** (desk/labeling/analytics seat), language, account. Method select is a **preview preference** (`preferences.gci_method`); Classic stays the published index. Non-Classic shows `GciMethodPreviewBanner` and overlays Screener / dossier header via Core bulk/detail. **Prefer this method** writes `preferred_gci_method` for CiteAlpha review. |
 | Blog | `BlogIndexPage`, `BlogPostPage` | SEO research articles (`/blog`) |
 
 ## Next development
@@ -35,7 +36,7 @@ Every public route is prerendered with a real body (`scripts/prerender-seo.mjs` 
 
 ## Shared components
 
-`EvidenceTable`, `ChangeChip`/`ChangeTriple`, `TabBar`, `CompanyPicker`, `QualityBadge`, `ScoreReveal`, `Toast`, `Skeleton`, `InfoTip`, `Disclaimer`, `CitationCard`, `SourceViewer` (citation click → highlighted document).
+`EvidenceTable`, `ChangeChip`/`ChangeTriple`, `TabBar`, `CompanyPicker`, `QualityBadge`, `ScoreReveal`, `Toast`, `Skeleton`, `InfoTip`, `Disclaimer`, `CitationCard`, `SourceViewer` (citation click → highlighted document), `GciMethodSelect` / `GciMethodPreviewBanner` (desk method preview), `GciAlgorithmPicker` (Workbench; shares `gci_method` preference).
 
 ## API
 

@@ -672,6 +672,233 @@ export const BLOG_POSTS: BlogPost[] = [
       },
     ],
   },
+  {
+    slug: "how-indexes-are-built-finance-credit-macro-and-gci",
+    title:
+      "How Finance, Credit and Macro Indexes Are Built — and Where GCI Fits",
+    description:
+      "Comparative study of equity, bond, credit, rates, volatility, commodity, FX, housing and macro indexes: providers, scales, algorithms, boundary cases — plus CiteAlpha’s published Integrity level, customer compare methods, and Method lab research rules.",
+    published: "2026-12-05",
+    tags: ["GCI", "Index methodology", "Research"],
+    readingMinutes: 22,
+    sections: [
+      {
+        paragraphs: [
+          "An index is a rules-based scalar that collapses a universe into one number so desks, risk managers and policymakers can compare states over time. The hard design work is not the arithmetic. It is choosing the universe, the weight, the rebalance rule, the scale, the continuity tool, and what the number is allowed to mean.",
+          "This article is a comparative map of major finance, credit-market and economic indexes — who publishes them, what ranges they use, how the algorithms behave in normal and boundary cases — and a clear inventory of every Guidance Credibility Index (GCI) method on CiteAlpha, with pros and cons. It is factual research infrastructure copy for Indian equity desks. It is not investment advice and it does not recommend securities.",
+          "CiteAlpha, a product of Ocotillo Innovation Private Limited, publishes GCI as an evidence-linked delivery score. Reading how other indexes are built makes the GCI design choices easier to audit: dual citation, confidence tiers, a score ledger, and companion indexes that stay out of the headline.",
+        ],
+      },
+      {
+        heading: "Family map: what each index family measures",
+        paragraphs: [
+          "Equity price and total-return indexes measure the market value of a listed basket in open-ended index points (often with a base of 100 or 1,000). The main design tension is capitalisation-weight momentum versus investability. Canonical examples include the S&P 500, Nifty 50, MSCI country indexes and the Dow Jones Industrial Average.",
+          "Fixed-income indexes measure returns of investable debt, again in open-ended points, with yield and duration published beside the level. The tension is issuer size versus credit quality versus liquidity. The Bloomberg US Aggregate family is the default investment-grade bond beta for many portfolios.",
+          "Credit-derivative and cash credit-spread indexes measure the cost of protection or funding, usually in basis points (or price for high-yield CDS indexes). Examples: CDX North America Investment Grade, iTraxx Europe, and transaction-based across-the-curve spreads such as AXI. Money-market risk-free rates such as SOFR, SONIA and €STR quote in percent per annum and optimise for transaction depth rather than a tradeable equity-style basket.",
+          "Implied-volatility indexes (VIX, MOVE, India VIX) quote expected uncertainty in volatility points or basis points of yield volatility. Macro indexes measure inflation (CPI), activity (PMI diffusion 0–100 with 50 as unchanged), or cycle turning points (leading composites, Sahm Rule). Credibility indexes such as GCI score promise versus subsequent actual on a 0–100 scale with a confidence tier.",
+        ],
+      },
+      {
+        heading: "Cross-cutting parameters every methodology locks",
+        paragraphs: [
+          "Provider or administrator: who calculates and may change the rules (index house, exchange, central bank, statistics agency). Universe and eligibility: liquidity screens, rating floors, domicile, free float. Weighting: capitalisation, free-float capitalisation, equal weight, fundamental size, debt market value, trade volume, or fixed component weights.",
+          "Rebalance and reconstitution frequency trade freshness against turnover and front-running. Caps and buffers limit concentration. A divisor, base value, series roll or append-only ledger keeps continuity when members change. Return type (price, total, excess) and revision policy (frozen market close versus revisable macro print) decide whether yesterday’s number can move.",
+          "Boundary rules — zero-bid cuts on option strips, rating fences, maturity cuts, free-float factors, dual-citation gates — stop nonsense prints. Without published boundary behaviour, an index is a spreadsheet, not a benchmark.",
+        ],
+      },
+      {
+        heading: "Equity indexes: providers, scale and algorithm",
+        paragraphs: [
+          "Workhorse float-adjusted capitalisation formula: Index = sum of (price × shares × investable weight factor × FX) divided by a divisor. The divisor absorbs corporate actions and membership changes so the level jumps only for market moves.",
+          "S&P Dow Jones Indices administers the S&P 500 (float-adjusted large-cap US beta; committee plus quantitative screens) and the Dow (30 names, price-weighted — a historical continuity choice, not modern economic weighting). NSE Indices publishes Nifty 50 on a free-float basis with base 1,000 on 3 November 1995; Asia Index / BSE publishes Sensex with free-float weighting. MSCI applies float and foreign-inclusion factors for cross-border investability. Research Affiliates fundamental indexes weight accounting size (book, sales, cash flow, dividends) to break the link between weight and price.",
+          "Normal case: three stocks with float market caps 50, 30 and 20 and a calibrated divisor produce weights 50% / 30% / 20%. Boundary — thin float: full market capitalisation 100 with investable weight 0.03 contributes only 3 to the index, which is why free float matters in promoter-heavy Indian listings. Boundary — 2-for-1 split: price halves and shares double; float capitalisation and level stay continuous. Boundary — single-name cap: an 18% weight cut to 10% with redistribution keeps the basket investable under concentration rules.",
+          "Equal-weight variants reset additional weight factors so each name is about 1/N on rebalance day, then drift with prices until the next reset. They diversify name risk and raise turnover. Price-weighting gives a one-dollar move in every name the same point impact — simple, but a high-priced stock dominates regardless of company size.",
+        ],
+      },
+      {
+        heading: "Bond indexes",
+        paragraphs: [
+          "Bloomberg Index Services market-value-weights investment-grade fixed-rate bonds that clear minimum outstanding and maturity screens (typically remaining maturity of at least one year). Monthly return weights lock at the start of the month so managers can replicate a stable basket; statistics may update more often.",
+          "Credit quality usually takes the middle of Moody’s, S&P and Fitch ratings (if only two ratings exist, the lower). That two-of-three rule is the investment-grade fence. Option-adjusted duration and key-rate durations summarise interest-rate risk beside the index level.",
+          "Normal case: market values 60 and 40 with returns +0.5% and +0.2% give an index return of about 0.38%. Boundary — ratings A / BBB / BB: middle BBB stays investment grade. Boundary — A / BB / BB: middle BB is high yield and leaves the Aggregate (fallen angel). Boundary — maturity rolls under one year: the bond leaves at rebalance. Structural critique: market-value weighting overweights the most indebted issuers — intentional for a market portfolio of debt, which is why some managers prefer GDP-weighted sovereign or equal-issuer variants.",
+        ],
+      },
+      {
+        heading: "Credit-market indexes: CDS baskets and cash spreads",
+        paragraphs: [
+          "CDX and iTraxx (S&P Global / Markit franchise) are equal-weighted baskets of liquid reference entities that trade as a single credit-default-swap contract. Official levels come from licensed dealer mid composites. The index spread is not a simple average of single-name spreads: each name’s present value is computed with a credit curve and standard recovery, then a flat index spread is solved so the basket present value matches.",
+          "CDX.NA.IG typically quotes in basis points (calm markets often near the 40–60 area; historical stress has printed above 200, with November 2008 near 234 in descriptive samples). High-yield CDX often quotes in price. Series roll about every six months so on-the-run liquidity refreshes.",
+          "Normal calm: most names near 50 basis points → index near 50. Boundary — one name at 500 basis points while 124 sit at 50: the index rises, but equal 1/125 weight prevents a single name from dominating the way debt-weighting would. Boundary — credit event: the triggered name settles under protocol rules; the series continues. AXI-style cash indexes (STOXX with SOFR Academy methodology) instead volume-weight TRACE and DTCC transactions of senior unsecured funding over Treasuries — a post-LIBOR funding-cost truth set, not a derivative hedge list.",
+        ],
+      },
+      {
+        heading: "Rates, volatility and macro",
+        paragraphs: [
+          "SOFR (Federal Reserve Bank of New York) is a volume-weighted median of eligible overnight Treasury repurchase transactions — designed to be deep and hard to manipulate after panel-based term LIBOR failed. SONIA and €STR follow similar overnight transaction central-tendency designs. Term SOFR restores a forward-looking tenor from derivatives markets without recreating contributor panels.",
+          "VIX (Cboe) targets 30-day expected variance of the S&P 500 from an out-of-the-money option strip, interpolated between near and next expiries, quoted as volatility times 100. Historical daily closes have ranged roughly from about 9 to about 81, with a long-run median near the high teens; calm regimes often sit roughly 12–20. Zero bids in the wing stop after two consecutive zero-bid strikes. MOVE (ICE) is a Treasury implied-volatility composite in basis points of yield volatility (calm often below 60; extreme stress historically above 140, with a 2008 peak near 265 in published commentary).",
+          "India VIX (NSE, using Cboe methodology under licence) applies the same model-free idea to Nifty options, with MIBOR discounting and cubic-spline fills where the order book is thin — the sparse-wing boundary case matters more than on SPX.",
+          "CPI aggregates item-area price relatives with household expenditure weights (BLS CPI-U; India CPI from MoSPI / NSO for the RBI framework). PMI is a diffusion index: percent reporting increase plus half of unchanged, then a weighted headline (ISM manufacturing tradition weights new orders 30%, production 25%, employment 20%, deliveries 15%, inventories 10%). Scale is 0–100 with 50 as unchanged — not “good.” All unchanged → 50; all down → 0; all up → 100. The Sahm Rule triggers when the three-month average unemployment rate is at least 0.50 percentage points above its prior twelve-month low — a simple real-time recession rule with vintage sensitivity when labour data revise.",
+        ],
+      },
+      {
+        heading: "Further families: commodities, FX, housing, shipping, ESG",
+        paragraphs: [
+          "Commodity futures indexes (S&P GSCI, Bloomberg Commodity, FTSE CoreCommodity CRB) combine production and/or liquidity weights with explicit roll calendars. GSCI is production-weighted and energy-heavy; BCOM adds diversification caps (for example about 15% single commodity, 25% related, 33% group). Roll yield in contango can make excess return negative even when the spot narrative is unchanged — the distinctive commodity boundary case.",
+          "The ICE US Dollar Index (DXY) is a geometric average of six currencies with weights frozen since the 1973 design (euro about 57.6%). It is tradeable and familiar, but it is not today’s full trade map — a large move in the Chinese yuan barely touches DXY while the Federal Reserve’s broad trade-weighted dollar moves. That frozen-basket boundary is the FX analogue of an outdated free-float factor.",
+          "S&P Cotality Case-Shiller home-price indexes use repeat sales of the same house to hold quality constant, down-weighting extreme or very short-interval pairs and excluding non-arms-length transfers. Baltic Exchange dry and wet headline indexes composite route assessments into freight activity gauges — panel-based, not an exchange tape. ESG overlays (MSCI controversies on a 0–10 scale, weighted-average carbon intensity, Paris-aligned equity screens) constrain or exclude names using research scores and emissions intensity; data gaps and estimated Scope emissions are the boundary risk.",
+          "Credit ratings remain ordinal notches (with multi-agency middle/lower rules feeding bond indexes). The Herfindahl–Hirschman Index sums squared percentage market shares on a 0–10,000 scale for concentration screens — a structural measure, not a price index. Private-market, crypto-basket and sentiment composites exist but often lack the governance of IOSCO-grade benchmarks; treat definition drift as a first-order risk.",
+        ],
+      },
+      {
+        heading: "Design logic: why parameters differ",
+        paragraphs: [
+          "Investable market beta forces float and liquidity screens, market-value weights and low-turnover buffers — giving up equal name risk (S&P 500, Nifty, Aggregate). A tradeable hedge forces a small equal-weight list and semi-annual rolls — giving up full-universe coverage (CDX, iTraxx). A hard-to-rig fixing forces trade tapes, volume medians and trimming (SOFR, AXI). Model-free risk pricing forces an option strip and constant maturity (VIX). Household inflation forces expenditure weights and sampling (CPI). Early cycle reads force diffusion surveys (PMI).",
+          "Promise-versus-delivery scoring forces dual citation, closed periods only, confidence tiers and an append-only ledger — giving up instant full-universe ranks until evidence exists. That is the GCI design objective on CiteAlpha.",
+        ],
+      },
+      {
+        heading: "Where GCI sits among indexes",
+        paragraphs: [
+          "Market beta indexes answer what investable assets returned. Credit and volatility indexes answer what protection, funding or priced uncertainty costs. Macro indexes answer inflation, activity or cycle position. GCI answers whether management delivered against stated quantified guidance, with primary sources attached.",
+          "Atomic inputs differ: prices and shares or debt; CDS quotes or TRACE prints; surveys and CPI quotes; versus a guidance quote plus a later actual quote. Continuity tools differ: divisor; series roll; seasonal factors and revisions; versus a score ledger and public changelog that never silently overwrites a published level. Quality labels differ: often none on a market print; on-the-run versus off-the-run in CDS; preliminary versus revised in macro; confidence tier (provisional, established, deep) beside every GCI.",
+          "Borrowable lessons: name the provider; publish the scale and thresholds; show normal and boundary worked examples; keep continuity as strict as the central formula. CiteAlpha separates companion indexes — revision discipline, guidance visibility, commitment delivery, guidance setting, growth accuracy, guidance bias — so process and direction questions do not silently bend the headline delivery score. That is the same design instinct as publishing a volatility index beside an equity index rather than baking fear into the price level.",
+        ],
+      },
+      {
+        heading: "CiteAlpha named GCI methods — pros and cons",
+        paragraphs: [
+          "GCI Verity (v1) is the published level on every dossier, the GCI Screener and the index files. It is a proper range score on the opening guided band: a width charge for sandbagging plus distance outside the range; later in-year revisions do not replace the promise. Metrics enter the company composite by evidence depth; dual citation is required; confidence tiers gate ranking. Pros: principled interval scoring; no empty-range or sandbag reward in the headline. Cons: levels can differ from Canon v4; companions (bias, setting, revision discipline, continuity) must be read beside the number.",
+          "GCI Canon (v4) remains available for Workbench comparison only. Inside the guided band (after a width floor) the row scores 100. Outside, distance decays with an exponential form; beats floor at 60; misses use a higher multiplier. Pros: familiar promise-keeping story. Cons: wide ranges reach 100 more easily than tight ones; retired as the public print.",
+          "Earlier Canon v3 (beats decay toward 0) and v2 (legacy heuristic) remain available only in the Method lab.",
+          "GCI Keystone (v2.4) runs in shadow: vintage scores relative to guided scale, revision-frequency penalty, lead-time factor, and an 80% quantitative / 20% commitments composite. Pros: explicit methodology with commitments and process in one number; snapshot and replay ready. Cons: blends accuracy, process and commitments; not approved for publication until release gates, ledger and changelog complete.",
+          "GCI Contour (v2.4-R2) scores 100 inside the promise and scales misses by the larger of width, midpoint and a growth floor, with asymmetric revision weights. Pros: clear in-range reward; growth floor avoids tiny-band disasters. Cons: owner amendments still pending ruling — not a public print yet.",
+          "GCI Outturn keeps accuracy with a growth floor and moves revision, lead-time and commitments into companion indexes. Pros: clean separation of questions. Cons: ignores process in the headline; not published. GCI Prospect holds v2.5 change-control proposals for impact analysis only — never a customer headline.",
+        ],
+      },
+      {
+        heading: "Method lab research rules (not published)",
+        paragraphs: [
+          "The Analyst Workbench Method lab compares research scoring rules on the same closed figures. Nothing there is stored, ranked or written to the ledger.",
+          "GCI Span and GCI Gauge charge for range width and distance outside the band — the same proper-score spirit as published Verity. Pros: principled accuracy. Cons: research-only variants and knobs are not the public contract.",
+          "GCI Midline ignores the band entirely. GCI Relative (MAPE-style) fails near zero growth. GCI Inside is binary inside/outside (optional tolerance) — easy for IR slides, silent on magnitude. GCI Skew is 50-centred and signed: it shows which side of the midpoint results land on, not whether guidance was reliable. GCI Dialogue pays for results above guidance — useful as a contrast, opposite of Verity promise-keeping.",
+        ],
+      },
+      {
+        heading: "Companion indexes (preview, never part of GCI)",
+        paragraphs: [
+          "Revision Discipline: share of closed figures never revised toward a weaker figure before results. Guidance Visibility: lead time over period length, capped at 100. Commitment Delivery: accepted non-numeric commitments scored on their own. Guidance Setting: share of figures that were neither over-wide nor cleared by a wide margin. Growth Accuracy: percentage points outside the opening growth range. Guidance Bias: 50-centred diffusion with metric direction — answers which side of mid, without replacing the headline GCI.",
+          "Pros: keep separable questions separable. Cons: each needs enough closed figures; some constants remain uncalibrated; Guidance Bias must never be misread as the published GCI on methodology pages.",
+        ],
+      },
+      {
+        heading: "When to use which CiteAlpha method",
+        paragraphs: [
+          "Public and citable company level today: GCI Verity v1 with confidence tier. Avoid treating Method lab prints or Prospect proposals as Screener ranks. To compare process and commitments in one composite: review Keystone or Contour in shadow after gates — do not publish before gate review and ledger. To separate accuracy from process: Outturn plus companions. To compare the retired Canon print: Canon v4 in the Workbench. To show guide-high versus guide-low: Guidance Bias companion. For an IR “share met guidance” table: Hit rate beside Verity, never Hit rate alone.",
+        ],
+      },
+      {
+        heading: "Verity and Canon boundary behaviour desks should know",
+        paragraphs: [
+          "Verity opening band: the first guided range for the period scores the row; walk-downs and withdrawals show in companions and flags, not by rewriting the promise. Width charge and distance outside set the proper score. Dual citation and confidence tiers still gate what ranks. Canon width floor and beat floor remain visible only when comparing Canon in the Workbench.",
+          "Those fences are the GCI analogues of free-float factors, rating fences, zero-bid cuts and divisors in market indexes. Without them the number is not citable.",
+        ],
+      },
+      {
+        heading: "Compliance note and where to go next",
+        paragraphs: [
+          "Observed ranges in this article are historical or typical commentary, not forecasts and not guarantees of future prints. Naming an index administrator describes who calculates a benchmark; it is not a product endorsement. CiteAlpha does not provide Buy, Hold or Sell recommendations.",
+          "Open the GCI Screener for scored Indian companies with evidence links, Methodology for the live scoring contract, Changelog for every moved published level, and the Trust Center before a pilot. For the quotable GCI definition, use the canonical definition article on this blog. Email sales@citealpha.com for a time-boxed evaluation with your coverage list.",
+          "One-line takeaway: every serious index publishes its provider, scale, weighting, boundary rules and continuity tool — GCI’s dual citation, tiers and ledger are that discipline applied to management guidance delivery.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "problems-when-companies-provide-guidance",
+    title: "What Goes Wrong When Companies Provide Guidance",
+    description:
+      "A research inventory of corporate earnings-guidance problems — sandbagging, walk-downs, withdrawals, definition shifts, and India disclosure reality — for equity desks that score delivery, not tone.",
+    published: "2026-12-05",
+    tags: ["Guidance", "Research", "GCI"],
+    readingMinutes: 9,
+    sections: [
+      {
+        paragraphs: [
+          "When listed companies publish forward-looking guidance — revenue bands, margin floors, volume outlooks, capex ranges — desks do not only ask whether the number later proved “right.” They ask whether the promise was set honestly, revised openly, defined consistently, and disclosed fairly. Most guidance failures are incentive problems dressed as forecasting noise.",
+          "This article inventories those problems for Indian equity research: how guidance is set and revised, how metrics are redefined, how disclosure rules shape behaviour in India, and why a beat is not the same as reliable delivery. CiteAlpha’s Guidance Credibility Index (GCI) scores the delivery question with primary sources attached. Companion indexes and reviewer-set flags sit beside that headline so process and direction questions do not silently bend the level. This is factual research infrastructure from Ocotillo Innovation Private Limited — not investment advice and not Buy, Hold, or Sell recommendations.",
+        ],
+      },
+      {
+        heading: "The standing incentive: manage the bar, then clear it",
+        paragraphs: [
+          "Accounting research has documented for two decades that management forecasts are used to shape expectations, not only to inform. Studies of meet-or-beat patterns show that firms walk analyst consensus down toward beatable levels late in the horizon, and that markets historically reward clearing that bar. The price hit from a public walk-down often outweighs the later beat premium — yet the behaviour persists because the meet-or-beat narrative still travels through notes, IR decks, and compensation conversations.",
+          "A large beat can therefore mean a weak forecast, not strong delivery. Persistent results above the guided midpoint are a bias pattern across years; they are not one-quarter proof that management “under-promised and over-delivered” in a way that deserves a higher credibility reading without measurement.",
+        ],
+      },
+      {
+        heading: "Problems in how guidance is set",
+        paragraphs: [
+          "Sandbagging (low-balling): guide below the true internal expectation so results land above the range or midpoint. Over-promising: guide above what the franchise can deliver under normal execution. Both distort the information content of the first print.",
+          "Range design: ranges that are wider than management’s real uncertainty make almost any outcome look “met.” Point estimates or tight bands when visibility is poor create false precision. One-sided floors or ceilings can look perpetually met if the favourable side is the only hard edge.",
+          "Metric selection: guide the easy line (revenue or volume) and stay silent on the hard one (margins, free cash flow, credit costs). Qualitative fog — “robust demand,” “maintain share” — avoids a number that can be scored later. Assumptions that matter (FX, tax rate, share count and buybacks, commodity prices, macro) stay unpublished, so the guide cannot be stress-tested.",
+        ],
+      },
+      {
+        heading: "Problems in how guidance is revised",
+        paragraphs: [
+          "Walk-downs cut the guide late so the street and the official band become easier to clear at results. Walk-ups reset the bar for optics. Mid-horizon replacements of a prior band without a clear trail make year-on-year delivery hard to reconstruct.",
+          "Silent withdrawal or dropping a guided metric — stopping the reiteration without a dated replacement — is a governance event, not a free pass. Research on firms that stop guiding finds weaker prior performance on average and a poorer information environment afterwards. Work on the “obligation to update” when a prior annual guide is materially wrong shows many issuers change communication form: re-emphasise, unbundle from results, or withdraw the prior guide and tell investors not to rely on it. Withdrawals tend to bring worse near-term returns, higher volatility, and wider spreads than a clean numeric update.",
+          "Emphasis games matter: a raise shouted in the headline versus a cut buried in footnotes is still a revision. Desks that only scrape the first paragraph miss the trail.",
+        ],
+      },
+      {
+        heading: "Definition, basis and perimeter games",
+        paragraphs: [
+          "Definition shifts change what “growth,” “margin,” or “organic” means inside the guided period. Basis switches move between GAAP and adjusted, reported and constant-currency, consolidated and standalone, or India and global perimeter. Recurring “one-offs” excluded from adjusted figures can make the guided line systematically easier than the reported franchise.",
+          "Non-GAAP revenue guides (organic, constant-currency, or both) can help analysts separate M&A and FX from run-rate — and can also steer optimism after a miss when the organic definition is flexible. Horizon mismatch — scoring an annual guide against a quarterly print, or treating a 2030 aspiration as period guidance — produces false misses and false hits.",
+          "Cross-metric divergence in the same period (revenue inside the band while margins miss, or the reverse) is information. Treating “guidance met” as a single company-level slogan hides which promise failed.",
+        ],
+      },
+      {
+        heading: "Disclosure fairness and India-specific reality",
+        paragraphs: [
+          "Selective soft talk to a subset of analysts or investors before the market sees the same outlook is an information-asymmetry problem everywhere Reg FD, MAR, or SEBI PIT apply. In India, formal numeric earnings guidance is voluntary. Once management chooses to give outlook, SEBI LODR and PIT rules push dissemination onto the exchange: material updates under Regulation 30, call recordings and transcripts under Regulation 46, and a ban on sharing unpublished price-sensitive information in closed rooms.",
+          "That regime produces a distinctive pattern: fewer hard numeric bands than in many US large-caps, and more guidance buried in investor presentations, MD&A, order-book and capex commentary, and earnings-call Q&A. Qualitative outlook is safer from a liability standpoint and harder to score. Voluntary quarterly business updates can still cherry-pick strong operating metrics while soft-pedalling weak ones — a completeness problem, not only a forecasting problem.",
+          "Cadence inconsistency — guiding in calm years and going quiet when visibility collapses — leaves coverage lists with holes exactly when desks need a delivery record most. Safe-harbour language that reads like a promise while disclaiming every assumption transfers risk to the reader without removing the market’s reaction to the words.",
+        ],
+      },
+      {
+        heading: "Real costs beyond the print",
+        paragraphs: [
+          "Guidance problems are not only about misleading investors on a slide. Survey evidence from CFOs (Graham, Harvey and Rajgopal) shows large majorities willing to cut discretionary spend — research, advertising, maintenance — and many willing to delay a value-creating project to hit an earnings benchmark. Quarter-end discounting and pull-forward of orders around guided names are the same family of distortion: the franchise bends to protect the narrative around a number.",
+          "Litigation and reputation risk also shape form. Higher litigation exposure is associated with more conservative forecasts and with choices about precision and timing of bad news. That can improve honesty of downside warnings — or institutionalise sandbagging. Either way, the desk still needs a multi-year record, not a reputation label applied without citations.",
+        ],
+      },
+      {
+        heading: "Why desks should separate five questions",
+        paragraphs: [
+          "Delivery: did management deliver what it published for the metric and period? That is the GCI headline on CiteAlpha — promise-keeping with dual citation (guidance quote and later actual quote), confidence tier, and an append-only score ledger.",
+          "Bias: do results land systematically above or below the guide across years? That sits in Guidance Bias as a companion reading, not in the published level. Range honesty and guidance setting ask whether the band was a fair statement of uncertainty or an over-wide envelope. Revision discipline and visibility ask how often and how early the guide moved. Withdrawals, restatements and mid-horizon definition shifts are reviewer-set audit flags with sources — they are not inferred from a keyword alone.",
+          "Business quality and capital allocation are separate again. A company can deliver every guided margin and still be a poor franchise; a company can miss a growth band in a shock year and still run a clean disclosure process. Mixing those judgements into one “credibility” slogan is how research committees lose the audit trail.",
+        ],
+      },
+      {
+        heading: "A practical checklist before you trust a guide",
+        paragraphs: [
+          "Lock the metric definition, unit, currency and perimeter before comparing any actual. Quote the opening band with date and primary filing — presentation, exchange filing, or transcript — not a secondary paraphrase. Trace in-year revisions with dates; note walk-downs toward a weaker figure separately from raises. Check whether a metric that used to be guided simply disappeared.",
+          "Ask which assumptions are stated and which metrics are absent. Reopen both the promise source and the result source. Prefer a labeled pending row over a forced outcome when the match is ambiguous. For India coverage, treat presentation and call language as first-class evidence only when the same substance is on the exchange trail desks can cite.",
+        ],
+      },
+      {
+        heading: "Compliance note and where to go next",
+        paragraphs: [
+          "Naming academic findings and disclosure rules describes how guidance markets behave. It is not a claim that any named issuer is a sandbagger without a measured, dual-cited record. CiteAlpha does not provide Buy, Hold or Sell recommendations and does not turn GCI into a forecast of returns.",
+          "Open the GCI Screener for scored Indian companies with evidence links, Methodology for the live scoring contract, and the changelog for every moved published level. For vocabulary, see GCI outcome labels and the canonical Guidance Credibility Index definition on this blog. For how GCI sits among other indexes, see the index-design article. Email sales@citealpha.com for a time-boxed evaluation with your coverage list.",
+          "One-line takeaway: guidance fails desks less often as a single wrong number than as a designed bar — set low or wide, walked down late, redefined mid-cycle, or dropped when inconvenient — and a citable delivery index has to measure that record without rewarding the game.",
+        ],
+      },
+    ],
+  },
 ];
 
 export function listBlogPosts(): BlogPost[] {

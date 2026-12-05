@@ -219,9 +219,190 @@ def test_extended_metrics_hidden_from_extract_until_flag():
     ids_default = {m["id"] for m in metrics_for_market("IN")}
     assert "tax_rate_pct" not in ids_default
     assert "shares_change_pct" not in ids_default
+    assert "order_inflow_guidance" not in ids_default
     assert "revenue_growth_pct" in ids_default
 
     ids_ext = {m["id"] for m in metrics_for_market("IN", include_gril_extended=True)}
     assert "tax_rate_pct" in ids_ext
+    assert "order_inflow_guidance" in ids_ext
     assert normalize_metric("dilution_pct") == "shares_change_pct"
     assert get_metric("roce_pct") is not None
+
+
+# ── Spec v3.1: triggers, Qual track, Discovery (extended) ─────────────────────
+
+
+def test_trigger_registry_marks_order_inflow_conditional():
+    assert gril.trigger_for_metric("order_inflow_guidance") == "revenue_recognition"
+    hit = gril.classify(
+        metric="order_inflow_guidance",
+        value=50000,
+        period="FY26",
+        extended=True,
+    )
+    assert hit["relevance_class"] == gril.RELEVANCE_CONDITIONAL
+    assert hit["condition_state"] == gril.CONDITION_UNKNOWN
+    assert hit["track"] == gril.TRACK_QUANT
+
+
+def test_resolve_condition_state_on_trigger_hit():
+    assert gril.resolve_condition_state("unknown", trigger_hit=True) == gril.CONDITION_SATISFIED
+    assert gril.resolve_condition_state("not_activated") == gril.CONDITION_NOT_ACTIVATED
+
+
+def test_qual_six_tests_and_orthogonality():
+    ok, reason = gril.qual_six_tests(
+        forward_looking=True,
+        direction="up",
+        metric_admitted=True,
+        has_numeric=False,
+        issuer_attributable=True,
+        has_period=True,
+    )
+    assert ok and reason is None
+
+    track = gril.resolve_track(
+        has_numeric=False,
+        direction="up",
+        metric_admitted=True,
+        has_period=True,
+    )
+    assert track["track"] == gril.TRACK_QUAL
+
+    blocked = gril.resolve_track(
+        has_numeric=False,
+        direction="up",
+        metric_admitted=True,
+        has_period=True,
+        existing_quant_for_period=True,
+    )
+    assert blocked["relevance_reason"] == gril.REASON_CONTEXT_TO_QUANT
+
+
+def test_extended_qual_classify_direction_only():
+    hit = gril.classify(
+        metric="operating_margin_pct",
+        value=None,
+        period="FY26",
+        direction="up",
+        extended=True,
+    )
+    assert hit["track"] == gril.TRACK_QUAL
+    assert hit["relevance_class"] == gril.RELEVANCE_DIRECT
+    assert hit["direction"] == "up"
+
+
+def test_discovery_draft_unmapped_variable():
+    hit = gril.classify(
+        metric=None,
+        value=12.0,
+        period="FY26",
+        variable_label="blended_ARR_growth",
+        extended=True,
+    )
+    assert hit["track"] == gril.TRACK_DISCOVERY
+    assert hit["relevance_reason"] == gril.REASON_UNMAPPED_PARAMETER
+    draft = gril.draft_discovery_candidate(
+        variable_label="blended_ARR_growth",
+        company_id="infy",
+        period="FY26",
+        quote="blended ARR growth of 12%",
+        value=12.0,
+    )
+    assert draft["maturity"] == "detected"
+    assert draft["admission"] is None
+
+
+def test_discovery_tier_counters_and_admit(tmp_path, monkeypatch):
+    monkeypatch.setenv("INTELLENS_DATA_DIR", str(tmp_path))
+    seen = gril.record_discovery_sighting(
+        company_id="lt",
+        variable_label="order_book_cover",
+        period="FY25",
+        quote="cover of 3.2 years",
+    )
+    assert seen["tier1_eligible"] is True
+    assert seen["issuer_period_count"] == 1
+    again = gril.record_discovery_sighting(
+        company_id="lt",
+        variable_label="order_book_cover",
+        period="FY26",
+    )
+    assert again["issuer_period_count"] == 2
+    admitted = gril.admit_discovery(
+        variable_label="order_book_cover",
+        company_id="lt",
+        decision="tier1",
+        by="methodology:owner",
+        note="Company-specific provisional",
+    )
+    assert admitted["maturity"] == gril.MATURITY_TIER1
+    assert admitted["admission"]["by"] == "methodology:owner"
+
+
+def test_industry_extended_metrics_hidden_until_flag():
+    ids = {m["id"] for m in metrics_for_market("IN")}
+    assert "credit_cost_pct" not in ids
+    assert "gnpa_pct" not in ids
+    assert "load_factor_pct" not in ids
+    assert "pre_sales_guidance" not in ids
+    ext = {m["id"] for m in metrics_for_market("IN", include_gril_extended=True)}
+    assert "credit_cost_pct" in ext
+    assert "pre_sales_guidance" in ext
+
+
+def test_outcome_persists_track_and_guidance_direction():
+    from app.data.seed import outcome_from_dict
+
+    o = outcome_from_dict(
+        {
+            "period": "FY26",
+            "metric": "operating_margin_pct",
+            "guided_value": 21.0,
+            "actual_value": None,
+            "guided_text": "margins to expand",
+            "track": "qual",
+            "guidance_direction": "up",
+            "relevance_class": "direct",
+            "condition_state": None,
+        }
+    )
+    assert o.track == "qual"
+    assert o.guidance_direction == "up"
+
+
+def test_h1_h2_same_reviewer_blocked(monkeypatch):
+    from fastapi import HTTPException
+
+    from app.services import labeling_queue as lq
+
+    store = {
+        "labeling_queue": [
+            {
+                "id": "lq_test_h1h2",
+                "company_id": "infy",
+                "org_id": "demo",
+                "status": "queued",
+                "kind": "taxonomy_discovery",
+                "period": "FY26",
+                "metric": "blended_ARR",
+            }
+        ]
+    }
+    monkeypatch.setattr(lq, "get_data", lambda: store)
+    monkeypatch.setattr(lq, "save_data", lambda: None)
+    lq.confirm_gril_review("lq_test_h1h2", stage="h1", reviewer_id="alice")
+    with pytest.raises(HTTPException):
+        lq.confirm_gril_review("lq_test_h1h2", stage="h2", reviewer_id="alice")
+    done = lq.confirm_gril_review("lq_test_h1h2", stage="h2", reviewer_id="bob")
+    assert done["gril_review"] == "complete"
+    assert done["status"] == "done"
+
+
+def test_core_qual_stays_shadow_not_published_gci():
+    """N11: Core Qual / 80-20 is not a GRIL rename and is not the published scorer."""
+    from app.services.gci_scoring import CORE_QUANT_WEIGHT, scorer_version
+
+    assert float(CORE_QUANT_WEIGHT) == 0.8
+    assert scorer_version() in ("v2", "v3", "v4")
+    assert scorer_version() != "gci_core_v2_4"

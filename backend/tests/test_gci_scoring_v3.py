@@ -56,13 +56,14 @@ def _o(
 def test_version_flag_defaults_v4(monkeypatch):
     monkeypatch.delenv("INTELLENS_GCI_VERSION", raising=False)
     assert scorer_version() == "v4"
-    assert algorithm_id() == "gci_scoring_v4"
+    assert algorithm_id("v4") == "gci_scoring_v4"
+    assert algorithm_id() == "gci_integrity_v1"
 
 
 def test_version_flag_v2_legacy(monkeypatch):
     monkeypatch.setenv("INTELLENS_GCI_VERSION", "v2")
     assert scorer_version() == "v2"
-    assert algorithm_id() == "gci_scoring_v2"
+    assert algorithm_id("v2") == "gci_scoring_v2"
     beat = _o("FY24", "revenue_growth_pct", 10.0, 12.0)
     assert outcome_score(beat) >= 85.0
 
@@ -70,10 +71,10 @@ def test_version_flag_v2_legacy(monkeypatch):
 def test_version_flag_v3_explicit(monkeypatch):
     monkeypatch.setenv("INTELLENS_GCI_VERSION", "v3")
     assert scorer_version() == "v3"
-    assert algorithm_id() == "gci_scoring_v3"
+    assert algorithm_id("v3") == "gci_scoring_v3"
     o = _o("FY24", "revenue_growth_pct", 6.0, 5.5, low=5.0, high=7.0)
     assert outcome_score(o) == 100.0
-    assert compute_company_gci([o]) == 100.0
+    assert compute_company_gci([o], version="v3") == 100.0
 
 
 def test_v3_in_band_is_100():

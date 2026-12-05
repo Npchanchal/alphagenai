@@ -28,6 +28,9 @@ curl -sf http://127.0.0.1:8000/health
 | `ANALYST_EVENT_FILINGS` | off | NSE event announcements for the India event Skills. Not wired in `main.tf`; add to the task environment to turn on |
 | `PUBLIC_API_RPM` | 60 | Per-key limit on `/api/v1` + `/api/mcp`. Not wired in `main.tf` |
 | `RADAR_DIGEST` | — | No effect since 2026-10-17 (digest and webhooks moved to CiteAlpha Analyst); still set by `main.tf` |
+| `INTELLENS_GUIDANCE_REVIEW` | **0 on API task** | Overnight review + archive cron starve the single Uvicorn worker (ALB latency >50s). Run on a separate worker task. |
+| `INTELLENS_INDIA_COVERAGE` / `US` | **0 on API task** | Same reason — walks block labeling and `/api/meta`. |
+| `META_CACHE_SECONDS` | 300 | Homepage meta payload cache; rebuild is expensive on one worker. |
 
 Analyst stores (`analyst_*.json`, `analyst_house_style/`, `analyst_uploads/`) live under `INTELLENS_DATA_DIR` on EFS. Team accounts in `protected_users.json` are re-applied on every start and open on India once per `universe.version`.
 

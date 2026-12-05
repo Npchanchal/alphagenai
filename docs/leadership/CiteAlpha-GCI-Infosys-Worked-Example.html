@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CiteAlpha — How Infosys scores 76.5</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 15mm 14mm 15mm;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: #1c1915;
+    background: #fff;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+  .footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.04em;
+    color: #6b645c;
+    border-top: 0.4pt solid #d9d2c8;
+    padding-top: 3mm;
+  }
+  h1, h2, h3, h4 {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    color: #14110e;
+    line-height: 1.22;
+    page-break-after: avoid;
+  }
+  h1 {
+    font-size: 16.5pt;
+    margin: 7mm 0 3.5mm;
+    letter-spacing: -0.015em;
+    page-break-before: auto;
+  }
+  h1.first { margin-top: 0; }
+  h2 {
+    font-size: 12pt;
+    margin: 5.5mm 0 2mm;
+  }
+  h3 {
+    font-size: 10.5pt;
+    margin: 4mm 0 1.4mm;
+  }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin: 0 0 1.2mm; }
+  strong { font-weight: 650; }
+  a { color: #1c1915; text-decoration: none; }
+  code, .mono {
+    font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.5pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2mm 0 4mm;
+    page-break-inside: avoid;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.3pt;
+    line-height: 1.32;
+    font-variant-numeric: tabular-nums;
+  }
+  table.allow-break { page-break-inside: auto; }
+  table.layout {
+    page-break-inside: auto;
+    margin: 0;
+    border: 0;
+  }
+  table.layout > thead,
+  table.layout > tfoot,
+  table.layout > tbody > tr,
+  table.layout > tbody > tr > td,
+  table.layout > thead > tr > td,
+  table.layout > tfoot > tr > td {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    page-break-inside: auto;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: #1c1915;
+  }
+  .pad-bot { height: 12mm; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 1.45mm 1.7mm;
+    border-bottom: 0.4pt solid #e4ddd4;
+  }
+  th {
+    font-weight: 600;
+    font-size: 7.4pt;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    color: #5c564e;
+    border-bottom: 0.8pt solid #1c1915;
+    background: #fff;
+  }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.miss { color: #7a2e1f; font-weight: 650; }
+  .note {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #3f3a34;
+    background: #f6f3ee;
+    border-left: 2.5pt solid #1c1915;
+    padding: 2.6mm 3.5mm;
+    margin: 2mm 0 4mm;
+  }
+  .formula {
+    font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.4pt;
+    line-height: 1.45;
+    background: #f7f5f1;
+    border: 0.4pt solid #e4ddd4;
+    padding: 3mm 3.5mm;
+    margin: 2mm 0 3.5mm;
+    page-break-inside: avoid;
+  }
+  .kicker {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b645c;
+    margin: 0 0 2mm;
+  }
+  .cover {
+    page-break-after: always;
+    padding-top: 28mm;
+  }
+  .cover h1 {
+    page-break-before: auto;
+    font-size: 26pt;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    margin: 0 0 3mm;
+    line-height: 1.05;
+  }
+  .cover .sub {
+    font-size: 13pt;
+    line-height: 1.35;
+    max-width: 155mm;
+    margin: 0 0 8mm;
+  }
+  .rule { border: 0; border-top: 1.2pt solid #1c1915; margin: 0 0 5mm; }
+  .meta {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.55;
+  }
+  .hero {
+    display: flex;
+    gap: 8mm;
+    align-items: flex-end;
+    margin: 2mm 0 4mm;
+    page-break-inside: avoid;
+  }
+  .hero .figure {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 42pt;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 0.9;
+  }
+  .hero .aside {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    padding-bottom: 1.5mm;
+  }
+  .year {
+    page-break-inside: avoid;
+    margin: 0 0 2mm;
+  }
+  .small { font-size: 8.6pt; color: #3f3a34; }
+  .keep { page-break-inside: avoid; }
+  .toc { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10pt; }
+  .toc li { margin-bottom: 1.5mm; }
+  .src { font-size: 7.6pt; word-break: break-all; }
+  .meter {
+    height: 2.4mm;
+    background: #efeae3;
+    margin-top: 0.6mm;
+  }
+  .meter > span {
+    display: block;
+    height: 100%;
+    background: #1c1915;
+  }
+  .meter.miss > span { background: #7a2e1f; }
+</style>
+</head>
+<body>
+<div class="footer">CiteAlpha · Infosys worked example · 25 October 2026 · Internal · Ocotillo Innovation Private Limited</div>
+<table class="layout">
+<thead><tr><td></td></tr></thead>
+<tfoot><tr><td><div class="pad-bot"></div></td></tr></tfoot>
+<tbody><tr><td>
+
+<section class="cover">
+  <p class="kicker">Internal · CEO and CTO</p>
+  <hr class="rule" />
+  <h1>How Infosys<br>scores 76.5</h1>
+  <p class="sub">The Guidance Credibility Index, followed from five results releases to one published number.</p>
+  <p class="figure" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:48pt;font-weight:600;letter-spacing:-0.04em;line-height:0.9;margin:0 0 3mm;">76.5</p>
+  <p class="meta" style="margin:0 0 8mm;">
+    Deep &nbsp;·&nbsp; Hand-labeled &nbsp;·&nbsp; Data as of 23 April 2026 &nbsp;·&nbsp; Reviewed 29 September 2026<br>
+    Algorithm <span class="mono">gci_scoring_v4</span>, revision v4.2
+  </p>
+  <p class="meta">
+    25 October 2026<br>
+    Product of Ocotillo Innovation Private Limited<br>
+    Dossier: citealpha.com/companies/infy<br><br>
+    Every figure below is computed from the Infosys rows in <span class="mono">backend/app/data/hand_labeled.py</span>
+    by <span class="mono">backend/app/services/gci_scoring.py</span> at version v4.
+    This brief explains that calculation. It does not move the published number, and it is not a research view or a recommendation.
+  </p>
+</section>
+
+<h1 class="first">How to read this</h1>
+<p>Infosys is the cleanest company on which to learn the index. The published level is one metric, constant-currency revenue growth, over five closed fiscal years. A second metric, operating margin, is on the dossier and is left out of the average. Two further margin rows are on the file and are left out entirely. The arithmetic is short enough to check with a calculator, and one year — FY24 — is large enough to show what a miss does.</p>
+<p>Sections 1 to 5 are the number. Sections 6 to 8 are the design choices that sit around it: which rows are allowed in, why the April range is the one that scores, and which sentences on the dossier are descriptive. Section 9 is the path through the code, for anyone who wants to re-run the 76.5.</p>
+<ol class="toc">
+  <li>The figure on the dossier</li>
+  <li>The eight rows</li>
+  <li>The formula</li>
+  <li>The five revenue years</li>
+  <li>How the years become 76.5</li>
+  <li>Operating margin, and the rows left out</li>
+  <li>The April range and the January range</li>
+  <li>What is printed beside the number</li>
+  <li>Reproducing it</li>
+</ol>
+
+<h1>1. The figure on the dossier</h1>
+<div class="hero">
+  <div class="figure">76.5</div>
+  <div class="aside">
+    <strong>Deep.</strong> Five closed periods, two metrics.<br>
+    Eligible for a public rank.<br>
+    No analyst-set deduction is applied.<br>
+    The revenue metric score and the company score are the same number.
+  </div>
+</div>
+<p>A Guidance Credibility Index point is a record of delivery against quantified guidance. For Infosys Ltd. (INFY) the scored promise is constant-currency revenue growth. Each year has an opening range, taken from the April results release that set the year’s guidance, and an actual, taken from the April results release that reported the year. Both sentences are on SEC Form 6-K, Exhibit 99.1. A reviewer stamp, <span class="mono">analyst:nv</span> on 29 September 2026, sits on every row that enters the average.</p>
+<p>The data-as-of date is 23 April 2026, the date of the FY26 results release. That is the latest actual in the scored set. The tier word “deep” is separate from the 76.5. It says the record is wide enough to rank: at least five closed periods and at least two metrics. Operating margin supplies the second metric. It does not supply any of the 76.5.</p>
+
+<div class="keep">
+<table>
+  <thead>
+    <tr>
+      <th>Year</th>
+      <th>Opening range</th>
+      <th class="num">Actual</th>
+      <th>Result</th>
+      <th class="num">Period score</th>
+      <th class="num">Share</th>
+      <th class="num">Points</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>FY26</td><td>0–3%</td><td class="num">3.1%</td><td>Small beat</td>
+      <td class="num">99.5</td><td class="num">25.8%</td><td class="num">25.68</td>
+    </tr>
+    <tr>
+      <td>FY25</td><td>1–3%</td><td class="num">4.2%</td><td>Beat</td>
+      <td class="num">85.8</td><td class="num">22.9%</td><td class="num">19.65</td>
+    </tr>
+    <tr>
+      <td>FY24</td><td>4–7%</td><td class="num">1.4%</td><td>Miss</td>
+      <td class="num miss">29.8</td><td class="num">19.7%</td><td class="num">5.87</td>
+    </tr>
+    <tr>
+      <td>FY23</td><td>13–15%</td><td class="num">15.4%</td><td>Small beat</td>
+      <td class="num">95.8</td><td class="num">17.0%</td><td class="num">16.26</td>
+    </tr>
+    <tr>
+      <td>FY22</td><td>12–14%</td><td class="num">19.7%</td><td>Large beat</td>
+      <td class="num">61.8</td><td class="num">14.6%</td><td class="num">9.03</td>
+    </tr>
+    <tr>
+      <td colspan="5"><strong>Published GCI</strong> — 76.487 rounded to one decimal</td>
+      <td class="num"><strong>100%</strong></td>
+      <td class="num"><strong>76.5</strong></td>
+    </tr>
+  </tbody>
+</table>
+<p class="small">Share is the year’s weight in the revenue average. Points are that weight times the period score. The two-decimal parts sum to 76.49; the unrounded engine result is 76.487, which the scorer rounds to 76.5. Newest year first, which is also the order of the weights.</p>
+</div>
+
+<h1>2. The eight rows</h1>
+<p>The Infosys file holds eight guidance rows. Six of them are closed, dual-cited, and reviewed, so the engine is allowed to score them. Of those six, five are constant-currency revenue and one is FY24 operating margin. The company average uses the five revenue rows. The margin row is kept in view as context, because a metric needs two closed periods before it can pull a company that already has a longer record.</p>
+
+<table>
+  <thead>
+    <tr><th>Row</th><th>What is stored</th><th>In the 76.5</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>FY22–FY26 revenue, constant currency</td>
+      <td>Opening April range, later actual, both quotes, both dates, reviewer stamp. In-year revisions are stored on the row.</td>
+      <td>Yes. This is the whole average.</td>
+    </tr>
+    <tr>
+      <td>FY24 operating margin</td>
+      <td>Guided 20–22% on 13 April 2023. Actual 20.7% on 18 April 2024. Both quotes are on the results releases. Score 100.</td>
+      <td>Shown as context. Weight zero. It is the second metric that makes the tier deep.</td>
+    </tr>
+    <tr>
+      <td>FY25 operating margin</td>
+      <td>Actual 21.1% is cited from the 17 April 2025 release. The guidance side is the phrase “within typical 20–22% framing”, with no guidance filing, quote, and date.</td>
+      <td>Left out. A familiar range is not a cited promise. The label is <span class="mono">pending_guidance_cite</span>.</td>
+    </tr>
+    <tr>
+      <td>FY26 operating margin</td>
+      <td>The FY25 exit call states a 20–22% range. No actual is stored.</td>
+      <td>Left out. The label is <span class="mono">pending</span>.</td>
+    </tr>
+  </tbody>
+</table>
+<div class="note">
+  A row enters the average when the period is closed, the actual is a number, the promise and the actual each have a source link, a quote, and a date, a reviewer has signed the row, the quotes check out on the stored filings, and — where both sides name a reporting basis, a unit, or a scope — those names match. A blank basis is treated as unknown and the row still scores. FY24 revenue is the row on which both sides are filled in, as constant currency.
+</div>
+
+<h1>3. The formula</h1>
+<p>Each closed year is turned into a distance from the guided range, and that distance is turned into a score from 0 to 100. The company score is a weighted average of those year scores. For Infosys the weights are only recency and the confidence stored on the row, because a single metric is in the average.</p>
+
+<h2>The range that is scored</h2>
+<p>The score uses the opening range. Take the low and the high, and the midpoint M. The half-width W is half the distance from low to high. A percentage metric is never given a half-width narrower than the larger of 2% of the midpoint and 0.1 percentage point. A level metric, in rupees or units, uses 2% of the midpoint. If the stated range is already wider than that floor, the floor does nothing. On every Infosys row in this set, the stated range is wider, so the floor leaves W unchanged. The floor is there for a point target or a very tight range, such as a net-interest-margin band of a few basis points.</p>
+<p>Revenue growth and operating margin both have direction “higher”. An actual above the range is a beat. An actual below the range is a miss. Working-capital days are scored the other way. Capex and R&amp;D spend are misses on either side. Neither of those directions appears in the Infosys average.</p>
+
+<h2>Distance, then the score</h2>
+<p>Inside the widened range the year scores 100. Outside it, δ measures how far the actual sits beyond the edge, in units of the half-width. δ = 1 means the actual is one full half-width past the edge.</p>
+<div class="formula">
+δ = ( |actual − M| − W ) / W<br><br>
+Inside the range &nbsp;&nbsp;&nbsp; score = 100<br><br>
+Beat &nbsp;&nbsp;&nbsp; score = 60 + 40 × exp(−0.35 × δ<sup>1.25</sup>)<br><br>
+Miss &nbsp;&nbsp;&nbsp; score = max( 0, &nbsp; 100 − 1.4 × (100 − 100 × exp(−0.35 × δ<sup>1.25</sup>)) )
+</div>
+<p>Read the beat line as a promise-keeping score. A small beat stays near 100. A large beat falls toward 60 and stops there: the range was off, and the result was still on the favourable side of it. Read the miss line as the same decay, pulled down by 1.4, so a miss of a given distance scores below the beat of that distance. At δ = 1 the beat is 88.2 and the miss is 58.7. Those two reference points are the ones to remember. The constants are α = 0.35, β = 1.25, the beat floor of 60, and the miss factor γ = 1.4.</p>
+
+<table>
+  <thead>
+    <tr><th>δ</th><th>In words</th><th class="num">Beat</th><th class="num">Miss</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>0</td><td>On the edge of the range</td><td class="num">100</td><td class="num">100</td></tr>
+    <tr><td>0.07</td><td>Infosys FY26, 3.1% against 0–3%</td><td class="num">99.5</td><td class="num">—</td></tr>
+    <tr><td>0.40</td><td>Infosys FY23, 15.4% against 13–15%</td><td class="num">95.8</td><td class="num">—</td></tr>
+    <tr><td>1</td><td>One half-width past the edge</td><td class="num">88.2</td><td class="num">58.7</td></tr>
+    <tr><td>1.20</td><td>Infosys FY25, 4.2% against 1–3%</td><td class="num">85.8</td><td class="num">—</td></tr>
+    <tr><td>1.73</td><td>Infosys FY24, 1.4% against 4–7%</td><td class="num">—</td><td class="num">29.8</td></tr>
+    <tr><td>5.70</td><td>Infosys FY22, 19.7% against 12–14%</td><td class="num">61.8</td><td class="num">—</td></tr>
+  </tbody>
+</table>
+
+<h2>From years to the company</h2>
+<p>Within a metric, years are averaged with a recency weight. The newest closed year has rank t = 1 and weight e<sup>0</sup> = 1. Each older year is multiplied by e<sup>−0.15</sup>, about 0.86. That weight is then multiplied by the confidence stored on the row, which lies between 0.5 and 1. Four of the Infosys revenue rows are stored at 0.98. FY26 is stored at 0.95.</p>
+<p>Across metrics, the company score weights each metric by its number of closed periods, capped at 5. A metric with one closed period is shown as context, and left out of the average, whenever the company has another metric with two or more. If every metric has a single period, the average is flat and the tier is provisional. Analyst-set flags are subtracted after the average: withdrawal −15, restatement −15, definition shift −10. Infosys has none of those flags. The result is clamped to 0–100 and rounded to one decimal.</p>
+<p>There is no sector adjustment. A later revision of the range does not replace the opening range inside this formula. Revisions are stored, and they feed the descriptive profile in section 8.</p>
+
+<h1>4. The five revenue years</h1>
+<p>Each block is the same shape. The opening range is the promise that scores. The revisions are what management said later in the year. The actual is the constant-currency growth in the following April release. The arithmetic uses the opening range only.</p>
+
+<div class="year">
+  <h2>FY26 — 3.1% against 0–3%, score 99.5</h2>
+  <p>On 17 April 2025 the results release set “Revenue growth of 0%-3% in constant currency.” Through the year the range was lifted to 1–3% (23 July 2025), 2–3% (16 October 2025), and 3.0–3.5% (14 January 2026). On 23 April 2026 the release reported “growth of 3.1% in constant currency.” Against the opening range, 3.1% is a tenth of a point above a band that runs from 0 to 3. Against the January range, 3.1% sits inside 3.0–3.5.</p>
+  <div class="formula">
+M = 1.5 &nbsp;&nbsp; W = 1.5 &nbsp;&nbsp; floor = 0.10 &nbsp;&nbsp; so W stays 1.5<br>
+δ = (3.1 − 1.5 − 1.5) / 1.5 = 0.0667<br>
+exp(−0.35 × 0.0667<sup>1.25</sup>) = 0.9882<br>
+score = 60 + 40 × 0.9882 = 99.53
+  </div>
+  <p>This is the pattern of a result that barely clears the top of the range. The year is also the newest, so it carries the largest weight in the average: 25.8%, or 25.68 of the 76.5 points.</p>
+</div>
+
+<div class="year">
+  <h2>FY25 — 4.2% against 1–3%, score 85.8</h2>
+  <p>On 18 April 2024 the release set “Revenue growth of 1%-3% in constant currency.” The range was then raised to 3–4% (18 July 2024), 3.75–4.50% (17 October 2024), and 4.5–5.0% (16 January 2025). On 17 April 2025 the release reported “growth of 4.2% in constant currency.” That is a clear beat of the opening range, and it is below the January range.</p>
+  <div class="formula">
+M = 2 &nbsp;&nbsp; W = 1 &nbsp;&nbsp; floor = 0.10 &nbsp;&nbsp; so W stays 1<br>
+δ = (4.2 − 2 − 1) / 1 = 1.20<br>
+exp(−0.35 × 1.20<sup>1.25</sup>) = 0.6443<br>
+score = 60 + 40 × 0.6443 = 85.77
+  </div>
+  <p>Weight 22.9%. Contribution 19.65 points. A beat one half-width past the edge would have scored about 88; FY25 is a little further out than that, at 85.8.</p>
+</div>
+
+<div class="year">
+  <h2>FY24 — 1.4% against 4–7%, score 29.8</h2>
+  <p>On 13 April 2023 the release set “Revenue growth of 4%-7% in constant currency.” This is the year the range was cut: to 1.0–3.5% (20 July 2023), 1.0–2.5% (12 October 2023), and 1.5–2.0% (11 January 2024). On 18 April 2024 the release reported “Revenues in CC terms grew by 1.4% YoY.” The actual is below the opening range and below the January range. Both sides of the row are marked constant currency, consolidated, in percent, so the basis check passes and the row scores.</p>
+  <p>The methodology record of 24 October 2026 notes that reported rupee growth of 4.7% cannot be used to close this row. The promise was constant-currency growth. The actual that scores is 1.4%.</p>
+  <div class="formula">
+M = 5.5 &nbsp;&nbsp; W = 1.5 &nbsp;&nbsp; floor = 0.11 &nbsp;&nbsp; so W stays 1.5<br>
+δ = (5.5 − 1.4 − 1.5) / 1.5 = 1.733<br>
+decay = exp(−0.35 × 1.733<sup>1.25</sup>) = 0.4985<br>
+An unbeaten decay would have scored 100 × 0.4985 = 49.85<br>
+The miss factor pulls that down:<br>
+score = 100 − 1.4 × (100 − 49.85) = 29.79
+  </div>
+  <p>Weight 19.7%. Contribution 5.87 points. The miss is the reason the company sits in the mid-70s. On the same weights, with this one actual moved to the midpoint of its opening range (5.5%, inside 4–7%), the company score would calculate to 90.3. That figure is a sensitivity of this file. It is not a published level and it is not a restatement.</p>
+</div>
+
+<div class="year">
+  <h2>FY23 — 15.4% against 13–15%, score 95.8</h2>
+  <p>On 13 April 2022 the release set “Revenue growth of 13%-15% in constant currency.” The range was raised to 14–16% (24 July 2022), 15–16% (13 October 2022), and 16.0–16.5% (12 January 2023). On 13 April 2023 the release reported “industry-leading growth of 15.4% in constant currency.” That is 0.4 of a point above the opening top, and 0.6 of a point below the January bottom.</p>
+  <div class="formula">
+M = 14 &nbsp;&nbsp; W = 1 &nbsp;&nbsp; floor = 0.28 &nbsp;&nbsp; so W stays 1<br>
+δ = (15.4 − 14 − 1) / 1 = 0.40<br>
+exp(−0.35 × 0.40<sup>1.25</sup>) = 0.8946<br>
+score = 60 + 40 × 0.8946 = 95.79
+  </div>
+  <p>Weight 17.0%. Contribution 16.26 points.</p>
+</div>
+
+<div class="year">
+  <h2>FY22 — 19.7% against 12–14%, score 61.8</h2>
+  <p>On 14 April 2021 the release set “Revenue growth guidance of 12%-14% in constant currency.” The filed release is the source. An IR summary table that showed 10–12% was not used, because it disagrees with the filing. The range was then raised to 14–16% (14 July 2021), 16.5–17.5% (13 October 2021), and 19.5–20.0% (12 January 2022). On 13 April 2022 the release reported “Revenues in CC terms grew by 19.7% YoY.” The actual lands inside the January range. It is far above the range that was set the previous April, which is the range that scores.</p>
+  <div class="formula">
+M = 13 &nbsp;&nbsp; W = 1 &nbsp;&nbsp; floor = 0.26 &nbsp;&nbsp; so W stays 1<br>
+δ = (19.7 − 13 − 1) / 1 = 5.70<br>
+exp(−0.35 × 5.70<sup>1.25</sup>) = 0.0458<br>
+score = 60 + 40 × 0.0458 = 61.83
+  </div>
+  <p>The decay has almost run out. The floor of 60 is what keeps the year at 61.8. Under the previous beat rule, the same distance decayed toward zero and this row scored 4.58. Misses were already on the formula used today, which is why FY24 is 29.8 under both rules. FY22 is the year that shows the current rule in full: a beat can be so large that the guidance was a poor forecast, and the score still treats it as delivery on the favourable side of the promise.</p>
+  <p>The year is the oldest in the set, so its weight is the smallest: 14.6%, or 9.03 points. Age and the floor both limit how much this overshoot can move the company.</p>
+</div>
+
+<h1>5. How the years become 76.5</h1>
+<p>The five period scores are combined once. Rank 1 is FY26. The recency factor is e<sup>−0.15(t−1)</sup>. Confidence is the number stored on the row. Weight is recency times confidence. The metric score is the weighted average of the period scores.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Year</th>
+      <th class="num">t</th>
+      <th class="num">Recency</th>
+      <th class="num">Confidence</th>
+      <th class="num">Weight</th>
+      <th class="num">Period score</th>
+      <th class="num">Weight × score</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>FY26</td><td class="num">1</td><td class="num">1.000000</td><td class="num">0.95</td><td class="num">0.950000</td><td class="num">99.528544</td><td class="num">94.5521</td></tr>
+    <tr><td>FY25</td><td class="num">2</td><td class="num">0.860708</td><td class="num">0.98</td><td class="num">0.843494</td><td class="num">85.772119</td><td class="num">72.3483</td></tr>
+    <tr><td>FY24</td><td class="num">3</td><td class="num">0.740818</td><td class="num">0.98</td><td class="num">0.726002</td><td class="num">29.793757</td><td class="num">21.6303</td></tr>
+    <tr><td>FY23</td><td class="num">4</td><td class="num">0.637628</td><td class="num">0.98</td><td class="num">0.624876</td><td class="num">95.785461</td><td class="num">59.8540</td></tr>
+    <tr><td>FY22</td><td class="num">5</td><td class="num">0.548812</td><td class="num">0.98</td><td class="num">0.537835</td><td class="num">61.833676</td><td class="num">33.2563</td></tr>
+    <tr><td colspan="4"><strong>Sum</strong></td><td class="num"><strong>3.682207</strong></td><td class="num"></td><td class="num"><strong>281.6410</strong></td></tr>
+  </tbody>
+</table>
+<div class="formula">
+Revenue metric score = 281.6410 / 3.682207 = 76.487<br>
+Company score = the revenue metric score, because its evidence weight is the only weight in the composite<br>
+Published GCI = round(76.487, 1) = 76.5
+</div>
+<p>The evidence weight on revenue is min(5 closed periods, 5) = 5. Operating margin has one closed period, so with a deeper metric present it is removed before this division. Dividing by 5 and multiplying by 5 leaves the company score equal to the revenue score. Audit deduction is 0. Nothing else is added.</p>
+<p>The same engine sets an internal flag, <span class="mono">low_confidence</span>, when fewer than four periods are used. Infosys uses five, so the flag is off. The word a reader sees is the tier, which is deep. The tier counts a metric as soon as it has one reviewed closed result, including a context metric. That is why margin, with a composite weight of zero, still makes the breadth “two metrics” and the tier deep. A provisional or machine-extracted score is shown and is not ranked. Deep and established are the tiers that can appear on the Public Snapshot.</p>
+
+<h1>6. Operating margin, and the rows left out</h1>
+
+<h2>FY24 margin is a perfect row with no vote</h2>
+<p>On 13 April 2023 the release stated “operating margin guidance of 20%-22% for FY24.” On 18 April 2024 it reported “operating margin of 20.7%.” The actual sits inside the range, so the period score is 100, with δ = 0. The row is dual-cited, the basis on both sides is reported, consolidated, percent, and the reviewer stamp is the same 29 September 2026 stamp as the revenue rows.</p>
+<p>It stays out of the 76.5 because the metric has one closed period and revenue has five. The rule is there so that a single new metric cannot move a five-year record by a double-digit amount. The row is still part of the published dossier, under context metrics, at 100. It counts toward the tier.</p>
+<p>A second reviewed, dual-cited margin year would change that structure. Margin would then have two closed periods, its evidence weight would be 2, and revenue would stay at 5. The company score would become (5 × revenue score + 2 × margin score) / 7. What that equals depends on the second year’s score. The file does not yet contain a second margin year that is allowed to score, so this brief does not compute one.</p>
+
+<h2>FY25 margin has an actual and no promise</h2>
+<p>The 17 April 2025 release is cited for “Operating margin was at 21.1%.” The guidance text on the row is “within typical 20–22% framing.” There is no <span class="mono">guidance_source_url</span>, no guidance quote, and no guidance date. The engine’s label is <span class="mono">pending_guidance_cite</span>. The row is visible as a gap in the citation, and it is excluded from the average, from the tier’s closed-period count, and from the descriptive profile. An actual of 21.1% would have fallen inside a 20–22% range. Until a real guidance filing is cited, that observation does not become a score.</p>
+
+<h2>FY26 margin has no actual on the row</h2>
+<p>The stored sentence, from the FY25 exit call on 17 April 2025, is “margin guidance for financial year 2026 is 20% to 22%.” The actual field is empty. The engine’s label is <span class="mono">pending</span>. The revenue year for FY26 is already closed and scored. The margin row is incomplete on this file, so it waits.</p>
+
+<h1>7. The April range and the January range</h1>
+<p>Infosys resets the constant-currency range three times during a typical year, in the July, October, and January results releases. The index scores the range set in April, when the year was still ahead. The later ranges stay on the row. They determine a second label, which is stored and shown, and they feed the revision counts in the guidance profile. They do not replace the April range inside the 76.5.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Year</th>
+      <th>April range, scored</th>
+      <th class="num">Score</th>
+      <th>January range</th>
+      <th>Actual vs January</th>
+      <th class="num">If January were scored</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>FY26</td><td>0–3%</td><td class="num">99.5</td><td>3.0–3.5%</td><td>3.1% inside</td><td class="num">100.0</td></tr>
+    <tr><td>FY25</td><td>1–3%</td><td class="num">85.8</td><td>4.5–5.0%</td><td>4.2% below</td><td class="num">50.2</td></tr>
+    <tr><td>FY24</td><td>4–7%</td><td class="num">29.8</td><td>1.5–2.0%</td><td>1.4% below</td><td class="num">85.2</td></tr>
+    <tr><td>FY23</td><td>13–15%</td><td class="num">95.8</td><td>16.0–16.5%</td><td>15.4% below</td><td class="num">34.0</td></tr>
+    <tr><td>FY22</td><td>12–14%</td><td class="num">61.8</td><td>19.5–20.0%</td><td>19.7% inside</td><td class="num">100.0</td></tr>
+    <tr><td colspan="2"><strong>Company, same weights</strong></td><td class="num"><strong>76.5</strong></td><td colspan="2">Comparison only. Not a published level.</td><td class="num"><strong>74.5</strong></td></tr>
+  </tbody>
+</table>
+<p>Scoring the January range on this same file calculates to 74.5. The two figures are close because the years move in opposite directions. FY22’s large beat of the April range becomes a result inside 19.5–20.0, and scores 100. FY23 and FY25, which beat the April range, fall short of the ranges they had been walked up to, and become misses. FY24’s miss becomes milder, because 1.4% is only a tenth of a point under the January floor of 1.5%, and that year scores 85.2 instead of 29.8. The net of those moves is two points.</p>
+<p>The published choice is the April range. It asks whether the original quantified promise was met. The January range asks a different question: whether the last word before the result was met. Both questions are answerable from the filings. The index publishes the first one. The second one is recoverable from the revisions on each row, and the profile summarises the pattern of those revisions across the company.</p>
+
+<h1>8. What is printed beside the number</h1>
+<p>The guidance profile is computed from the six rows the index is allowed to use: the five revenue years and the FY24 margin year. It describes that record. The engine’s own note on the object is that it is not part of the GCI. Changing a profile label leaves 76.5 where it is.</p>
+
+<table>
+  <thead>
+    <tr><th>Profile</th><th>Count on this file</th><th>Label</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Results against the opening range</td>
+      <td>4 above, 1 inside, 1 below, out of 6</td>
+      <td>Results tend to land above the guided range. The bias index is 100 × (4 − 1) / 6 = 50. A label is applied from 6 closed figures; 20 or above is “usually above”.</td>
+    </tr>
+    <tr>
+      <td>In-year revisions</td>
+      <td>5 of 6 figures revised: 4 toward a stronger figure, 1 toward a weaker one</td>
+      <td>Guidance is often revised toward a stronger figure during the year. The weaker year is FY24 revenue. The unrevised figure is FY24 margin.</td>
+    </tr>
+    <tr>
+      <td>Same-period divergence</td>
+      <td>None on this file</td>
+      <td>A divergence would be revenue and a margin on opposite sides of their ranges in the same period, both cited. FY24 has revenue below and margin inside, which is not a pair of opposite sides.</td>
+    </tr>
+  </tbody>
+</table>
+<p>The sentence the profile emits for the results is: “Of 6 closed guidance figures, 4 came in above the range, 1 within it and 1 below it.” The four above are the revenue beats of FY22, FY23, FY25, and FY26. The one inside is FY24 margin. The one below is FY24 revenue.</p>
+<p>The dossier also carries the tier, the data-as-of date, the reviewer stamp, the algorithm id, and the context-metric score of 100 for operating margin. Week, month, quarter, and year change chips are numbers only when a citeable point-in-time history has at least four reviewed as-of points. Otherwise the chip is an em dash. Nothing in this brief is a price model, a sentiment score, or a Buy, Hold, or Sell.</p>
+
+<h2>What moves 76.5, and what leaves it</h2>
+<table>
+  <thead>
+    <tr><th>Event</th><th>Effect on this company</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>A new closed, dual-cited, reviewed revenue year</td>
+      <td>Enters the recency average as the newest year. The older years step down one rank. Revenue’s evidence weight is already at the cap of 5, so the cap stays 5.</td>
+    </tr>
+    <tr>
+      <td>A second margin year that passes the same gates</td>
+      <td>Margin leaves context and enters the composite at weight 2, against revenue at weight 5.</td>
+    </tr>
+    <tr>
+      <td>A corrected band, actual, quote, or date on a scored row</td>
+      <td>The period score is recomputed. A published move is appended to the score ledger the same day, with the same reason on the public changelog.</td>
+    </tr>
+    <tr>
+      <td>An analyst-set withdrawal, restatement, or definition shift, with a person and a source</td>
+      <td>Subtracts 15, 15, or 10. Keyword hits can suggest a flag. They do not subtract on their own.</td>
+    </tr>
+    <tr>
+      <td>A change to α, β, the beat floor, the width floor, or the evidence rule</td>
+      <td>A methodology change. It is ledgered, and it is written up in the scoring notes and on the changelog the same day.</td>
+    </tr>
+    <tr>
+      <td>The guidance profile, a revision count, a holdings file, a worksheet, or an analyst note</td>
+      <td>Leaves 76.5 unchanged. Those objects read the record or sit beside it.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h1>9. Reproducing it</h1>
+<p>The scorer is a pure function. The same rows produce the same 76.5, with no network call and no clock inside the arithmetic. From <span class="mono">backend/</span>:</p>
+<div class="formula">
+from app.data.hand_labeled import INFY, _stamp_dual_cited_reviewer<br>
+from app.data.seed import outcome_from_dict<br>
+from app.services.gci_scoring import compute_gci_v3_detail<br><br>
+rows = [outcome_from_dict(r) for r in _stamp_dual_cited_reviewer(INFY)]<br>
+print(compute_gci_v3_detail(rows, version="v4"))<br>
+<span class="small"># GciComputeResult(gci=76.5, version='v4', periods_used=5,</span><br>
+<span class="small">#   by_metric={'revenue_growth_cc_pct': 76.5},</span><br>
+<span class="small">#   context_metrics={'operating_margin_pct': 100.0},</span><br>
+<span class="small">#   weights_used={'revenue_growth_cc_pct': 5.0})</span>
+</div>
+<p>The reviewer stamp is applied by <span class="mono">_stamp_dual_cited_reviewer</span> to every closed row that already has both citations. On this file that stamp is <span class="mono">analyst:nv</span> and 29 September 2026. Rows that lack the promise citation are left unstamped and unscored.</p>
+
+<table>
+  <thead>
+    <tr><th>Piece</th><th>Where it lives</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Period score, recency, evidence weights, beat floor, width floor</td><td><span class="mono">backend/app/services/gci_scoring.py</span></td></tr>
+    <tr><td>Infosys rows, quotes, revisions, bases</td><td><span class="mono">backend/app/data/hand_labeled.py</span>, the <span class="mono">INFY</span> list</td></tr>
+    <tr><td>Who may score, and the tier</td><td><span class="mono">backend/app/services/score_policy.py</span></td></tr>
+    <tr><td>The descriptive profile</td><td><span class="mono">backend/app/services/guidance_profile.py</span></td></tr>
+    <tr><td>Metric direction</td><td><span class="mono">backend/app/data/metric_catalog.py</span>. These two metrics default to higher.</td></tr>
+    <tr><td>Methodology notes</td><td><span class="mono">docs/kb/03-scoring.md</span> and the public changelog</td></tr>
+    <tr><td>Tests that lock the v4 floor and the Infosys level</td><td><span class="mono">backend/tests/test_gci_scoring_v4.py</span>, <span class="mono">test_score_consistency.py</span></td></tr>
+  </tbody>
+</table>
+<p>The algorithm id on the dossier is <span class="mono">gci_scoring_v4</span>. The revision string is “v4.2 width floor + metric direction (2026-10-18)”. Switching the environment flag <span class="mono">INTELLENS_GCI_VERSION</span> selects an older engine. v4 is the published one. v3 uses the same decay and lets a large beat fall toward 0. v2 is an older heuristic. The 76.5 in this brief is v4.</p>
+<div class="note">
+  Constants, in one place. α = 0.35. β = 1.25. Beat floor = 60. Miss factor γ = 1.4. Recency λ = 0.15. A metric needs 2 closed periods to enter the composite when a deeper metric exists, and its weight is capped at 5. The percentage half-width floor is max(2% of the midpoint, 0.1 percentage point). Audit deductions, when a reviewer sets them, are 15, 15, and 10. The company figure is rounded to one decimal.
+</div>
+
+<h2>Source filings for the scored revenue rows</h2>
+<p>Each promise is the prior April results release. Each actual is the following April results release. Both are Form 6-K, Exhibit 99.1. The revision filings are the July, October, and January releases of the same form; they are on the row and are omitted from this table.</p>
+<table class="allow-break">
+  <thead>
+    <tr><th>Row</th><th>Role</th><th>Date</th><th>Quote</th><th>Filing</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>FY22</td><td>Promise</td><td>14 Apr 2021</td>
+      <td>Revenue growth guidance of 12%-14% in constant currency</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749121000030/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY22</td><td>Actual</td><td>13 Apr 2022</td>
+      <td>Revenues in CC terms grew by 19.7% YoY</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749122000020/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY23</td><td>Promise</td><td>13 Apr 2022</td>
+      <td>Revenue growth of 13%-15% in constant currency</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749122000020/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY23</td><td>Actual</td><td>13 Apr 2023</td>
+      <td>industry-leading growth of 15.4% in constant currency</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749123000027/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY24</td><td>Promise</td><td>13 Apr 2023</td>
+      <td>Revenue growth of 4%-7% in constant currency</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749123000027/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY24</td><td>Actual</td><td>18 Apr 2024</td>
+      <td>Revenues in CC terms grew by 1.4% YoY</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749124000016/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY24 margin</td><td>Promise</td><td>13 Apr 2023</td>
+      <td>operating margin guidance of 20%-22% for FY24</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749123000027/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY24 margin</td><td>Actual</td><td>18 Apr 2024</td>
+      <td>operating margin of 20.7%</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749124000016/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY25</td><td>Promise</td><td>18 Apr 2024</td>
+      <td>Revenue growth of 1%-3% in constant currency</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749124000016/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY25</td><td>Actual</td><td>17 Apr 2025</td>
+      <td>growth of 4.2% in constant currency</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749125000010/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY26</td><td>Promise</td><td>17 Apr 2025</td>
+      <td>Revenue growth of 0%-3% in constant currency</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749125000010/exv99w01.htm</td>
+    </tr>
+    <tr>
+      <td>FY26</td><td>Actual</td><td>23 Apr 2026</td>
+      <td>growth of 3.1% in constant currency</td>
+      <td class="src">sec.gov/Archives/edgar/data/1067491/000106749126000018/exv99w01.htm</td>
+    </tr>
+  </tbody>
+</table>
+<p class="small">Prepared for the CEO and the CTO of Ocotillo Innovation Private Limited. Figures match a v4 run of the hand-labeled Infosys rows on 25 October 2026. The published company level is 76.5, tier deep, algorithm gci_scoring_v4, revision v4.2. The January-range column and the FY24 in-band sensitivity are calculations on that file so the design can be seen. They are not second published levels.</p>
+</td></tr></tbody>
+</table>
+</body>
+</html>

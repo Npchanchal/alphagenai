@@ -1,16 +1,21 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-  fetchLabelCompanies,
+  fetchLabelCandidates,
   fetchLabelDrafts,
+  postLabelCandidatePromote,
   postLabelDraft,
   postLabelDraftAction,
   postLabelImportCsv,
+  type LabelAiCandidate,
   type LabelDraft,
+  withRateLimitRetry,
 } from "../lib/api";
 import { trackEvent } from "../lib/analytics";
 import { useSourceViewer } from "../lib/SourceViewerContext";
 import { withTextHighlight } from "../lib/sourceHighlight";
 import { metricDisplayName, metricUnit } from "../lib/score";
+import { useI18n } from "../i18n";
 import Toast from "./Toast";
 
 const METRICS = [
@@ -23,11 +28,18 @@ const METRICS = [
 
 const PERIODS = ["FY24", "FY25", "FY26", "Q1FY26", "Q2FY26", "Q3FY26", "Q4FY26"];
 
-type QueueCompany = {
-  company_id: string;
-  ticker: string;
-  name: string;
-  data_quality: string;
+type Edits = {
+  period?: string;
+  guided_low?: string;
+  guided_high?: string;
+  actual_value?: string;
+};
+
+type Props = {
+  companyId: string;
+  /** review = AI matrix + drafts; hand = blank form only */
+  mode?: "review" | "hand";
+  companyLabel?: string;
 };
 
 function statusLabel(status: string): string {
@@ -49,7 +61,11 @@ function draftReadyToSubmit(d: LabelDraft): boolean {
   return Boolean(d.source_url?.trim() && d.quote_span?.trim());
 }
 
-function formatBand(d: LabelDraft): string {
+function formatBand(d: {
+  guided_low?: number | null;
+  guided_high?: number | null;
+  guided_value?: number | null;
+}): string {
   const low = d.guided_low;
   const high = d.guided_high;
   if (low != null && high != null) {
@@ -61,10 +77,24 @@ function formatBand(d: LabelDraft): string {
   return "—";
 }
 
-/** In-Desk hand-label drafts — never invent actuals; two-person accept. */
-export default function LabelWorkbench({ companyId }: { companyId: string }) {
+function sourceFor(c: LabelAiCandidate): { url: string; quote: string } {
+  const url = (c.guidance_source_url || c.source_url || "").trim();
+  const quote = (c.guidance_quote || c.quote_span || c.guided_text || "").trim();
+  return { url, quote };
+}
+
+/** AI extract review matrix + hand-label drafts. Owner: /labeling/:companyId. */
+export default function LabelWorkbench({
+  companyId,
+  mode = "review",
+  companyLabel,
+}: Props) {
+  const { t } = useI18n();
   const { openSource } = useSourceViewer();
-  const [queue, setQueue] = useState<QueueCompany[]>([]);
+  const [candidates, setCandidates] = useState<LabelAiCandidate[]>([]);
+  const [skipped, setSkipped] = useState<Set<string>>(() => new Set());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [edits, setEdits] = useState<Edits>({});
   const [drafts, setDrafts] = useState<LabelDraft[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<"info" | "good" | "bad">("info");
@@ -86,14 +116,14 @@ export default function LabelWorkbench({ companyId }: { companyId: string }) {
 
   const unitHint = metricUnit(form.metric);
   const unitSuffix = unitHint === "pct" ? "%" : unitHint ? ` (${unitHint})` : "";
-
   const citeReady = Boolean(form.source_url.trim() && form.quote_span.trim());
   const numbersReady = Boolean(form.guided_low || form.guided_high || form.guided_text.trim());
   const companyReady = Boolean(form.company_id.trim());
+  const displayLabel = companyLabel || companyId.toUpperCase();
 
-  const selectedCompany = useMemo(
-    () => queue.find((c) => c.company_id === form.company_id),
-    [queue, form.company_id],
+  const visibleCandidates = useMemo(
+    () => candidates.filter((c) => !skipped.has(c.candidate_id)),
+    [candidates, skipped],
   );
 
   const filteredDrafts = useMemo(() => {
@@ -102,16 +132,30 @@ export default function LabelWorkbench({ companyId }: { companyId: string }) {
   }, [drafts, statusFilter]);
 
   const reload = useCallback(async () => {
-    const [q, d] = await Promise.all([
-      fetchLabelCompanies(),
-      fetchLabelDrafts({ companyId: form.company_id || companyId }),
+    const cid = companyId;
+    if (mode === "hand") {
+      const d = await withRateLimitRetry(() => fetchLabelDrafts({ companyId: cid }));
+      setDrafts(d.drafts || []);
+      setCandidates([]);
+      return;
+    }
+    const [d, c] = await Promise.all([
+      withRateLimitRetry(() => fetchLabelDrafts({ companyId: cid })),
+      withRateLimitRetry(() =>
+        fetchLabelCandidates(cid).catch(() => ({
+          count: 0,
+          candidates: [] as LabelAiCandidate[],
+        })),
+      ),
     ]);
-    setQueue(q.companies || []);
     setDrafts(d.drafts || []);
-  }, [companyId, form.company_id]);
+    setCandidates(c.candidates || []);
+  }, [companyId, mode]);
 
   useEffect(() => {
     setForm((f) => ({ ...f, company_id: companyId }));
+    setSkipped(new Set());
+    setEditingId(null);
   }, [companyId]);
 
   useEffect(() => {
@@ -143,9 +187,7 @@ export default function LabelWorkbench({ companyId }: { companyId: string }) {
         source_ref: form.source_ref,
       });
       flash(
-        citeReady
-          ? "Draft saved. You can submit it for a second reviewer."
-          : "Draft saved. Add the source link and quote, then submit.",
+        citeReady ? t("ui.LabelWorkbench.draftSavedCite") : t("ui.LabelWorkbench.draftSaved"),
         "good",
       );
       setForm((f) => ({
@@ -173,10 +215,10 @@ export default function LabelWorkbench({ companyId }: { companyId: string }) {
       if (action === "submit") trackEvent("label_submit");
       flash(
         action === "submit"
-          ? "Submitted for review"
+          ? t("ui.LabelWorkbench.submitted")
           : action === "accept"
-            ? "Accepted — outcome recorded"
-            : "Sent back for changes",
+            ? t("ui.LabelWorkbench.accepted")
+            : t("ui.LabelWorkbench.sentBack"),
         action === "reject" ? "info" : "good",
       );
       await reload();
@@ -187,352 +229,461 @@ export default function LabelWorkbench({ companyId }: { companyId: string }) {
     }
   }
 
+  async function approveCandidate(c: LabelAiCandidate) {
+    setBusy(true);
+    try {
+      const payload: Record<string, unknown> = {};
+      if (editingId === c.candidate_id) {
+        if (edits.period?.trim()) payload.period = edits.period.trim();
+        if (edits.guided_low !== undefined && edits.guided_low !== "") {
+          payload.guided_low = Number(edits.guided_low);
+        }
+        if (edits.guided_high !== undefined && edits.guided_high !== "") {
+          payload.guided_high = Number(edits.guided_high);
+        }
+        if (edits.actual_value !== undefined && edits.actual_value !== "") {
+          payload.actual_value = Number(edits.actual_value);
+        }
+      }
+      await postLabelCandidatePromote({
+        company_id: c.company_id || companyId,
+        candidate_id: c.candidate_id,
+        edits: Object.keys(payload).length ? payload : undefined,
+      });
+      flash(t("ui.LabelWorkbench.promoted"), "good");
+      setEditingId(null);
+      setEdits({});
+      await reload();
+    } catch (err) {
+      flash((err as Error).message, "bad");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openCandidateSource(c: LabelAiCandidate) {
+    const { url, quote } = sourceFor(c);
+    if (!url) {
+      flash(t("ui.LabelWorkbench.noSourceUrl"), "info");
+      return;
+    }
+    openSource({
+      title: `${c.period} ${metricDisplayName(c.metric)}`,
+      source_url: url,
+      highlight_url: withTextHighlight(url, quote),
+      quote,
+    });
+  }
+
+  const draftsBlock = (
+    <section className="label-wb__drafts" aria-labelledby="label-wb-drafts">
+      <div className="label-wb__drafts-head">
+        <h3 id="label-wb-drafts" style={{ margin: 0 }}>
+          {t("ui.LabelWorkbench.draftsTitle")}
+        </h3>
+        <div className="label-wb__filters" role="group" aria-label={t("ui.LabelWorkbench.filterDrafts")}>
+          {(
+            [
+              ["all", t("ui.LabelWorkbench.filterAll")],
+              ["draft", t("ui.LabelWorkbench.filterDraftsOnly")],
+              ["submitted", t("ui.LabelWorkbench.filterInReview")],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`label-wb__filter${statusFilter === id ? " is-active" : ""}`}
+              onClick={() => setStatusFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filteredDrafts.length === 0 ? (
+        <p className="muted" data-testid="label-draft-empty">
+          {t("ui.LabelWorkbench.draftsEmpty")}
+        </p>
+      ) : (
+        <ul className="label-wb__draft-list" data-testid="label-draft-list">
+          {filteredDrafts.map((d) => {
+            const ready = draftReadyToSubmit(d);
+            return (
+              <li key={d.id} className="label-wb__draft" data-testid={`label-draft-${d.id}`}>
+                <div className="label-wb__draft-main">
+                  <div className="label-wb__draft-title">
+                    <strong>
+                      {d.period} · {metricDisplayName(d.metric)}
+                    </strong>
+                    <span className={`pill label-wb__status label-wb__status--${d.status}`}>
+                      {statusLabel(d.status)}
+                    </span>
+                  </div>
+                  <p className="muted label-wb__draft-meta">
+                    Guided {formatBand(d)}
+                    {d.actual_value != null ? ` · Actual ${d.actual_value}` : " · Actual pending"}
+                    {!ready && d.status === "draft" ? " · Needs source + quote" : ""}
+                  </p>
+                  {d.quote_span ? <p className="label-wb__draft-quote">“{d.quote_span}”</p> : null}
+                </div>
+                <div className="label-wb__draft-actions">
+                  {d.source_url ? (
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() =>
+                        openSource({
+                          title: `${d.period} ${metricDisplayName(d.metric)}`,
+                          source_url: d.source_url || "",
+                          highlight_url: withTextHighlight(d.source_url || "", d.quote_span || ""),
+                          quote: d.quote_span || "",
+                        })
+                      }
+                    >
+                      {t("ui.LabelWorkbench.openSource")}
+                    </button>
+                  ) : null}
+                  {d.status === "draft" && (
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      disabled={!ready || busy}
+                      title={ready ? t("ui.LabelWorkbench.submitHint") : t("ui.LabelWorkbench.needCite")}
+                      onClick={() => void runAction(d.id, "submit")}
+                    >
+                      {t("ui.LabelWorkbench.submit")}
+                    </button>
+                  )}
+                  {d.status === "submitted" && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={busy}
+                        onClick={() => void runAction(d.id, "accept")}
+                      >
+                        {t("ui.LabelWorkbench.accept")}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        disabled={busy}
+                        onClick={() => void runAction(d.id, "reject")}
+                      >
+                        {t("ui.LabelWorkbench.sendBack")}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+
+  const handForm = (
+    <form className="label-wb__form" onSubmit={onCreate} data-testid="label-hand-form">
+      <div className="label-wb__grid">
+        <label>
+          {t("ui.LabelWorkbench.company")}
+          <input value={displayLabel} disabled readOnly data-testid="label-company-select" />
+        </label>
+        <label>
+          {t("ui.LabelWorkbench.colPeriod")}
+          <input
+            list="label-wb-periods"
+            value={form.period}
+            onChange={(e) => setForm({ ...form, period: e.target.value })}
+            placeholder="FY25"
+            required
+            data-testid="label-period"
+          />
+          <datalist id="label-wb-periods">
+            {PERIODS.map((p) => (
+              <option key={p} value={p} />
+            ))}
+          </datalist>
+        </label>
+        <label>
+          {t("ui.LabelWorkbench.colMetric")}
+          <select
+            value={form.metric}
+            onChange={(e) => setForm({ ...form, metric: e.target.value })}
+            data-testid="label-metric"
+          >
+            {METRICS.map((m) => (
+              <option key={m} value={m}>
+                {metricDisplayName(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="label-wb__grid label-wb__grid--nums">
+        <label>
+          {t("ui.LabelWorkbench.guidedLow")}
+          {unitSuffix}
+          <input
+            inputMode="decimal"
+            value={form.guided_low}
+            onChange={(e) => setForm({ ...form, guided_low: e.target.value })}
+            data-testid="label-guided-low"
+          />
+        </label>
+        <label>
+          {t("ui.LabelWorkbench.guidedHigh")}
+          {unitSuffix}
+          <input
+            inputMode="decimal"
+            value={form.guided_high}
+            onChange={(e) => setForm({ ...form, guided_high: e.target.value })}
+            data-testid="label-guided-high"
+          />
+        </label>
+        <label>
+          {t("ui.LabelWorkbench.colActual")}
+          {unitSuffix}
+          <input
+            inputMode="decimal"
+            value={form.actual_value}
+            onChange={(e) => setForm({ ...form, actual_value: e.target.value })}
+            data-testid="label-actual"
+          />
+        </label>
+      </div>
+      <label className="label-wb__full">
+        {t("ui.LabelWorkbench.sourceUrl")}
+        <input
+          type="url"
+          value={form.source_url}
+          onChange={(e) => setForm({ ...form, source_url: e.target.value })}
+          data-testid="label-source-url"
+        />
+      </label>
+      <label className="label-wb__full">
+        {t("ui.LabelWorkbench.quote")}
+        <textarea
+          value={form.quote_span}
+          onChange={(e) => setForm({ ...form, quote_span: e.target.value })}
+          rows={2}
+          maxLength={200}
+          data-testid="label-quote"
+        />
+      </label>
+      <div className="label-wb__actions">
+        <button type="submit" className="btn-primary" disabled={busy || !companyReady || !numbersReady}>
+          {busy ? t("ui.LabelWorkbench.saving") : t("ui.LabelWorkbench.saveDraft")}
+        </button>
+      </div>
+    </form>
+  );
+
+  if (mode === "hand") {
+    return (
+      <div className="panel desk-panel label-wb" data-testid="label-workbench">
+        <Toast message={toast} tone={toastTone} onDismiss={() => setToast(null)} />
+        <p className="muted">{t("ui.LabelWorkbench.addHandHint")}</p>
+        {handForm}
+        {draftsBlock}
+      </div>
+    );
+  }
+
   return (
     <div className="panel desk-panel label-wb" data-testid="label-workbench">
       <Toast message={toast} tone={toastTone} onDismiss={() => setToast(null)} />
 
       <header className="label-wb__header">
         <div>
-          <h2 style={{ marginTop: 0, marginBottom: 6 }}>Record a guidance outcome</h2>
-          <p className="muted label-wb__lede">
-            Copy the guided range and the reported result from the IR filing. A second reviewer must
-            accept before it can score. Never invent actuals.
-          </p>
+          <h2 style={{ marginTop: 0, marginBottom: 6 }}>{t("ui.LabelWorkbench.title")}</h2>
+          <p className="muted label-wb__lede">{t("ui.LabelWorkbench.lede")}</p>
         </div>
-        <ol className="label-wb__steps" aria-label="Labeling steps">
-          <li className={companyReady ? "is-done" : "is-active"}>
-            <span className="label-wb__step-num">1</span>
-            Company
-          </li>
-          <li className={numbersReady ? "is-done" : companyReady ? "is-active" : ""}>
-            <span className="label-wb__step-num">2</span>
-            Numbers
-          </li>
-          <li className={citeReady ? "is-done" : numbersReady ? "is-active" : ""}>
-            <span className="label-wb__step-num">3</span>
-            Source
-          </li>
-        </ol>
       </header>
 
-      {queue.length > 0 && (
-        <div className="label-wb__queue" data-testid="label-company-queue">
-          <div className="field-label">Needs labeling</div>
-          <div className="label-wb__chips" role="list">
-            {queue.slice(0, 12).map((c) => (
-              <button
-                key={c.company_id}
-                type="button"
-                role="listitem"
-                className={`label-wb__chip${form.company_id === c.company_id ? " is-active" : ""}`}
-                onClick={() => setForm((f) => ({ ...f, company_id: c.company_id }))}
-                title={c.name}
-              >
-                {c.ticker}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <form className="label-wb__form" onSubmit={onCreate}>
-        <section className="label-wb__section" aria-labelledby="label-wb-who">
-          <h3 id="label-wb-who" className="label-wb__section-title">
-            1 · Which company and period?
+      <section className="label-wb__matrix-wrap" aria-labelledby="label-wb-matrix">
+        <div className="label-wb__matrix-head">
+          <h3 id="label-wb-matrix" style={{ margin: 0 }}>
+            {t("ui.LabelWorkbench.matrixTitle")}
           </h3>
-          <div className="label-wb__grid">
-            <label>
-              Company
-              <select
-                value={form.company_id}
-                onChange={(e) => setForm({ ...form, company_id: e.target.value })}
-                required
-                data-testid="label-company-select"
-              >
-                {selectedCompany || !form.company_id ? null : (
-                  <option value={form.company_id}>{form.company_id}</option>
-                )}
-                {queue.map((c) => (
-                  <option key={c.company_id} value={c.company_id}>
-                    {c.ticker} — {c.name}
-                  </option>
-                ))}
-                {queue.length === 0 && form.company_id ? (
-                  <option value={form.company_id}>{form.company_id}</option>
-                ) : null}
-              </select>
-            </label>
-            <label>
-              Period
-              <input
-                list="label-wb-periods"
-                value={form.period}
-                onChange={(e) => setForm({ ...form, period: e.target.value })}
-                placeholder="FY25"
-                required
-                data-testid="label-period"
-              />
-              <datalist id="label-wb-periods">
-                {PERIODS.map((p) => (
-                  <option key={p} value={p} />
-                ))}
-              </datalist>
-            </label>
-            <label>
-              Metric
-              <select
-                value={form.metric}
-                onChange={(e) => setForm({ ...form, metric: e.target.value })}
-                data-testid="label-metric"
-              >
-                {METRICS.map((m) => (
-                  <option key={m} value={m}>
-                    {metricDisplayName(m)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section className="label-wb__section" aria-labelledby="label-wb-nums">
-          <h3 id="label-wb-nums" className="label-wb__section-title">
-            2 · What did management guide, and what was delivered?
-          </h3>
-          <div className="label-wb__grid label-wb__grid--nums">
-            <label>
-              Guided low{unitSuffix}
-              <input
-                inputMode="decimal"
-                value={form.guided_low}
-                onChange={(e) => setForm({ ...form, guided_low: e.target.value })}
-                placeholder="e.g. 5"
-                data-testid="label-guided-low"
-              />
-            </label>
-            <label>
-              Guided high{unitSuffix}
-              <input
-                inputMode="decimal"
-                value={form.guided_high}
-                onChange={(e) => setForm({ ...form, guided_high: e.target.value })}
-                placeholder="e.g. 8"
-                data-testid="label-guided-high"
-              />
-            </label>
-            <label>
-              Actual{unitSuffix}
-              <input
-                inputMode="decimal"
-                value={form.actual_value}
-                onChange={(e) => setForm({ ...form, actual_value: e.target.value })}
-                placeholder="Leave blank if period still open"
-                data-testid="label-actual"
-              />
-            </label>
-          </div>
-          <label className="label-wb__full">
-            Short description of the guidance (optional)
-            <input
-              value={form.guided_text}
-              onChange={(e) => setForm({ ...form, guided_text: e.target.value })}
-              placeholder="e.g. Revenue growth guidance of 5–8%"
-            />
-          </label>
-        </section>
-
-        <section className="label-wb__section" aria-labelledby="label-wb-cite">
-          <h3 id="label-wb-cite" className="label-wb__section-title">
-            3 · Cite the source
-          </h3>
-          <p className="muted label-wb__hint">
-            Paste a short quote from the filing and the page URL. Both are required before submit.
-          </p>
-          <label className="label-wb__full">
-            Source URL
-            <input
-              type="url"
-              value={form.source_url}
-              onChange={(e) => setForm({ ...form, source_url: e.target.value })}
-              placeholder="https://…"
-              data-testid="label-source-url"
-            />
-          </label>
-          <label className="label-wb__full">
-            Quote from the filing
-            <textarea
-              value={form.quote_span}
-              onChange={(e) => setForm({ ...form, quote_span: e.target.value })}
-              rows={2}
-              maxLength={200}
-              placeholder="Exact words from the IR page or transcript (≤200 chars)"
-              data-testid="label-quote"
-            />
-          </label>
-          <label className="label-wb__full">
-            Source note (optional)
-            <input
-              value={form.source_ref}
-              onChange={(e) => setForm({ ...form, source_ref: e.target.value })}
-              placeholder="e.g. Q4FY25 results press release, p. 3"
-            />
-          </label>
-          <ul className="label-wb__checklist" aria-label="Ready to submit checklist">
-            <li className={form.source_url.trim() ? "is-ok" : ""}>
-              {form.source_url.trim() ? "✓" : "○"} Source URL
-            </li>
-            <li className={form.quote_span.trim() ? "is-ok" : ""}>
-              {form.quote_span.trim() ? "✓" : "○"} Quote
-            </li>
-            <li className={numbersReady ? "is-ok" : ""}>
-              {numbersReady ? "✓" : "○"} Guided numbers or description
-            </li>
-          </ul>
-        </section>
-
-        <div className="label-wb__actions">
-          <button type="submit" className="btn-primary" disabled={busy || !companyReady}>
-            {busy ? "Saving…" : "Save draft"}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={!form.source_url}
-            onClick={() =>
-              openSource({
-                title: `${form.period} ${metricDisplayName(form.metric)}`,
-                source_url: form.source_url,
-                highlight_url: withTextHighlight(form.source_url, form.quote_span),
-                quote: form.quote_span,
-              })
-            }
-          >
-            Open source beside
-          </button>
-        </div>
-      </form>
-
-      <section className="label-wb__drafts" aria-labelledby="label-wb-drafts">
-        <div className="label-wb__drafts-head">
-          <h3 id="label-wb-drafts" style={{ margin: 0 }}>
-            Your drafts
-          </h3>
-          <div className="label-wb__filters" role="group" aria-label="Filter drafts">
-            {(
-              [
-                ["all", "All"],
-                ["draft", "Drafts"],
-                ["submitted", "In review"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={`label-wb__filter${statusFilter === id ? " is-active" : ""}`}
-                onClick={() => setStatusFilter(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {t("ui.LabelWorkbench.matrixCount", { n: visibleCandidates.length })}
+          </span>
         </div>
 
-        {filteredDrafts.length === 0 ? (
-          <p className="muted" data-testid="label-draft-empty">
-            No drafts yet for this company. Save one above.
+        {visibleCandidates.length === 0 ? (
+          <p className="muted" data-testid="label-candidates-empty">
+            {t("ui.LabelWorkbench.matrixEmpty")}{" "}
+            <Link to={`/labeling/${encodeURIComponent(companyId)}/hand`}>
+              {t("ui.LabelWorkbench.addHandRow")}
+            </Link>
+            {" · "}
+            <Link to={`/desk?tab=review&company=${encodeURIComponent(companyId)}`}>
+              {t("ui.LabelWorkbench.openDeskReview")}
+            </Link>
           </p>
         ) : (
-          <ul className="label-wb__draft-list" data-testid="label-draft-list">
-            {filteredDrafts.map((d) => {
-              const ready = draftReadyToSubmit(d);
-              return (
-                <li key={d.id} className="label-wb__draft" data-testid={`label-draft-${d.id}`}>
-                  <div className="label-wb__draft-main">
-                    <div className="label-wb__draft-title">
-                      <strong>
-                        {d.period} · {metricDisplayName(d.metric)}
-                      </strong>
-                      <span className={`pill label-wb__status label-wb__status--${d.status}`}>
-                        {statusLabel(d.status)}
-                      </span>
-                    </div>
-                    <p className="muted label-wb__draft-meta">
-                      Guided {formatBand(d)}
-                      {d.actual_value != null ? ` · Actual ${d.actual_value}` : " · Actual pending"}
-                      {!ready && d.status === "draft" ? " · Needs source + quote" : ""}
-                    </p>
-                    {d.quote_span ? (
-                      <p className="label-wb__draft-quote">“{d.quote_span}”</p>
-                    ) : null}
-                  </div>
-                  <div className="label-wb__draft-actions">
-                    {d.source_url ? (
-                      <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() =>
-                          openSource({
-                            title: `${d.period} ${metricDisplayName(d.metric)}`,
-                            source_url: d.source_url || "",
-                            highlight_url: withTextHighlight(d.source_url || "", d.quote_span || ""),
-                            quote: d.quote_span || "",
-                          })
-                        }
-                      >
-                        Source
-                      </button>
-                    ) : null}
-                    {d.status === "draft" && (
-                      <button
-                        type="button"
-                        className="btn-primary"
-                        disabled={!ready || busy}
-                        title={ready ? "Send to a second reviewer" : "Add source URL and quote first"}
-                        onClick={() => void runAction(d.id, "submit")}
-                      >
-                        Submit for review
-                      </button>
-                    )}
-                    {d.status === "submitted" && (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          disabled={busy}
-                          onClick={() => void runAction(d.id, "accept")}
-                        >
-                          Accept
-                        </button>
+          <div className="label-wb__table-wrap">
+            <table className="admin-table label-wb__matrix" data-testid="label-candidates-table">
+              <thead>
+                <tr>
+                  <th>{t("ui.LabelWorkbench.colPeriod")}</th>
+                  <th>{t("ui.LabelWorkbench.colMetric")}</th>
+                  <th>{t("ui.LabelWorkbench.colGuided")}</th>
+                  <th>{t("ui.LabelWorkbench.colActual")}</th>
+                  <th>{t("ui.LabelWorkbench.colQuote")}</th>
+                  <th>{t("ui.LabelWorkbench.colSource")}</th>
+                  <th>{t("ui.LabelWorkbench.colDecision")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleCandidates.map((c) => {
+                  const editing = editingId === c.candidate_id;
+                  const { url } = sourceFor(c);
+                  return (
+                    <tr key={c.candidate_id} data-testid={`label-candidate-${c.candidate_id}`}>
+                      <td>
+                        {editing ? (
+                          <input
+                            value={edits.period ?? c.period}
+                            onChange={(e) => setEdits((x) => ({ ...x, period: e.target.value }))}
+                            aria-label={t("ui.LabelWorkbench.colPeriod")}
+                          />
+                        ) : (
+                          c.period
+                        )}
+                      </td>
+                      <td>{metricDisplayName(c.metric)}</td>
+                      <td>
+                        {editing ? (
+                          <span className="label-wb__edit-band">
+                            <input
+                              inputMode="decimal"
+                              value={edits.guided_low ?? String(c.guided_low ?? "")}
+                              onChange={(e) =>
+                                setEdits((x) => ({ ...x, guided_low: e.target.value }))
+                              }
+                              aria-label={t("ui.LabelWorkbench.colGuided")}
+                              placeholder="low"
+                            />
+                            <span>–</span>
+                            <input
+                              inputMode="decimal"
+                              value={edits.guided_high ?? String(c.guided_high ?? "")}
+                              onChange={(e) =>
+                                setEdits((x) => ({ ...x, guided_high: e.target.value }))
+                              }
+                              aria-label={t("ui.LabelWorkbench.colGuided")}
+                              placeholder="high"
+                            />
+                          </span>
+                        ) : (
+                          formatBand(c)
+                        )}
+                      </td>
+                      <td>
+                        {editing ? (
+                          <input
+                            inputMode="decimal"
+                            value={edits.actual_value ?? String(c.actual_value ?? "")}
+                            onChange={(e) =>
+                              setEdits((x) => ({ ...x, actual_value: e.target.value }))
+                            }
+                            aria-label={t("ui.LabelWorkbench.colActual")}
+                            placeholder="—"
+                          />
+                        ) : c.actual_value != null ? (
+                          String(c.actual_value)
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="label-wb__quote-cell">
+                        {c.guided_text || c.quote_span ? (
+                          <span title={c.guided_text || c.quote_span || ""}>
+                            “{(c.quote_span || c.guided_text || "").slice(0, 80)}
+                            {(c.guided_text || "").length > 80 ? "…" : ""}”
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td>
                         <button
                           type="button"
                           className="btn-ghost"
-                          disabled={busy}
-                          onClick={() => void runAction(d.id, "reject")}
+                          disabled={!url}
+                          onClick={() => openCandidateSource(c)}
                         >
-                          Send back
+                          {t("ui.LabelWorkbench.openSource")}
                         </button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                      </td>
+                      <td>
+                        <div className="label-wb__decision">
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            disabled={busy}
+                            onClick={() => void approveCandidate(c)}
+                          >
+                            {t("ui.LabelWorkbench.approve")}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            onClick={() => {
+                              if (editing) {
+                                setEditingId(null);
+                                setEdits({});
+                              } else {
+                                setEditingId(c.candidate_id);
+                                setEdits({
+                                  period: c.period,
+                                  guided_low: c.guided_low != null ? String(c.guided_low) : "",
+                                  guided_high: c.guided_high != null ? String(c.guided_high) : "",
+                                  actual_value: c.actual_value != null ? String(c.actual_value) : "",
+                                });
+                              }
+                            }}
+                          >
+                            {editing ? t("ui.LabelWorkbench.cancelEdit") : t("ui.LabelWorkbench.edit")}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            onClick={() => setSkipped((prev) => new Set(prev).add(c.candidate_id))}
+                          >
+                            {t("ui.LabelWorkbench.skip")}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
+      {draftsBlock}
+
+      <p className="label-wb__hand-link muted">
+        <Link to={`/labeling/${encodeURIComponent(companyId)}/hand`}>
+          {t("ui.LabelWorkbench.addHandRow")}
+        </Link>
+      </p>
+
       <details className="label-wb__advanced">
-        <summary>Bulk import from CSV</summary>
-        <p className="muted">
-          Paste rows with company, period, metric, guided band, actual, source URL and quote. Each
-          row becomes a draft and still needs a second reviewer.
-        </p>
+        <summary>{t("ui.LabelWorkbench.bulkCsv")}</summary>
+        <p className="muted">{t("ui.LabelWorkbench.bulkCsvHint")}</p>
         <textarea
           value={csv}
           onChange={(e) => setCsv(e.target.value)}
           rows={4}
           className="label-wb__csv"
-          placeholder="company_id,ticker,period,metric,guided_low,guided_high,actual_value,…"
           data-testid="label-csv"
         />
         <button
@@ -542,13 +693,13 @@ export default function LabelWorkbench({ companyId }: { companyId: string }) {
           onClick={() => {
             void postLabelImportCsv(csv)
               .then((res) => {
-                flash(`Imported ${res.created} draft(s)`, "good");
+                flash(t("ui.LabelWorkbench.imported", { n: res.created }), "good");
                 return reload();
               })
               .catch((e) => flash((e as Error).message, "bad"));
           }}
         >
-          Import as drafts
+          {t("ui.LabelWorkbench.importDrafts")}
         </button>
       </details>
     </div>

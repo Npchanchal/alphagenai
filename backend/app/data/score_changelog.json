@@ -2,6 +2,18 @@
   "note": "Public GCI changelog. Mirrors the Methodology changelog table in docs/kb/03-scoring.md. Every entry that moves a published number has matching rows in score_ledger.jsonl.",
   "entries": [
     {
+      "date": "2026-12-05",
+      "reason": "methodology",
+      "companies": ["infy", "cipla"],
+      "change": "GCI Integrity v1 is the published headline: a proper range score on the opening guided band (width charge and distance outside the range; later revisions do not replace the promise). Infosys 76.5 → 80.0 (deep). Cipla 65.5 → 76.2 (provisional). Classic v4 remains available for comparison only. Companion indexes (bias, setting, revision discipline, continuity) stay beside the level and are not part of it."
+    },
+    {
+      "date": "2026-11-21",
+      "reason": "methodology",
+      "companies": [],
+      "change": "Filing reads are on again for the NSE and BSE filings already stored. The reader is gpt-oss-120b. A quote counts only when it appears in the filing. New matches stay provisional and are not ranked. Research search ranks those filings with Amazon Titan embeddings. Published hand-labeled levels are unchanged."
+    },
+    {
       "date": "2026-11-17",
       "reason": "data_correction",
       "companies": ["axisbank", "adani_ports", "apollohosp", "hdfclife"],

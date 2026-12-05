@@ -119,6 +119,10 @@ class GuidanceOutcome:
     relevance_reason: Optional[str] = None
     #: Formula-graph edge {metric, part, default_class, formulas}; audit only.
     formula_link: Optional[Dict[str, Any]] = field(default=None, hash=False)
+    #: quant | qual | discovery — GRIL track (not the GCI scorer).
+    track: Optional[str] = None
+    #: Qual direction: up | down | same (distinct from metric beat direction).
+    guidance_direction: Optional[str] = None
 
 
 @dataclass
@@ -147,7 +151,15 @@ def scorer_version(override: Optional[str] = None) -> str:
 
 
 def algorithm_id(override: Optional[str] = None) -> str:
-    return f"gci_scoring_{scorer_version(override)}"
+    """Published algorithm id. When Integrity is approved it is the public level; Classic stays comparable."""
+    if override:
+        raw = str(override).strip()
+        if raw.startswith("gci_"):
+            return raw
+        return f"gci_scoring_{scorer_version(raw)}"
+    if INTEGRITY_ENGINE_APPROVED:
+        return INTEGRITY_ALGORITHM_ID
+    return f"gci_scoring_{scorer_version()}"
 
 
 def _band(outcome: GuidanceOutcome) -> Tuple[float, float]:
@@ -717,57 +729,106 @@ CORE_REVISION = "core v2.4 shadow r2 (2026-11-10)"
 #: Flip only together with a ledger snapshot and a methodology changelog entry.
 CORE_ENGINE_APPROVED = False
 
+#: GCI Integrity — proper-range opening-band headline (published). Plan: ``docs/PLAN_GCI_INTEGRITY.md``.
+INTEGRITY_ALGORITHM_ID = "gci_integrity_v1"
+#: Published only with gate 8 impact table reviewed, ledger rows for every moved level, and a
+#: same-day methodology changelog entry (rule ``index-integrity``). Plan: PLAN_GCI_INTEGRITY.
+INTEGRITY_ENGINE_APPROVED = True
+INTEGRITY_ALPHA = 0.2
+INTEGRITY_REVISION = "integrity v1 proper-range opening band (2026-12-05)"
+INTEGRITY_WIDTH_CHARGE = 0.1  # α/2
+INTEGRITY_POINTS_PER_UNIT = 12.5
+INTEGRITY_ALLOWANCE = 0.2  # width_charge × typical 2 pp range until CAL-INT-01 family medians
+INTEGRITY_MISS_EXTRA = 0.0
+INTEGRITY_HALF_LIFE = 3.0
+INTEGRITY_METRIC_WEIGHT_CAP = 5
+INTEGRITY_MIN_PERIODS = 2
+INTEGRITY_ROLLUP = {
+    "vintage": "opening",
+    "half_life_periods": INTEGRITY_HALF_LIFE,
+    "metric_weight_cap": INTEGRITY_METRIC_WEIGHT_CAP,
+    "min_periods_per_metric": INTEGRITY_MIN_PERIODS,
+    "weight_by_confidence": False,
+    "audit_deduction": True,
+}
+
 #: One display name per GCI method. ``code`` is what a customer may pass as ``ruleset``;
 #: the version stays beside the name so a citation names the exact method. Renaming a
 #: method changes no number, but the name must stay the same for the life of its algorithm id.
 GCI_METHODS: Tuple[Dict[str, Any], ...] = (
     {
+        "code": "integrity",
+        "name": "GCI Verity",
+        "version": "v1",
+        "algorithm_id": INTEGRITY_ALGORITHM_ID,
+        "ruleset": None,
+        "status": "published" if INTEGRITY_ENGINE_APPROVED else "shadow",
+        "when_to_use": "Public and citable company level — dossiers, Screener, Snapshot.",
+        "summary": (
+            "The published level: proper range score on the opening guided band (width charge + distance "
+            "outside). Later walk-downs do not rewrite the promise; companions diagnose bias and withdrawals."
+            if INTEGRITY_ENGINE_APPROVED
+            else "Proper range score on the opening band: width charge and distance outside, no sandbag "
+            "or empty-range reward. Shadow until gate 8; companions diagnose bias, walk-downs and withdrawals."
+        ),
+    },
+    {
         "code": "classic",
-        "name": "GCI Classic",
+        "name": "GCI Canon",
         "version": "v4",
         "algorithm_id": "gci_scoring_v4",
         "ruleset": None,
-        "status": "published",
-        "summary": "The published level on every dossier, the GCI Screener and the index files.",
-    },
-    {
-        "code": "core",
-        "name": "GCI Core",
-        "version": "v2.4",
-        "algorithm_id": CORE_ALGORITHM_ID,
-        "ruleset": CORE_RULESET_LOCKED,
-        "status": "shadow",
-        "summary": "The approved v2.4 methodology run beside the published level: 80% numeric guidance, "
-        "20% commitments, with revision-count and lead-time adjustments.",
-    },
-    {
-        "code": "range",
-        "name": "GCI Range",
-        "version": "v2.4-R2",
-        "algorithm_id": CORE_R2_ALGORITHM_ID,
-        "ruleset": CORE_RULESET_R2,
-        "status": "pending_ruling",
-        "summary": "A result inside the guided range scores 100; a miss is read against the larger of range "
-        "width, midpoint and a 5-point growth floor. Upward revisions weigh less than walk-downs.",
+        "status": "retired" if INTEGRITY_ENGINE_APPROVED else "published",
+        "when_to_use": "Compare against the former published print desks already know.",
+        "summary": (
+            "Retired Classic v4 — in-band scores 100; beats floor at 60; misses decay faster. "
+            "Workbench comparison only; not the published level."
+            if INTEGRITY_ENGINE_APPROVED
+            else "The published level on every dossier, the GCI Screener and the index files."
+        ),
     },
     {
         "code": "delivery",
-        "name": "GCI Delivery",
+        "name": "GCI Outturn",
         "version": "v1",
         "algorithm_id": CORE_DELIVERY_ALGORITHM_ID,
         "ruleset": CORE_RULESET_DELIVERY,
         "status": "alternative",
+        "when_to_use": "Want accuracy vs the result only — process and commitments stay in companions.",
         "summary": "Guidance against the reported result only: no revision-count penalty, lead-time multiplier "
         "or commitments weight. Those are reported as companion indexes.",
     },
     {
+        "code": "core",
+        "name": "GCI Keystone",
+        "version": "v2.4",
+        "algorithm_id": CORE_ALGORITHM_ID,
+        "ruleset": CORE_RULESET_LOCKED,
+        "status": "shadow",
+        "when_to_use": "Preview the 80% numeric / 20% commitments composite before any promotion.",
+        "summary": "Approved v2.4 methodology in shadow: 80% numeric guidance, 20% commitments, with "
+        "revision-count and lead-time adjustments. Not a published level.",
+    },
+    {
+        "code": "range",
+        "name": "GCI Contour",
+        "version": "v2.4-R2",
+        "algorithm_id": CORE_R2_ALGORITHM_ID,
+        "ruleset": CORE_RULESET_R2,
+        "status": "pending_ruling",
+        "when_to_use": "Stress-test in-range = 100 scoring with a growth floor (awaiting methodology ruling).",
+        "summary": "A result inside the guided range scores 100; a miss is read against the larger of range "
+        "width, midpoint and a 5-point growth floor. Upward revisions weigh less than walk-downs.",
+    },
+    {
         "code": "draft",
-        "name": "GCI Draft",
+        "name": "GCI Prospect",
         "version": "v2.5",
         "algorithm_id": CORE_PROPOSAL_ALGORITHM_ID,
         "ruleset": CORE_RULESET_PROPOSAL,
         "status": "change_control",
-        "summary": "Proposed methodology changes, for impact analysis only.",
+        "when_to_use": "Impact-analyse proposed methodology changes — never a customer headline.",
+        "summary": "Proposed methodology changes under change control, for impact analysis only.",
     },
 )
 
@@ -892,6 +953,245 @@ def method_label(algorithm_id: Optional[str]) -> Optional[str]:
     """``GCI Range (v2.4-R2)`` — the name a reader cites."""
     m = gci_method(algorithm_id)
     return f"{m['name']} ({m['version']})" if m else None
+
+
+#: Classic vintages kept for Method lab presets / internal compare. Customer picker uses v4 only.
+CLASSIC_COMPARE_VERSIONS: Tuple[str, ...] = ("v4", "v3", "v2")
+#: Classic row(s) shown on the customer Workbench algorithm picker (v2/v3 stay in Method lab).
+CUSTOMER_CLASSIC_COMPARE_VERSIONS: Tuple[str, ...] = ("v4",)
+#: Product method codes a customer may configure (prefs + algorithm picker) — full catalogue.
+CUSTOMER_METHOD_CODES = frozenset(m["code"] for m in GCI_METHODS)
+
+
+def company_algorithm_options(
+    outcomes: List[GuidanceOutcome],
+    *,
+    audit_flags: Optional[Sequence[str]] = None,
+    company_id: Optional[str] = None,
+    market_id: str = "IN",
+    regime: Optional[str] = None,
+    fy_end_mmdd: Optional[str] = None,
+    commitments: Optional[Sequence[Dict[str, Any]]] = None,
+    issuance_times: Optional[Dict[str, str]] = None,
+    as_of: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Customer Workbench side-by-side for every named GCI method (Classic v4 only among vintages)."""
+    flags = list(audit_flags or [])
+    published_ver = scorer_version()
+    published_algo = algorithm_id()
+    options: List[Dict[str, Any]] = []
+    classic_meta = next(m for m in GCI_METHODS if m["code"] == "classic")
+    integrity_meta = next(m for m in GCI_METHODS if m["code"] == "integrity")
+
+    for ver in CUSTOMER_CLASSIC_COMPARE_VERSIONS:
+        algo = f"gci_scoring_{ver}"
+        level = compute_company_gci(list(outcomes), version=ver, audit_flags=flags)
+        classic_is_published = ver == published_ver and not INTEGRITY_ENGINE_APPROVED
+        options.append(
+            {
+                "id": f"classic:{ver}",
+                "code": "classic",
+                "name": classic_meta["name"],
+                "version": ver,
+                "algorithm_id": algo,
+                "ruleset": None,
+                "status": "published" if classic_is_published else "retired",
+                "label": method_label(algo),
+                "summary": (
+                    classic_meta["summary"]
+                    if classic_is_published
+                    else f"Retired Canon ({ver}) — comparison only; not the published level."
+                ),
+                "when_to_use": classic_meta.get("when_to_use"),
+                "gci": level,
+                "is_published": classic_is_published,
+            }
+        )
+
+    core_kw: Dict[str, Any] = {
+        "company_id": company_id,
+        "market_id": market_id,
+        "regime": regime,
+        "fy_end_mmdd": fy_end_mmdd,
+        "audit_flags": flags,
+        "commitments": list(commitments or []),
+        "issuance_times": issuance_times or {},
+        "as_of": as_of,
+    }
+    integrity = compute_integrity_detail(list(outcomes), audit_flags=flags)
+    options.append(
+        {
+            "id": "integrity:v1",
+            "code": "integrity",
+            "name": integrity_meta["name"],
+            "version": "v1",
+            "algorithm_id": INTEGRITY_ALGORITHM_ID,
+            "ruleset": None,
+            "status": "shadow" if not INTEGRITY_ENGINE_APPROVED else "published",
+            "label": method_label(INTEGRITY_ALGORITHM_ID),
+            "summary": integrity_meta["summary"],
+            "when_to_use": integrity_meta.get("when_to_use"),
+            "gci": integrity.get("gci"),
+            "is_published": bool(INTEGRITY_ENGINE_APPROVED),
+        }
+    )
+
+    for m in GCI_METHODS:
+        if m["ruleset"] is None:
+            continue
+        detail = compute_core_detail(list(outcomes), ruleset=str(m["ruleset"]), **core_kw)
+        headline = detail.get("headline_gci")
+        if headline is None and detail.get("headline") == "quant":
+            headline = detail.get("quant_gci")
+        options.append(
+            {
+                "id": f"{m['code']}:{m['version']}",
+                "code": m["code"],
+                "name": m["name"],
+                "version": m["version"],
+                "algorithm_id": m["algorithm_id"],
+                "ruleset": m["ruleset"],
+                "status": m["status"],
+                "label": method_label(str(m["algorithm_id"])),
+                "summary": m["summary"],
+                "when_to_use": m.get("when_to_use"),
+                "gci": headline,
+                "is_published": False,
+            }
+        )
+
+    # Stable customer order: Verity, Canon, Outturn, Keystone, Contour, Prospect.
+    order = {m["code"]: i for i, m in enumerate(GCI_METHODS)}
+    options.sort(key=lambda o: (order.get(str(o["code"]), 99), str(o["version"])))
+
+    return {
+        "published": {
+            "algorithm_id": published_algo,
+            "version": published_ver,
+            "method_label": method_label(published_algo),
+            "gci": next((o["gci"] for o in options if o["is_published"]), None),
+        },
+        "options": options,
+        "note": (
+            "Workbench comparison across all six named methods. Only the published algorithm "
+            "appears on the dossier header, Screener and index files."
+            + (
+                " Published method: GCI Verity (v1)."
+                if INTEGRITY_ENGINE_APPROVED
+                else " GCI Verity is shadow until gate 8."
+            )
+        ),
+    }
+
+
+def integrity_row_score(
+    metric: str,
+    low: float,
+    high: float,
+    actual: float,
+    *,
+    bound: Optional[str] = None,
+    points_per_unit: float = INTEGRITY_POINTS_PER_UNIT,
+    width_charge: float = INTEGRITY_WIDTH_CHARGE,
+    allowance: float = INTEGRITY_ALLOWANCE,
+    miss_extra: float = INTEGRITY_MISS_EXTRA,
+) -> Dict[str, Any]:
+    """Proper-range row score (Range-P) with Integrity locked defaults. Opening band only at call site."""
+    params = {
+        "points_per_unit": points_per_unit,
+        "width_charge": width_charge,
+        "allowance": allowance,
+    }
+    res = lab_row_score("range_p", params, metric, low, high, actual, bound=bound)
+    score = res["score"]
+    if score is not None and miss_extra and lab_tag(metric, low, high, actual, bound) == "miss":
+        score = round(max(0.0, min(100.0, float(score) - float(miss_extra))), 2)
+        res = {**res, "score": score}
+    return res
+
+
+def compute_integrity_detail(
+    outcomes: Sequence[GuidanceOutcome],
+    *,
+    audit_flags: Optional[Sequence[str]] = None,
+    as_of: Optional[str] = None,
+) -> Dict[str, Any]:
+    """GCI Integrity shadow level: opening-band Range-P rollup + discrete audit deductions.
+
+    Companions and Bias/Setting are not inputs (``test_integrity_ignores_companions``).
+    """
+    rows = lab_closed_rows(list(outcomes))
+    table: List[Dict[str, Any]] = []
+    for o in rows:
+        low, high = _band(o)  # opening vintage locked
+        floored_low, floored_high = _integrity_width_floor(low, high, o.metric)
+        scored = integrity_row_score(o.metric, floored_low, floored_high, float(o.actual_value), bound=o.bound)
+        table.append(
+            {
+                "period": o.period,
+                "metric": o.metric,
+                "score": scored["score"],
+                "confidence": o.confidence,
+                "low": floored_low,
+                "high": floored_high,
+                "actual": o.actual_value,
+                "tag": lab_tag(o.metric, floored_low, floored_high, float(o.actual_value), o.bound),
+            }
+        )
+    deduction = audit_deduction(outcomes, audit_flags)
+    rolled = lab_rollup(table, dict(INTEGRITY_ROLLUP), deduction=deduction)
+    level = rolled["level"]
+    periods_by_metric: Dict[str, int] = {}
+    for r in table:
+        if r.get("score") is None:
+            continue
+        periods_by_metric[r["metric"]] = periods_by_metric.get(r["metric"], 0) + 1
+    return {
+        "algorithm_id": INTEGRITY_ALGORITHM_ID,
+        "method": gci_method(INTEGRITY_ALGORITHM_ID),
+        "method_label": method_label(INTEGRITY_ALGORITHM_ID),
+        "status": "published" if INTEGRITY_ENGINE_APPROVED else "shadow",
+        "approved": INTEGRITY_ENGINE_APPROVED,
+        "gci": level,
+        "as_of": as_of,
+        "closed_figures": len(table),
+        "periods_used": len({r["period"] for r in table}),
+        "periods_by_metric": periods_by_metric,
+        "audit_deduction": rolled["audit_deduction"],
+        "by_metric": rolled["by_metric"],
+        "context_metrics": rolled["context_metrics"],
+        "weights": rolled["weights"],
+        "parameters": {
+            "alpha": INTEGRITY_ALPHA,
+            "width_charge": INTEGRITY_WIDTH_CHARGE,
+            "points_per_unit": INTEGRITY_POINTS_PER_UNIT,
+            "allowance": INTEGRITY_ALLOWANCE,
+            "miss_extra": INTEGRITY_MISS_EXTRA,
+            "vintage": "opening",
+            "half_life_periods": INTEGRITY_HALF_LIFE,
+            "metric_weight_cap": INTEGRITY_METRIC_WEIGHT_CAP,
+            "min_periods_per_metric": INTEGRITY_MIN_PERIODS,
+            "calibration": "CAL-INT-01",
+            "revision": INTEGRITY_REVISION,
+        },
+        "rows": table,
+        "note": (
+            "Proper-range headline on the opening band. Bias, Setting, Revision Discipline, "
+            "Continuity and coverage diagnose pathologies; they never enter this level."
+            + ("" if INTEGRITY_ENGINE_APPROVED else " Shadow until gate 8.")
+        ),
+    }
+
+
+def _integrity_width_floor(low: float, high: float, metric: str) -> Tuple[float, float]:
+    """Widen a band to the v4.2 floor before Integrity scoring (anti false precision)."""
+    lo, hi = (low, high) if low <= high else (high, low)
+    mid = (lo + hi) / 2.0
+    half = (hi - lo) / 2.0
+    floor_half = band_floor(metric, mid)
+    if half >= floor_half:
+        return lo, hi
+    return mid - floor_half, mid + floor_half
 
 
 def core_algorithm_id(ruleset: Optional[str] = None) -> str:
@@ -1909,7 +2209,7 @@ def compute_core_detail(
 # Pure. Nothing here is a published level, enters the ledger or ranks a company.
 
 #: The column every other comparison is read against until the owner names a base.
-LAB_BASE_METHOD = "classic"
+LAB_BASE_METHOD = "integrity"
 LAB_MAX_COMPARISONS = 8
 #: Behaviour checks: a growth figure whose true expectation is 5% with a 1.5 pp spread.
 LAB_CHECK_METRIC = "revenue_growth_cc_pct"
@@ -1952,9 +2252,9 @@ LAB_ROLLUP_PARAMS: Tuple[Dict[str, Any], ...] = (
     _p("min_periods_per_metric", "Closed periods before a metric counts", 2, lo=1, hi=5, step=1, unit="periods",
        help="Thinner metrics are shown, not counted, while a deeper metric exists."),
     _p("weight_by_confidence", "Weight periods by extraction confidence", False, kind="toggle",
-       help="GCI Classic weights each period by the confidence recorded on its rows."),
+       help="GCI Canon weights each period by the confidence recorded on its rows."),
     _p("audit_deduction", "Apply audit-flag deductions", False, kind="toggle",
-       help="Reviewer-set withdrawal, restatement and definition-shift flags take points off the level, as in GCI Classic."),
+       help="Reviewer-set withdrawal, restatement and definition-shift flags take points off the level, as in GCI Canon."),
 )
 #: Which closed rows the lab reads. ``published`` = rows the published method may score.
 LAB_ROW_SCOPES = ("published", "all_closed")
@@ -1962,15 +2262,15 @@ LAB_ROW_SCOPES = ("published", "all_closed")
 LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     {
         "code": "classic",
-        "name": "GCI Classic",
+        "name": "GCI Canon",
         "version": "v4",
         "gci_method": "classic",
         "kind": "accuracy",
-        "status": "published",
+        "status": "retired",
         "formula": "Inside the guided range (widened to the width floor) 100. Outside: decay = exp(−α δ^β), "
         "δ = distance beyond the range in half-widths. Beat = floor + (100 − floor) × decay; "
         "miss = 100 − γ (100 − 100 × decay).",
-        "summary": "The published level. Beats decay toward a floor; misses decay faster than beats.",
+        "summary": "Retired Canon v4 — comparison only. Beats decay toward a floor; misses decay faster than beats.",
         "params": [
             _p("beat_floor", "Lowest score for a beat", GCI_BEAT_FLOOR, lo=0, hi=100, step=5, unit="points",
                help="v4 floors beats at 60; v3 lets them decay to 0."),
@@ -1979,7 +2279,7 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
             _p("beta", "Decay shape β", GCI_BETA, lo=0.5, hi=2.5, step=0.05),
         ],
         "presets": [
-            {"id": "published", "label": "As published (v4)", "params": {}},
+            {"id": "published", "label": "Canon v4 (retired)", "params": {}},
             {"id": "v3", "label": "v3: beats decay to 0", "params": {"beat_floor": 0.0}},
             {"id": "lenient_beats", "label": "Beats floored at 80", "params": {"beat_floor": 80.0}},
             {"id": "harsh_misses", "label": "Misses ×2", "params": {"gamma_miss": 2.0}},
@@ -1990,13 +2290,13 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "core",
-        "name": "GCI Core",
+        "name": "GCI Keystone",
         "version": "v2.4",
         "gci_method": "core",
         "kind": "accuracy",
         "status": "shadow",
         "formula": "100 × (1 − |actual − midpoint| / reference); reference (|low| + |high|) / 2 as locked.",
-        "summary": "The approved v2.4 methodology. A miss is read relative to the size of the guided figure.",
+        "summary": "Keystone v2.4 (shadow). A miss is read relative to the size of the guided figure.",
         "params": [
             _p("reference", "Scale of a miss", "abs_bounds", kind="choice",
                options=[{"value": "abs_bounds", "label": "(|low| + |high|) / 2 (v2.4)"},
@@ -2016,14 +2316,14 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "range",
-        "name": "GCI Range",
+        "name": "GCI Contour",
         "version": "v2.4-R2",
         "gci_method": "range",
         "kind": "accuracy",
         "status": "pending_ruling",
         "formula": "Inside the promise 100. Outside: 100 × (1 − distance to the nearest bound / scale), "
         "scale = max(width, |midpoint|, growth floor).",
-        "summary": "A result inside the guided range scores 100; a miss is read against the larger of width, "
+        "summary": "Contour (R2): inside the guided range scores 100; a miss is read against the larger of width, "
         "midpoint and a growth floor.",
         "params": [
             _p(_GROWTH_FLOOR, "Growth scale floor", float(R2_GROWTH_FLOOR_PP), lo=0, hi=20, step=0.5, unit="pp"),
@@ -2041,13 +2341,13 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "delivery",
-        "name": "GCI Delivery",
+        "name": "GCI Outturn",
         "version": "v1",
         "gci_method": "delivery",
         "kind": "accuracy",
         "status": "alternative",
-        "formula": "GCI Core row score with a growth scale floor; no revision-count, lead-time or commitments weight.",
-        "summary": "Guidance against the reported result only.",
+        "formula": "Keystone row score with a growth scale floor; no revision-count, lead-time or commitments weight.",
+        "summary": "Outturn: guidance against the reported result only.",
         "params": [
             _p(_GROWTH_FLOOR, "Growth scale floor", float(DELIVERY_GROWTH_FLOOR_PP), lo=0, hi=20, step=0.5, unit="pp"),
         ],
@@ -2059,14 +2359,14 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "draft",
-        "name": "GCI Draft",
+        "name": "GCI Prospect",
         "version": "v2.5",
         "gci_method": "draft",
         "kind": "accuracy",
         "status": "change_control",
-        "formula": "GCI Core with the v2.5 proposals: reference max(|midpoint|, width), a beaten bound charged at "
+        "formula": "Keystone with the v2.5 proposals: reference max(|midpoint|, width), a beaten bound charged at "
         "a share, growth scored on its implied level (D-02, withdrawn as built).",
-        "summary": "The team's change-control proposals, for impact analysis.",
+        "summary": "Prospect: change-control proposals, for impact analysis only.",
         "params": [
             _p("favourable_bound_rate", "Share charged for beating a floor or ceiling",
                float(PROPOSAL_FAVOURABLE_BOUND_RATE), lo=0, hi=1, step=0.1),
@@ -2081,14 +2381,14 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "range_p",
-        "name": "Range-P",
+        "name": "GCI Span",
         "version": "proposed",
         "gci_method": None,
         "kind": "accuracy",
         "status": "research",
         "formula": "clip(100 − K × (c × width + distance outside the range − allowance), 0, 100).",
-        "summary": "Proper range score from the 12 Nov scan: no reward for guiding low or for wider ranges; "
-        "a 1 pp miss costs the same at 2% and 20% growth.",
+        "summary": "Research proper-range score (scan winner): no reward for guiding low or for wider ranges; "
+        "a 1 pp miss costs the same at 2% and 20% growth. Verity is the locked published form.",
         "params": [
             _POINTS_PER_UNIT,
             _WIDTH_CHARGE,
@@ -2103,21 +2403,51 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
         "rollup_defaults": {"half_life_periods": 3.0, "metric_weight_cap": 5, "min_periods_per_metric": 1},
     },
     {
+        "code": "integrity",
+        "name": "GCI Verity",
+        "version": "v1",
+        "gci_method": "integrity",
+        "kind": "accuracy",
+        "status": "published" if INTEGRITY_ENGINE_APPROVED else "shadow",
+        "formula": "clip(100 − c × (width_charge × width + distance outside − allowance), 0, 100) on the opening band.",
+        "summary": "Published Verity headline: Span with locked anti-gaming defaults. Opening vintage only; "
+        "companions diagnose bias, walk-downs and withdrawals.",
+        "params": [
+            _p("points_per_unit", "Points lost per unit of error", INTEGRITY_POINTS_PER_UNIT, lo=1, hi=50, step=0.5,
+               unit="points"),
+            _p("width_charge", "Charge per unit of range width", INTEGRITY_WIDTH_CHARGE, lo=0, hi=0.5, step=0.01),
+            _p("allowance", "Allowance", INTEGRITY_ALLOWANCE, lo=0, hi=2, step=0.05, unit="units"),
+            _p("miss_extra", "Extra points off a miss", INTEGRITY_MISS_EXTRA, lo=0, hi=20, step=1, unit="points",
+               help="Default 0 keeps the headline symmetric; direction lives in Guidance Bias."),
+        ],
+        "presets": [
+            {"id": "locked", "label": "Locked Verity v1", "params": {}},
+        ],
+        "rollup_defaults": {
+            "vintage": "opening",
+            "half_life_periods": INTEGRITY_HALF_LIFE,
+            "metric_weight_cap": INTEGRITY_METRIC_WEIGHT_CAP,
+            "min_periods_per_metric": INTEGRITY_MIN_PERIODS,
+            "weight_by_confidence": False,
+            "audit_deduction": True,
+        },
+    },
+    {
         "code": "interval",
-        "name": "Interval score",
+        "name": "GCI Gauge",
         "version": "Gneiting–Raftery 2007",
         "gci_method": None,
         "kind": "accuracy",
         "status": "research",
         "formula": "max(0, 100 − K × (c × width + distance outside the range)).",
-        "summary": "The textbook proper score for a range. Range-P without the allowance or the cap.",
+        "summary": "Textbook proper score for a range. Span without the allowance or the cap.",
         "params": [_POINTS_PER_UNIT, _WIDTH_CHARGE],
         "presets": [{"id": "linear", "label": "Linear, 80% range", "params": {}}],
         "rollup_defaults": {"half_life_periods": 3.0, "metric_weight_cap": 5, "min_periods_per_metric": 1},
     },
     {
         "code": "midpoint_pp",
-        "name": "Midpoint error in points",
+        "name": "GCI Midline",
         "version": "research",
         "gci_method": None,
         "kind": "accuracy",
@@ -2130,7 +2460,7 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "mape",
-        "name": "Relative error",
+        "name": "GCI Relative",
         "version": "MAPE",
         "gci_method": None,
         "kind": "accuracy",
@@ -2145,13 +2475,13 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "hit_rate",
-        "name": "Hit rate",
+        "name": "GCI Inside",
         "version": "tracker",
         "gci_method": None,
         "kind": "hit",
         "status": "research",
         "formula": "100 if the result lands inside the guided range (plus tolerance), else 0.",
-        "summary": "What most tracker products publish: share of figures delivered inside the range.",
+        "summary": "Share of figures delivered inside the range — what most tracker products publish.",
         "params": [
             _p("tolerance_pct", "Tolerance", 0.0, lo=0, hi=5, step=0.5, unit="% of midpoint"),
             _p("beat_counts", "A beat counts as a hit", False, kind="toggle"),
@@ -2165,7 +2495,7 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "diffusion",
-        "name": "Diffusion",
+        "name": "GCI Skew",
         "version": "owner v2.5 note",
         "gci_method": None,
         "kind": "direction",
@@ -2187,13 +2517,13 @@ LAB_METHODS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "code": "rubric",
-        "name": "Conversation rubric",
+        "name": "GCI Dialogue",
         "version": "paper 1",
         "gci_method": None,
         "kind": "direction",
         "status": "research",
         "formula": "Relative error to the midpoint with a tolerance band, a beat bonus and a miss penalty down to −100.",
-        "summary": "Pays for results above guidance; shown for comparison with the scan.",
+        "summary": "Pays for results above guidance; research contrast to Verity promise-keeping.",
         "params": [
             _p("tau", "In-line band", 0.01, lo=0.0025, hi=0.05, step=0.0025, unit="× midpoint"),
             _p("miss_alpha", "Miss slope", 45.0, lo=10, hi=100, step=5),
@@ -2209,35 +2539,36 @@ LAB_ACTOR_VIEWS: Tuple[Dict[str, Any], ...] = (
         "id": "methodology_owner",
         "label": "Methodology owner / PM",
         "question": "Which method should be the base, and what moves if it changes?",
-        "comparisons": [("classic", "published"), ("core", "locked"), ("range", "with_amendments"),
-                        ("range_p", "scan"), ("diffusion", "owner_note")],
+        "comparisons": [("integrity", "locked"), ("classic", "published"), ("core", "locked"),
+                        ("range", "with_amendments"), ("range_p", "scan"), ("diffusion", "owner_note")],
     },
     {
         "id": "analyst",
         "label": "Research analyst",
         "question": "Does the level match how the desk reads the delivery record?",
-        "comparisons": [("classic", "published"), ("range_p", "scan"), ("hit_rate", "strict"),
-                        ("hit_rate", "met_or_beat")],
+        "comparisons": [("integrity", "locked"), ("classic", "published"), ("range_p", "scan"),
+                        ("hit_rate", "strict"), ("hit_rate", "met_or_beat")],
     },
     {
         "id": "portfolio_manager",
         "label": "Portfolio manager",
         "question": "How reliable is the guidance, and does management guide low or high?",
-        "comparisons": [("classic", "published"), ("range_p", "scan"), ("diffusion", "guidance_bias")],
+        "comparisons": [("integrity", "locked"), ("classic", "published"), ("range_p", "scan"),
+                        ("diffusion", "guidance_bias")],
     },
     {
         "id": "quant",
         "label": "Quant researcher",
         "question": "Which rule is proper and stable enough to backtest?",
-        "comparisons": [("range_p", "scan"), ("interval", "linear"), ("midpoint_pp", "scan"), ("mape", "plain"),
-                        ("classic", "published")],
+        "comparisons": [("integrity", "locked"), ("range_p", "scan"), ("interval", "linear"),
+                        ("midpoint_pp", "scan"), ("mape", "plain"), ("classic", "published")],
     },
     {
         "id": "ir_officer",
         "label": "Investor relations",
         "question": "How does our guidance record read under each method a desk might use?",
-        "comparisons": [("classic", "published"), ("range", "with_amendments"), ("hit_rate", "met_or_beat"),
-                        ("diffusion", "guidance_bias")],
+        "comparisons": [("integrity", "locked"), ("classic", "published"), ("range", "with_amendments"),
+                        ("hit_rate", "met_or_beat"), ("diffusion", "guidance_bias")],
     },
 )
 
@@ -2424,9 +2755,13 @@ def lab_row_score(
     charge = float(params["width_charge"]) * width * unit + outside * unit
     if method == "interval":
         return {"score": round(max(0.0, 100.0 - k * charge), 2), "reason": None}
-    if method == "range_p":
-        return {"score": round(max(0.0, min(100.0, 100.0 - k * (charge - float(params["allowance"])))), 2),
-                "reason": None}
+    if method in ("range_p", "integrity"):
+        score = round(max(0.0, min(100.0, 100.0 - k * (charge - float(params["allowance"])))), 2)
+        if method == "integrity" and float(params.get("miss_extra") or 0) and lab_tag(
+            metric, low, high, actual, bound
+        ) == "miss":
+            score = round(max(0.0, min(100.0, score - float(params["miss_extra"]))), 2)
+        return {"score": score, "reason": None}
     raise ValueError(f"unknown lab method {method!r}")
 
 

@@ -81,7 +81,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     def _limit_for(self, path: str, method: str = "GET") -> Tuple[int, str]:
         if path.startswith("/api/v1/analyst/") or path in ("/api/mcp", "/api/v1/sheet"):
             return public_api_rpm(), "public_api"
-        if path == "/api/pilot-request":
+        if path in ("/api/pilot-request", "/api/public/method-feedback"):
             return self.auth_rpm, "auth"
         # Only credential / account-creation writes are abuse-prone; session reads such as
         # /api/auth/me run on every page load and must not share the strict bucket.

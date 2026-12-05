@@ -8,10 +8,13 @@ import {
   postMfaDisable,
   postMfaEnroll,
   type CompanySummary,
+  type GciMethodCode,
   type MarketIndex,
 } from "../lib/api";
 import { analyticsConfigured, writeAnalyticsConsent, initAnalytics } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
+import GciMethodGuide from "../components/GciMethodGuide";
+import { METHOD_STATUS_LABEL, methodTooltip, useGciMethodChoice } from "../lib/gciMethod";
 import { listedIndexes, useMarketChoice } from "../lib/markets";
 import { useI18n } from "../i18n";
 import type { LangCode } from "../i18n/languages";
@@ -21,6 +24,15 @@ export default function AccountSettingsPage() {
   const { t } = useI18n();
   const { user, preferences, updatePreferences, loading } = useAuth();
   const { markets, market, setMarket } = useMarketChoice();
+  const {
+    methods,
+    method,
+    setMethod,
+    preferCurrent,
+    preferred,
+    canSelect: canPreviewMethod,
+    selected,
+  } = useGciMethodChoice();
   const [indexes, setIndexes] = useState<MarketIndex[]>([]);
   const [companies, setCompanies] = useState<CompanySummary[]>([]);
   const [addId, setAddId] = useState("");
@@ -298,6 +310,60 @@ export default function AccountSettingsPage() {
             </label>
           </div>
         </div>
+
+        {canPreviewMethod ? (
+          <div className="panel settings-panel" data-testid="account-gci-method">
+            <h2 style={{ marginTop: 0 }}>{t("gciMethod.accountTitle")}</h2>
+            <p className="muted" style={{ fontSize: 13 }}>
+              {t("gciMethod.accountLede")}
+            </p>
+            <div className="auth-form settings-form">
+              <label title={selected ? methodTooltip(selected) : undefined}>
+                {t("gciMethod.selectLabel")}
+                <select
+                  value={method}
+                  onChange={(e) => void setMethod(e.target.value as GciMethodCode).then(() => setMsg(t("ui.AccountSettingsPage.saved")))}
+                  data-testid="account-pref-gci-method"
+                >
+                  {methods.map((m) => (
+                    <option key={m.code} value={m.code} title={methodTooltip(m)}>
+                      {m.name} · {METHOD_STATUS_LABEL[m.status]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selected ? (
+                <p className="muted" style={{ fontSize: 13 }} data-testid="account-gci-method-blurb">
+                  {selected.when_to_use ? (
+                    <>
+                      <strong>{t("gciMethod.whenToUse")}</strong> {selected.when_to_use}{" "}
+                    </>
+                  ) : null}
+                  {selected.summary}
+                </p>
+              ) : null}
+              <p className="muted" style={{ fontSize: 13 }} data-testid="account-preferred-method">
+                {preferred
+                  ? t("gciMethod.accountPreferred", {
+                      label: methods.find((m) => m.code === preferred)?.label ?? preferred,
+                    })
+                  : t("gciMethod.accountNone")}
+              </p>
+              <button
+                type="button"
+                className="btn-primary"
+                data-testid="account-prefer-gci-method"
+                onClick={() =>
+                  void preferCurrent().then(() => setMsg(t("gciMethod.preferredSaved")))
+                }
+              >
+                {t("gciMethod.preferThis")}
+                {selected ? ` · ${selected.name}` : ""}
+              </button>
+            </div>
+            <GciMethodGuide methods={methods} selectedCode={method} />
+          </div>
+        ) : null}
 
         <div className="panel settings-panel">
           <h2 style={{ marginTop: 0 }}>{t("ui.AccountSettingsPage.watchlist")}</h2>

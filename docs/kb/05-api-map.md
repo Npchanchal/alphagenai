@@ -27,7 +27,7 @@ Base: FastAPI `backend/app/api/routes.py`. Public OpenAPI (`/docs`, `/openapi.js
 | GET | `/api/v1/index/core/{id}/parameters/{parameter}` · `/families/{family_id}` · `/vintages/{vintage_id}` | Reviewer drill-down; family and vintage carry the stored evidence (content hash, filing date, `public_available_at`, ingest time, quote offsets). Store only; never fetches |
 | GET | `/api/v1/index/lab` | Method lab catalogue (reviewer/pilot: `labeling` or `analytics_experimental`): 12 methods with settings (range, step, unit, choices), presets, roll-up settings, role views, row scopes, behaviour-check text. Research only |
 | POST | `/api/v1/index/lab/run` | `{company_ids[≤12], comparisons[1–8] {method, preset?, params?, rollup?}, row_scope: published\|all_closed, hypothetical_rows[≤20], behaviour}` → per company lab level per comparison with `engine_level` and `audit_deduction`, figure-by-figure rows (score, band, beat/in line/miss tag, opening guidance, revisions), typed-in figures, behaviour checks. Inside the desk's markets; stores nothing, writes no ledger row; 422 on an unknown method, preset or setting |
-| POST | `/api/v1/index/core/bulk` | `{company_ids[≤100], ruleset?, as_of?}` → headline Core fields per company |
+| POST | `/api/v1/index/core/bulk` | `{company_ids[≤100], ruleset?, as_of?}` → headline Core fields per company. Seat: `desk` / `labeling` / `analytics_experimental`. `ruleset` accepts a Core ruleset id or a method code (`core`, `range`, `delivery`, `draft`). Powers the top-bar GCI method preview on the Screener; never a published level |
 | GET | `/api/v1/index/companions/{id}?as_of=` | Companion indexes (preview, unranked): Revision Discipline, Guidance Visibility, Commitment Delivery, Guidance Setting, Growth Accuracy; plus `diagnostics` (withdrawals, reinstatements, deadline extensions, basis switches, thin history) |
 | GET | `/api/v1/index/core/{id}/readiness?ruleset=` | Release gates G-01…G-08 per PRD §19 (methodology approved, engine replays, coverage ≥ 0.6 + rankable tier, review complete; admin sign-offs for security, legal, API docs, support) |
 | GET/POST | `/api/v1/index/publication-requests` · `/core/{id}/publication-requests` · `/publication-requests/{event_id}/decision` | Two-person publication: a `labeling` seat requests (snapshot frozen, with its market calendar); a different reviewer or admin decides; approval writes the ledger row and a same-day changelog entry only when every gate passes and the current level still equals the requested one (`blocked`, with `failed_gates` incl. `STALE_REQUEST`, otherwise). All three routes stay inside the desk's markets |
@@ -35,6 +35,7 @@ Base: FastAPI `backend/app/api/routes.py`. Public OpenAPI (`/docs`, `/openapi.js
 | GET | `/api/companies/count` | Pagination |
 | GET | `/api/entitlements/me` | Plan × role intersection (`features`, `limits`). Guest: `tracker` only |
 | GET | `/api/companies/{id}/gci` | Full dossier payload; guest sessions cap at 15 opens (`403` `guest_dossier_cap` — paywall modal, not GCI change). Carries `coverage_status`, `coverage_reason` (plain sentence when there is no number, e.g. "First guided year (FY27) closes Mar 2027"), `confidence_tier`, `closed_periods`, `metrics_scored`, `as_of`, `algorithm_id`, `by_metric` (composite) + `context_metrics` (< 2 closed periods). No `sentiment`. |
+| GET | `/api/v1/companies/{id}/gci/algorithms` | Workbench seat (`desk` / `labeling` / `analytics_experimental`): Classic v2–v4 and Core methods with side-by-side levels. Comparison only — does not change the published dossier number. |
 | GET | `/api/companies/{id}/gci/history` | PIT points + Δ (citeable outcome as-of only) |
 | GET | `/api/companies/{id}/changes` | WoW/MoM/QoQ/YoY — numeric only when `series_kind == "citeable_pit"` (≥ 4 reviewed dates); else `null` + `note` |
 | GET | `/api/companies/{id}/analytics` · `/api/stocks/{id}/history` | **Seat-only** (`analytics_experimental`). Experimental — synthetic inputs; `401`/`403` for guests |
@@ -98,6 +99,7 @@ Writes are gated by **plan × role intersection**. Guest Bearer cannot piggyback
 | POST | `/api/review` · GET `/api/reviews` | Accept, edit, reject: `reviewer`, `admin`, `owner` only (`403` otherwise, row unchanged). Each decision writes `review_accept` / `review_edit` / `review_reject` to `/api/audit` with the person; a bare key is recorded as `api_key:<hash>` |
 | POST | `/api/labeling/drafts` · submit/accept/reject · `/api/labeling/import` |
 | GET | `/api/labeling/companies` · `/api/labeling/drafts` · `/api/labeling/board` (stage matrix + role actions) |
+| GET/POST/PATCH | `/api/labeling/queue` · `/api/labeling/queue/{id}` | Desk. PATCH `status` or `gril_stage`=`h1`/`h2` (same reviewer cannot do both). Kinds include `taxonomy_discovery`, `conditional_pending` |
 | POST | `/api/companies/{id}/audit-flags` · DELETE `…/audit-flags/{flag}` (analyst-set; labeling) |
 | POST | `/api/feedback` · GET `/api/feedback` (does not mutate GCI; quality kinds enqueue labeling-queue) |
 | POST | `/api/activity/cite-copy` | Habit ping (no quote text); guests allowed |
@@ -173,7 +175,7 @@ Requires `platform_admin_role` on session user or API key. See `docs/ADMIN_PORTA
 | `/api/orgs/pilot` · `/orgs/{id}/pilot-checklist` | Pilot template + conversion checklist (`activity.dossier_opens` / `citations_copied`) |
 | `/api/csm/{org_id}` | CSM dashboard + `labeling_audit` (submitter/reviewer ids) |
 | `/api/metrics` | Parameter catalog |
-| `/api/auth/*` | Register (B2B desk + terms; retail 403 until `sebi_retail`), login, guest, verify-email, password-reset, accept-invite, SSO |
+| `/api/auth/*` | Register (B2B desk + terms; retail 403 until `sebi_retail`), login, guest, verify-email, password-reset, accept-invite, SSO. `PUT /api/auth/preferences` accepts `gci_method` / `preferred_gci_method` (`classic` · `core` · `range` · `delivery` · `draft`) for desk method preview — not a published-index promotion |
 | POST | `/api/pilot-request` | Public pilot intake (abuse challenge; stored as pending). Mails `PILOT_REQUEST_TO` via `mailer.send_mail` (SES or SMTP). A mail failure still stores the request |
 | GET/PATCH/DELETE | `/api/admin/portal/pilot-requests` | List / approve / reject / delete inbound pilot requests (`pilot.manage`). Approve requires `term_days` of 30, 45, or 60 and that choice starts the evaluation clock. Reject leaves the request closed. A mail failure still approves. Delete removes the request. A provisioned organisation stays |
 | POST | `/api/admin/portal/orgs/{id}/owner-invite` | `pilot.manage`. Send that link again to the recorded owner. 400 without an email, 409 if that email already has a login |

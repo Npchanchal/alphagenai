@@ -16,6 +16,12 @@ const QUICK: { to: string; label: string; blurb: string }[] = [
   { to: "/sights/fundamentals", label: "ui.SightsHubPage.quick.fundamentals.label", blurb: "ui.SightsHubPage.quick.fundamentals.blurb" },
 ];
 
+const HUB_LINKS: { to: string; label: string; blurb: string }[] = [
+  { to: "/research?scope=all", label: "nav.research", blurb: "ui.SightsHubPage.hub.searchBlurb" },
+  { to: "/analyst", label: "nav.analyst", blurb: "ui.SightsHubPage.hub.analystBlurb" },
+  { to: "/tracker", label: "nav.tracker", blurb: "ui.SightsHubPage.hub.screenerBlurb" },
+];
+
 const BRAND_LINKS: Record<string, string> = {
   themes: "/sights/themes",
   street: "/sights/street",
@@ -56,17 +62,21 @@ export default function SightsHubPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const job = t(FALLBACK.job);
-  const brandMap = meta?.brand_map ?? {};
+  const advanced = Boolean(meta?.flags?.SIGHTS_ADVANCED);
+  const job = advanced
+    ? meta?.job || t(FALLBACK.job)
+    : t("ui.SightsHubPage.fallbackJobHub");
+  const brandMap = advanced ? meta?.brand_map ?? {} : {};
+  const links = advanced ? QUICK : HUB_LINKS;
 
   return (
     <section className="sights-panel" data-testid="sights-hub">
       <p>{job}</p>
       {apiNote && <p className="callout warn">{apiNote}</p>}
 
-      <h2>{t("ui.SightsHubPage.openSurface")}</h2>
+      <h2>{advanced ? t("ui.SightsHubPage.openSurface") : t("ui.SightsHubPage.openRelated")}</h2>
       <ul className="sights-quick-list">
-        {QUICK.map((q) => (
+        {links.map((q) => (
           <li key={q.to}>
             <Link to={q.to} className="sights-quick-link">
               <strong>{t(q.label)}</strong>

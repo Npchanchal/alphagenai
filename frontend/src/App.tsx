@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, Link } from "react-router-dom";
 import BrandLogo from "./components/BrandLogo";
+import GciMethodPreviewBanner from "./components/GciMethodPreviewBanner";
 import SessionMenu from "./components/SessionMenu";
 import SiteFooter from "./components/SiteFooter";
 import SiteTour from "./components/SiteTour";
@@ -19,13 +20,18 @@ import NavMenu, { isWorkingRoute } from "./components/NavMenu";
 import CommandPalette from "./components/CommandPalette";
 import SightsLayout from "./pages/sights/SightsLayout";
 import SightsHubPage from "./pages/sights/SightsHubPage";
+import SightsAdvancedGate from "./pages/sights/SightsAdvancedGate";
 
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const MethodologyPage = lazy(() => import("./pages/MethodologyPage"));
+const MethodsComparePage = lazy(() => import("./pages/MethodsComparePage"));
 const ChangelogPage = lazy(() => import("./pages/ChangelogPage"));
 const CompanyDetailPage = lazy(() => import("./pages/CompanyDetailPage"));
 const DeskPage = lazy(() => import("./pages/DeskPage"));
 const LabelingPage = lazy(() => import("./pages/LabelingPage"));
+const LabelingCompanyPage = lazy(() => import("./pages/LabelingCompanyPage"));
+const LabelingHandPage = lazy(() => import("./pages/LabelingHandPage"));
+
 const HelpPage = lazy(() => import("./pages/HelpPage"));
 const HomePage = lazy(() => import("./pages/HomePage"));
 const CitationPage = lazy(() => import("./pages/CitationPage"));
@@ -171,6 +177,7 @@ export default function App() {
           <Link to="/register">{t("common.register")}</Link>
         </div>
       )}
+      <GciMethodPreviewBanner />
       <ConsentBanner />
       <main id="main" className="app-main">
         <RouteErrorBoundary>
@@ -182,6 +189,9 @@ export default function App() {
             <Route path="/companies/:id" element={<CompanyDetailPage />} />
             <Route path="/desk" element={<DeskPage />} />
             <Route path="/labeling" element={<LabelingPage />} />
+            <Route path="/labeling/:companyId/hand" element={<LabelingHandPage />} />
+            <Route path="/labeling/:companyId" element={<LabelingCompanyPage />} />
+
             <Route path="/research" element={<ResearchPage />} />
             <Route path="/analyst" element={<AnalystPage />} />
             <Route path="/holdings" element={<HoldingsPage />} />
@@ -193,20 +203,23 @@ export default function App() {
               <Route path="search" element={<Navigate to="/research?scope=all" replace />} />
               <Route path="ask" element={<Navigate to="/research?tab=chat&scope=all" replace />} />
               <Route path="boards" element={<Navigate to="/research?tab=watch" replace />} />
-              <Route path="themes" element={<SightsThemesPage />} />
-              <Route path="street" element={<SightsStreetPage />} />
-              <Route path="field" element={<SightsFieldPage />} />
-              <Route path="grid" element={<SightsGridPage />} />
-              <Route path="deep-dive" element={<SightsDeepDivePage />} />
-              <Route path="fundamentals" element={<SightsFundamentalsPage />} />
               <Route path="agents" element={<Navigate to="/analyst" replace />} />
               <Route path="export" element={<Navigate to="/analyst" replace />} />
-              <Route path="settings" element={<SightsSettingsPage />} />
+              <Route element={<SightsAdvancedGate />}>
+                <Route path="themes" element={<SightsThemesPage />} />
+                <Route path="street" element={<SightsStreetPage />} />
+                <Route path="field" element={<SightsFieldPage />} />
+                <Route path="grid" element={<SightsGridPage />} />
+                <Route path="deep-dive" element={<SightsDeepDivePage />} />
+                <Route path="fundamentals" element={<SightsFundamentalsPage />} />
+                <Route path="settings" element={<SightsSettingsPage />} />
+              </Route>
             </Route>
             <Route path="/package" element={<Navigate to="/products#plans" replace />} />
             <Route path="/pilot" element={<PilotRequestPage />} />
             <Route path="/answers" element={<AnswersPage />} />
             <Route path="/methodology" element={<MethodologyPage />} />
+            <Route path="/methods" element={<MethodsComparePage />} />
             <Route path="/changelog" element={<ChangelogPage />} />
             <Route path="/press" element={<PressPage />} />
             <Route path="/products" element={<ProductsPage />} />

@@ -98,6 +98,19 @@ export default function MethodologyPage() {
         </p>
       </div>
 
+      <div className="panel" data-testid="methodology-companions">
+        <h2 style={{ marginTop: 0 }}>{t("method.page.companions.title")}</h2>
+        <p>{t("method.page.companions.lede")}</p>
+        <ul className="about-list">
+          <li>{t("method.page.companions.i1")}</li>
+          <li>{t("method.page.companions.i2")}</li>
+          <li>{t("method.page.companions.i3")}</li>
+          <li>{t("method.page.companions.i4")}</li>
+          <li>{t("method.page.companions.i5")}</li>
+          <li>{t("method.page.companions.i6")}</li>
+        </ul>
+      </div>
+
       <div className="panel" data-testid="methodology-formula">
         <h2 style={{ marginTop: 0 }}>{t("method.page.formula.title")}</h2>
         <p>{t("method.page.formula.intro")}</p>
@@ -153,19 +166,24 @@ export default function MethodologyPage() {
           <li>{t("method.page.limitations.i3")}</li>
           <li>{t("method.page.limitations.i4")}</li>
           <li>{t("method.page.limitations.i5")}</li>
+          <li>{t("method.page.limitations.i6")}</li>
         </ul>
       </div>
 
-      <div className="panel">
+      <div className="panel" data-testid="methodology-errors">
         <h2 style={{ marginTop: 0 }}>{t("method.page.errors.title")}</h2>
         <p>
           {t("method.page.errors.before")}{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> {t("method.page.errors.after")}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> {t("method.page.errors.after")}{" "}
+          <Link to="/changelog">{t("method.page.errors.changelog")}</Link>
+          {t("method.page.errors.afterChangelog")}
         </p>
       </div>
 
       <p className="muted">
         <Link to="/">{t("method.page.back")}</Link>
+        {" · "}
+        <Link to="/methods">{t("method.page.compareLink")}</Link>
         {" · "}
         <Link to="/trust">{t("footer.trust")}</Link>
         {" · "}

@@ -194,6 +194,22 @@ A PM has Infosys open and wants constant-currency revenue across the closed year
 
 This section does not add a score, a route, a filing client, or a second evidence table. Guest caps stay. Change chips stay on the citeable series rule.
 
+### Metric GCI on working surfaces
+
+Company GCI is a rollup of metric GCIs. Each seat reads the same published level through a metric lens — not a second scorer:
+
+| Seat | Metric lens |
+|---|---|
+| Viewer | Screener sector + metric columns; dossier Metric Board (drives level / context / sector gaps) |
+| PM | Holdings “Sector gaps in book” where primary metrics are still uncovered |
+| IR | Dossier pack table of primary metrics (promise / actual / metric GCI) |
+| Analyst | Coverage thin spots on `/analyst` |
+| Labeler | Queue / board: sector-primary gaps first |
+| Reviewer | Review cards tagged when the statement closes a sector-primary gap |
+| Data | `/developers` documents `by_metric` and `metric_relevance` |
+
+Sector tags never invent a miss. Method Lab actor views stay Workbench presets and are not auto-bound to org seats.
+
 ### 7.1 By year, inside the evidence panel
 
 “By year” opens first. “By row” is one control away. The cite-row table remains how a reader copies both dates, both quotes, and both links, and it remains the table review actions hang off.

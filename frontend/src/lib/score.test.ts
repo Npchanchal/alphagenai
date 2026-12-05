@@ -271,8 +271,9 @@ describe("dossier SEO (W5.1)", () => {
   it("indexes public product routes and noindexes unknown or private ones", () => {
     expect(resolveSeo("/analyst").robots ?? "index,follow").not.toMatch(/noindex/);
     expect(resolveSeo("/analyst").title).toContain("CiteAlpha Analyst");
-    expect(resolveSeo("/sights/themes").robots ?? "index,follow").not.toMatch(/noindex/);
+    expect(resolveSeo("/sights/themes").robots).toMatch(/noindex/);
     expect(resolveSeo("/sights/grid").title).toContain("Compare Grid");
+    expect(resolveSeo("/sights").robots ?? "index,follow").not.toMatch(/noindex/);
     expect(resolveSeo("/account").robots).toMatch(/noindex/);
     expect(resolveSeo("/org/settings").robots).toMatch(/noindex/);
     expect(resolveSeo("/sights/settings").robots).toMatch(/noindex/);

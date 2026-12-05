@@ -358,6 +358,16 @@ def list_company_summaries(
                 hz = {key: None for key in hz}
                 if tier not in _RANKABLE and series_kind == "citeable_pit":
                     series_kind = "provisional_no_delta"
+            from app.data.metric_catalog import metric_relevance_for_company
+
+            relevance = metric_relevance_for_company(
+                c["id"],
+                sector=c.get("sector"),
+                by_metric=meta.get("by_metric"),
+                context_metrics=meta.get("context_metrics"),
+                periods_by_metric=meta.get("periods_by_metric"),
+                outcomes=outcomes,
+            )
             rows.append(
                 CompanySummary(
                     id=c["id"],
@@ -382,6 +392,10 @@ def list_company_summaries(
                     coverage_status=coverage_status_for(
                         c["id"], score=score, outcomes=outcomes, data_quality=c.get("data_quality")
                     ),
+                    primary_metric=relevance.get("primary_metric"),
+                    primary_metric_gci=relevance.get("primary_metric_gci"),
+                    metric_gap_count=int(relevance.get("metric_gap_count") or 0),
+                    by_metric=meta.get("by_metric") or None,
                     **hz,
                 )
             )
@@ -469,6 +483,16 @@ def list_company_summaries(
                 if kind != "citeable_pit":
                     ch_pct, ch_h = None, None
                     horizons = {key: None for key in horizons}
+                from app.data.metric_catalog import metric_relevance_for_company
+
+                relevance = metric_relevance_for_company(
+                    seeded["id"],
+                    sector=sector,
+                    by_metric=meta.get("by_metric"),
+                    context_metrics=meta.get("context_metrics"),
+                    periods_by_metric=meta.get("periods_by_metric"),
+                    outcomes=outcomes,
+                )
                 rows.append(
                     CompanySummary(
                         id=seeded["id"],
@@ -497,6 +521,10 @@ def list_company_summaries(
                             outcomes=outcomes,
                             data_quality=seeded.get("data_quality"),
                         ),
+                        primary_metric=relevance.get("primary_metric"),
+                        primary_metric_gci=relevance.get("primary_metric_gci"),
+                        metric_gap_count=int(relevance.get("metric_gap_count") or 0),
+                        by_metric=meta.get("by_metric") or None,
                     )
                 )
                 continue
@@ -672,6 +700,16 @@ def get_company_gci(company_id: str) -> CompanyGCIDetail:
     ch_pct, ch_h = _latest_trend_change(trend)
     audit = _audit_payload(outcomes, company_id=company_id, ticker=company["ticker"])
     status = coverage_status_for(company_id, score=score, outcomes=outcomes, data_quality=quality)
+    from app.data.metric_catalog import metric_relevance_for_company
+
+    relevance = metric_relevance_for_company(
+        company_id,
+        sector=company.get("sector"),
+        by_metric=smeta["by_metric"],
+        context_metrics=smeta["context_metrics"],
+        periods_by_metric=smeta["periods_by_metric"],
+        outcomes=outcomes,
+    )
 
     return CompanyGCIDetail(
         id=company["id"],
@@ -702,6 +740,7 @@ def get_company_gci(company_id: str) -> CompanyGCIDetail:
         algorithm_id=smeta["algorithm_id"],
         coverage_status=status,
         coverage_reason=coverage_reason(company_id, status, outcomes=outcomes),
+        metric_relevance=relevance,
         **audit,
     )
 

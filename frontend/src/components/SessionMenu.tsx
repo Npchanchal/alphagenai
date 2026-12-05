@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import GciMethodSelect from "./GciMethodSelect";
 import LanguageSelect from "./LanguageSelect";
 import MarketSelect from "./MarketSelect";
 import { useAuth } from "../lib/auth";
@@ -41,6 +42,7 @@ export default function SessionMenu() {
   return (
     <div className="session-menu" ref={ref}>
       <MarketSelect />
+      <GciMethodSelect />
       <LanguageSelect
         onChange={(code: LangCode) => {
           void updatePreferences({ language: code });

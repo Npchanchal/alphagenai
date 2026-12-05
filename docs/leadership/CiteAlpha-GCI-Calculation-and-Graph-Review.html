@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CiteAlpha — GCI calculation and graph review</title>
+<style>
+  @page {
+    size: A4;
+    margin: 14mm 15mm 22mm 15mm;
+    @bottom-left {
+      content: "CiteAlpha  ·  GCI calculation and graph review  ·  26 October 2026  ·  Internal  ·  Ocotillo Innovation Private Limited";
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 8pt;
+      letter-spacing: 0.03em;
+      color: #6b645c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; color: #1c1915; background: #fff;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt; line-height: 1.45;
+  }
+  .footer { display: none; }
+  h1, h2, h3 {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600; color: #14110e; line-height: 1.22; page-break-after: avoid;
+  }
+  h1 { font-size: 16.5pt; margin: 7mm 0 3.5mm; letter-spacing: -0.015em; }
+  h1.first { margin-top: 0; }
+  h2 { font-size: 12pt; margin: 5.5mm 0 2mm; }
+  h3 { font-size: 10.5pt; margin: 4mm 0 1.4mm; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin: 0 0 1.2mm; }
+  strong { font-weight: 650; }
+  code, .mono { font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 8.5pt; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 2mm 0 4mm;
+    page-break-inside: avoid;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.2pt; line-height: 1.32; font-variant-numeric: tabular-nums;
+  }
+  table.allow { page-break-inside: auto; }
+  table.layout { page-break-inside: auto; margin: 0; border: 0; }
+  table.layout > thead,
+  table.layout > tfoot,
+  table.layout > tbody > tr,
+  table.layout > tbody > tr > td,
+  table.layout > thead > tr > td,
+  table.layout > tfoot > tr > td {
+    border: 0; padding: 0; background: transparent; page-break-inside: auto;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt; font-weight: 400; letter-spacing: normal;
+    text-transform: none; color: #1c1915;
+  }
+  .pad-bot { height: 16mm; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th, td {
+    text-align: left; vertical-align: top; padding: 1.4mm 1.6mm;
+    border-bottom: 0.4pt solid #e4ddd4;
+  }
+  th {
+    font-weight: 600; font-size: 7.3pt; letter-spacing: 0.04em;
+    text-transform: uppercase; color: #5c564e;
+    border-bottom: 0.8pt solid #1c1915; background: #fff;
+  }
+  td.num, th.num { text-align: right; }
+  td.em { font-weight: 650; }
+  .note {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.6pt; color: #3f3a34; background: #f6f3ee;
+    border-left: 2.5pt solid #1c1915; padding: 2.6mm 3.5mm; margin: 2mm 0 4mm;
+  }
+  .formula {
+    font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.2pt; line-height: 1.45; background: #f7f5f1;
+    border: 0.4pt solid #e4ddd4; padding: 3mm 3.5mm; margin: 2mm 0 3.5mm;
+    page-break-inside: avoid;
+  }
+  .kicker {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #6b645c; margin: 0 0 2mm;
+  }
+  .cover { page-break-after: always; padding-top: 22mm; }
+  .cover h1 {
+    font-size: 26pt; font-weight: 600; letter-spacing: -0.025em;
+    margin: 0 0 3mm; line-height: 1.05;
+  }
+  .cover .sub { font-size: 13pt; line-height: 1.35; max-width: 165mm; margin: 0 0 8mm; }
+  .rule { border: 0; border-top: 1.2pt solid #1c1915; margin: 0 0 5mm; }
+  .meta { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5pt; line-height: 1.55; }
+  .toc { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10pt; }
+  .toc li { margin-bottom: 1.5mm; }
+  .small { font-size: 8.6pt; color: #3f3a34; }
+  .keep { page-break-inside: avoid; }
+  .chart { margin: 2mm 0 3mm; page-break-inside: avoid; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .legend { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8pt; margin: 0 0 3mm; }
+  .legend span { display: inline-block; margin-right: 4mm; }
+  .sw { display: inline-block; width: 8mm; height: 1.6mm; margin-right: 1.2mm; vertical-align: middle; }
+  .barline { display: flex; align-items: center; gap: 2mm; margin: 0 0 1.3mm; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8pt; }
+  .barline .name { width: 22mm; }
+  .barline .track { flex: 1; background: #f3efe8; height: 4.2mm; }
+  .barline .fill { height: 100%; background: #1c1915; }
+  .barline .pts { width: 28mm; text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="footer">CiteAlpha · GCI calculation and graph review · 26 October 2026 · Internal · Ocotillo Innovation Private Limited</div>
+<table class="layout">
+<thead><tr><td></td></tr></thead>
+<tfoot><tr><td><div class="pad-bot"></div></td></tr></tfoot>
+<tbody><tr><td>
+
+<section class="cover">
+  <p class="kicker">Internal · Methodology review</p>
+  <hr class="rule" />
+  <h1>How GCI should be calculated, and how the graph should read</h1>
+  <p class="sub">A formula audit of the live index against the 25 October 2026 specification, scored on the Infosys file that produces 76.5.</p>
+  <p class="meta" style="margin:0 0 8mm;">
+    Published level held fixed at <strong>76.5</strong> for Infosys and <strong>65.5</strong> for Cipla.<br>
+    Algorithm <span class="mono">gci_scoring_v4</span>, revision v4.2 (width floor and metric direction, 18 October 2026).<br>
+    Specification reviewed: GCI updation v4.3.1, 25 October 2026.
+  </p>
+  <p class="meta">
+    26 October 2026<br>
+    Product of Ocotillo Innovation Private Limited<br><br>
+    This review recomputes the live scorer. It does not change a published number, append a ledger row, or replace the dossier chart. A later methodology day would do those three things together.
+  </p>
+</section>
+
+<h1 class="first">The recommendation, in short</h1>
+<p>Keep the live promise-keeping formula as the published Guidance Credibility Index. On the Infosys revenue file it is the calculation that produces 76.5, and it is also the calculation hidden inside the specification’s worked example. The specification’s own delivery formula, applied to the same five rows, produces <strong>37.9</strong>.</p>
+<p>Redraw the dossier graph. Draw a step at each results date, print the level on the point, show the change in index points, and add a contribution panel so a reader can see that FY24’s year-score of 29.8 still sits inside 76.5. Draw the score against the last in-year revision as a second path, under its own name. Leave that path out of the index.</p>
+<div class="note">
+  Three numbers decide the review. Live opening-band GCI on 23 April 2026: <strong>76.5</strong>. The same year-scores with the specification’s two-year half-life: <strong>79.6</strong>. The specification’s symmetric delivery formula, with its IT parameters and the live recency weights: <strong>37.9</strong>. Cipla’s single scored year moves from <strong>65.5</strong> to <strong>36.8</strong> under the specification’s pharma parameters. The documented Axis Bank NIM case, 3.80% guided and 3.98% reported, scores <strong>90.7</strong> in the live formula and <strong>23.7</strong> under the specification’s banking parameters.
+</div>
+
+<h1>1. Plan of the analysis</h1>
+<p>The plan was fixed before the arithmetic, so the Infosys file could not be tuned to a preferred answer.</p>
+<ol>
+  <li><strong>Freeze the question.</strong> A published GCI is an index of whether management delivered a quantified promise. The scored promise is the opening band. A large beat remains a form of delivery, and it is allowed to decay toward 60 because the original band was a poor description. A miss decays toward 0, and it is penalised more steeply than a beat of the same distance. Any alternative has to be judged against that question. A formula that answers “how accurate was the forecast?” is a different series.</li>
+  <li><strong>Read the owners.</strong> The scorer is <span class="mono">backend/app/services/gci_scoring.py</span>. The contract is <span class="mono">docs/kb/03-scoring.md</span>. The dossier chart reads <span class="mono">GET /api/companies/{id}/gci/history</span>, built by <span class="mono">repository.pit_history</span>, and draws it with <span class="mono">LineChart</span> on a fixed 0–100 scale. A separate warehouse, <span class="mono">pit_warehouse.py</span>, builds a synthetic quarterly path for workbench analytics. That path is out of the public chart.</li>
+  <li><strong>Hold one file fixed.</strong> Infosys constant-currency revenue, five closed years, opening bands from the April results release, actuals from the next April release, three in-year revisions stored on each row and kept out of the headline score. Confidences are 0.98, except FY26 at 0.95. FY24 operating margin, 20–22% guided and 20.7% reported, is in the file and stays in context because it is one period. No actual was invented for this review.</li>
+  <li><strong>Split the specification into independent choices.</strong> Loss shape, treatment of a beat, scale floor, recency, rubric layers, the cross-metric multiplier, and what a point on the graph is. Each choice can be accepted or left out on its own.</li>
+  <li><strong>Score every choice with the production functions</strong> on that file. Record the year-score, the five graph points, and the level on 23 April 2026. Where the specification gives a sector parameter, use the parameter it names for IT services, and check the pharma and banking rows the same way.</li>
+  <li><strong>Test the specification against itself.</strong> The worked example claims 76.5 from an eight-layer composite. The unit tests claim a FY24 delivery score of 7.43 and, separately, an aggregate of 76.5. The test is whether those three statements describe one calculation.</li>
+  <li><strong>Judge on four tests.</strong> A point traces to a filing. A beat and a miss of equal distance receive different scores. A published level moves only with a ledger entry. The graph shows the year that moved the level.</li>
+  <li><strong>Separate the recommendation</strong> into changes that leave 76.5 where it is, and changes that would restate it.</li>
+</ol>
+<p class="small">Scope. The arithmetic covers the Infosys worked example, Cipla’s one scored year, and the NIM inputs named in the 18 October 2026 changelog. A full-universe restatement is a later <span class="mono">snapshot_scores</span> run. The Infosys and Cipla gaps are large enough that the formula question is already decided.</p>
+
+<h1>2. What the live index does</h1>
+<p>The default algorithm is v4. It is the v3 distance formula with one change: a beat decays from 100 toward 60, and a miss still decays toward 0. In-band delivery scores 100. Revision v4.2, dated 18 October 2026, widens a very narrow band before scoring, and it knows that some metrics are good when they come in low.</p>
+<div class="formula">
+W* = max( (H − L) / 2 , floor )<br>
+floor = max( 2% of |midpoint| , 0.1 percentage point ) for a percentage metric<br>
+δ = 0 inside the widened band; otherwise δ = ( |actual − midpoint| − W* ) / W*<br>
+beat: &nbsp; 60 + 40 · exp( −0.35 · δ<sup>1.25</sup> )<br>
+miss: &nbsp; max( 0 , 100 − 1.4 · (100 − 100 · exp( −0.35 · δ<sup>1.25</sup> )) )<br>
+year weight: w<sub>t</sub> = confidence · exp( −0.15 · (t − 1) ) , t = 1 for the newest closed year<br>
+company level: the recency-weighted mean inside each metric, then a weight across metrics equal to the number of closed years, capped at 5. A metric with one closed year stays out of the composite when a longer metric exists. Round to one decimal.
+</div>
+<p>Dropped guidance, an open year, a qualitative statement, a missing promise citation, and a row whose reporting basis disagrees with the actual are left out of the average. The company level is blank when no row remains. A withheld row stays out of the sum. An analyst-set withdrawal, restatement, or definition change is a point deduction after the average. Infosys has none of those deductions.</p>
+<p>On this file the composite is the revenue metric alone. Five closed revenue years against one closed margin year. The margin year scores 100 and is shown as context. That is why the specification’s table can print “100.0 Context” beside FY24 and then ignore it in the sum. The live rule and that line of the table agree.</p>
+
+<h2>The five year-scores, from the production scorer</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Year</th>
+      <th>Opening band</th>
+      <th class="num">Actual</th>
+      <th class="num">δ</th>
+      <th class="num">Live v4</th>
+      <th>Reading</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>FY22</td><td>12–14%</td><td class="num">19.7%</td><td class="num">5.70</td><td class="num em">61.8</td><td>Large beat. Floor binds; v3 would have scored 4.6.</td></tr>
+    <tr><td>FY23</td><td>13–15%</td><td class="num">15.4%</td><td class="num">0.40</td><td class="num em">95.8</td><td>Small beat.</td></tr>
+    <tr><td>FY24</td><td>4–7%</td><td class="num">1.4%</td><td class="num">1.73</td><td class="num em">29.8</td><td>Miss. v3 and v4 agree, because the floor applies only to a beat.</td></tr>
+    <tr><td>FY25</td><td>1–3%</td><td class="num">4.2%</td><td class="num">1.20</td><td class="num em">85.8</td><td>Beat. v3 would have scored 64.4.</td></tr>
+    <tr><td>FY26</td><td>0–3%</td><td class="num">3.1%</td><td class="num">0.07</td><td class="num em">99.5</td><td>A tenth of a point above the top of the band. Confidence on the row is 0.95.</td></tr>
+    <tr><td>FY24 margin</td><td>20–22%</td><td class="num">20.7%</td><td class="num">0</td><td class="num">100</td><td>Inside the band. Context only. Absent from 76.5.</td></tr>
+  </tbody>
+</table>
+<p>The weights on 23 April 2026, newest year first, are 0.9500, 0.8435, 0.7260, 0.6249 and 0.5378. They sum to 3.6822. Weighted scores sum to 281.641. The ratio is 76.487, which rounds to the published <strong>76.5</strong>.</p>
+
+<h2>What each point on the current graph is</h2>
+<p>The dossier plots one mark per results date. The height is the company calculation run on every scored row whose actual date is on or before that date, under today’s rules. Older year-scores stay put. Their ranks change, so their weights change, on the day a new year arrives.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Results date</th>
+      <th class="num">Level</th>
+      <th class="num">Point change</th>
+      <th class="num">Printed as</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>13 Apr 2022</td><td class="num em">61.8</td><td class="num">—</td><td class="num">—</td></tr>
+    <tr><td>13 Apr 2023</td><td class="num em">80.1</td><td class="num">+18.3</td><td class="num">+29.61% YoY</td></tr>
+    <tr><td>18 Apr 2024</td><td class="num em">60.8</td><td class="num">−19.3</td><td class="num">−24.09% YoY</td></tr>
+    <tr><td>17 Apr 2025</td><td class="num em">68.5</td><td class="num">+7.7</td><td class="num">+12.66% YoY</td></tr>
+    <tr><td>23 Apr 2026</td><td class="num em">76.5</td><td class="num">+8.0</td><td class="num">+11.68% YoY</td></tr>
+  </tbody>
+</table>
+<p>The right-hand column is what the history table computes today: 100 × (new − prior) / prior, labeled YoY because the two April dates fall about twelve months apart. The level moved 19.3 points in April 2024. The table presents that as a 24% decline. An index is read in points. The percent-of-level figure fights the reader.</p>
+<p>The line itself is a straight connection between those five dates, on a 0–100 scale, with gridlines at 0, 50 and 100, and with the year-month on the axis. The level is printed in the table under the chart. The path from 60.8 to 80.1 occupies about a fifth of the picture height, so the year that did the damage, FY24 at 29.8, is invisible on the line. The line is a reconstruction under the current rules, applied to the rows that were already in the file. The ledger is a separate record: the number the site published on a calendar day. There is no 2022 ledger level, because the index was not published then. The caption should say so on the chart. The 25 October graph brief already says it in prose.</p>
+
+<h1>3. What the 25 October specification adds, and where it parts from its own example</h1>
+<p>The specification describes eight layers. Layer 0 is evidence with a file hash and two timestamps. Layer 1 classifies the promise and bridges a statutory actual back to the basis that was guided. Layer 2 scores numerical delivery. Layers 3 to 6 score accounting substance, causality, conduct and execution on a 0–4 rubric. A multiplier Ψ then scales the blend. Layer 7 averages the blend with a recency weight.</p>
+<p>The composite it writes down is:</p>
+<div class="formula">
+g = Ψ · ( 0.35 · D + 0.20 · A + 0.20 · C + 0.15 · M + 0.10 · E )<br>
+D = 100 · exp( −κ · l )<br>
+l = max( L − actual , 0 , actual − H ) / max( (H − L) / 2 , S )<br>
+GCI = Σ (w · g) / Σ w<br>
+w = confidence · 2<sup>(−age / 8 quarters)</sup> , and the same line sets this equal to confidence · exp( −0.15 · (t − 1) )
+</div>
+<p>Inside the band, l is 0 and D is 100. Outside the band, on either side, D falls. A beat and a miss are the same kind of event. For IT services the specification freezes S at 1.0 percentage point and κ at 1.5. For banks, S is 25 basis points and κ is 2.0. For pharma, S is 2.0 percentage points and κ is 1.0.</p>
+
+<h2>The worked example is the live scorer</h2>
+<p>The specification’s five “period scores” are 61.833676, 95.785461, 29.793757, 85.772119 and 99.528544. The production v4 function returns 61.8337, 95.7855, 29.7938, 85.7721 and 99.5285 on the same rows. The weights in the example are the live weights, including FY26 at confidence 0.95. The ratio is 76.487. The example is a correct trace of v4.2. The eight-layer composite is a different calculation, and this trace does not follow it.</p>
+<p>The specification’s own FY24 unit test shows the gap. Range 4–7, actual 1.4, S = 1, κ = 1.5, delivery score <strong>7.43</strong>. The table on the same page uses <strong>29.79</strong> for that year. Nothing in the rubric section is filled in to turn 7.43 into 29.79. With the stated weights, delivery is only 35% of the blend, so a delivery score of 7.43 can be pulled up to 29.79 if the other four layers average about 42 and Ψ is 1. Those ratings are absent. The unit test that checks 76.5 feeds in the live year-scores. It never checks that Layer 2, the rubrics and Ψ produce them.</p>
+
+<h2>The two recency formulas are different functions</h2>
+<p>A weight of exp(−0.15) per year of rank is 0.8607. A two-year half-life, which is what “τ = 8 quarters” means, leaves 0.7071 after one year. The half-life of the live weight is 4.6 years, from ln(2) / 0.15. On the live year-scores, the two-year half-life produces <strong>79.6</strong>, which is 3.1 points above the published level. The identity sign in the specification joins two decays that do not meet.</p>
+
+<h2>Layer 2 on the Infosys file</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Year</th>
+      <th class="num">Live v4</th>
+      <th class="num">Layer 2, κ = 1.5</th>
+      <th class="num">κ = 0.8</th>
+      <th class="num">κ = 2.0</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>FY22, 5.7 pp above a 2 pp band</td><td class="num">61.8</td><td class="num em">0.0</td><td class="num">1.0</td><td class="num">0.0</td></tr>
+    <tr><td>FY23, 0.4 pp above</td><td class="num">95.8</td><td class="num">54.9</td><td class="num">72.6</td><td class="num">44.9</td></tr>
+    <tr><td>FY24, 2.6 pp below</td><td class="num">29.8</td><td class="num">7.4</td><td class="num">25.0</td><td class="num">3.1</td></tr>
+    <tr><td>FY25, 1.2 pp above</td><td class="num">85.8</td><td class="num">16.5</td><td class="num">38.3</td><td class="num">9.1</td></tr>
+    <tr><td>FY26, 0.1 pp above</td><td class="num">99.5</td><td class="num">90.5</td><td class="num">94.8</td><td class="num">87.5</td></tr>
+  </tbody>
+</table>
+<p>S = 1.0 does not bind on any of these five bands. Each half-width is already at least 1.0. The sector floor is idle on the worked example, and κ still decides the score. Every κ in the specification’s table scores the FY22 beat near zero. That is the property removed on 27 September 2026, when beats were given a floor of 60, after the unfloored formula had scored this same FY22 row at about 1 point and the Infosys level had sat near 40.</p>
+<p>Aggregating the Layer 2 scores with the live recency weights produces a path of <strong>0.0, 29.5, 21.0, 19.6, 37.9</strong>. The published path is <strong>61.8, 80.1, 60.8, 68.5, 76.5</strong>. Adopting Layer 2 as the index would restate Infosys by about 39 points and would redraw every earlier point.</p>
+
+<h2>The same formula on the other published cases</h2>
+<p>Cipla’s scored row is FY24 EBITDA margin, guided 21.5–22.5%, reported 24.5%. The live score is 65.5, and with one scored year that is the company level. Pharma parameters S = 2 and κ = 1 score that beat at <strong>36.8</strong>. With the IT decay of 1.5 and the same floor, it scores 22.3. With no sector floor, so the half-width of the stated band is the unit, κ = 1 scores it at 1.8. The sector floor is the entire difference, and it was chosen, not estimated.</p>
+<p>The changelog of 18 October 2026 records the Axis Bank case the width floor was written for: FY25 NIM guided at 3.80%, reported at 3.98%, an 18 basis-point beat. The live formula widens the point to a tenth of a percentage point and scores the beat at <strong>90.7</strong>. This review reproduces 90.69 from those inputs. It does not reload a currently cited Axis row; the seed row in the repository has no promise citation and the scorer leaves it blank, which is the right behaviour. Under the specification’s point formula with a zero tolerance, a 25 basis-point scale and κ = 2, the same 18 basis points score <strong>23.7</strong>. Read the other way, as a floor that widens the “inside” region to 25 basis points, the 18 basis-point beat lands inside and scores 100. The two readings move 90.7 in opposite directions. The parameter is unspecified on the question that v4.2 was written to settle.</p>
+
+<h2>Layers the example never uses</h2>
+<p>Rubrics. Sixty-five percent of each commitment score is four qualitative scores. A 0–4 rating is a judgment. Putting it inside the index means a published point no longer traces to a guided number and a reported number. The Infosys trace contains no ratings. The right home for a conduct note is beside the index, with the reviewer’s name, the way audit deductions already work.</p>
+<p>The multiplier Ψ. The specification offers two mechanisms and they are not the same mechanism. One is a regression of margin error on revenue error. One margin year cannot identify that line, and Infosys has one scored margin year. The other is a four-cell table: both met, 1.00; beat revenue and missed margin, 0.85; missed revenue and beat margin, 0.95; missed both, 0.70. FY24 is a revenue miss and a margin that landed inside, which is none of the four cells. The guidance profile already records a same-period revenue-versus-margin divergence, and that profile is kept out of the index by test. Leave the divergence there.</p>
+<p>The basis bridge. Layer 1’s arithmetic, adding cited adjustments to a statutory figure before comparing it with guidance, is a data rule of the kind the index already wants. Today a row whose two bases are both filled and disagree is withheld. Withholding is the correct default. A bridge belongs in the evidence file as a list of cited adjustments, and the row scores only after that list exists. The bridge does not require a new index formula.</p>
+
+<h1>4. Other ways to calculate the same file</h1>
+<p>Each row below uses the five Infosys revenue years. The path is the reconstructed level on the five results dates. The last number is 23 April 2026.</p>
+<table class="allow">
+  <thead>
+    <tr>
+      <th>Calculation</th>
+      <th>What it treats as success</th>
+      <th>Path</th>
+      <th class="num">23 Apr 2026</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Live v4, opening band</td>
+      <td>Inside the opening band is 100. A beat decays toward 60. A miss decays toward 0, faster.</td>
+      <td>61.8 → 80.1 → 60.8 → 68.5 → 76.5</td>
+      <td class="num em">76.5</td>
+    </tr>
+    <tr>
+      <td>Specification example, as printed</td>
+      <td>Feeds the live year-scores into the live weights.</td>
+      <td>Same five points</td>
+      <td class="num">76.5</td>
+    </tr>
+    <tr>
+      <td>Live year-scores, two-year half-life</td>
+      <td>Same year-scores, faster forgetting. Half the weight after two years.</td>
+      <td>Endpoint only</td>
+      <td class="num">79.6</td>
+    </tr>
+    <tr>
+      <td>Equal weight on the five live year-scores</td>
+      <td>FY22 counts as much as FY26.</td>
+      <td>Endpoint only</td>
+      <td class="num">74.5</td>
+    </tr>
+    <tr>
+      <td>One-sided promise</td>
+      <td>Anything at or above the bottom of the band scores 100. Only a shortfall is penalised, using the live miss formula.</td>
+      <td>100 → 100 → 73.0 → 81.3 → 86.2</td>
+      <td class="num">86.2</td>
+    </tr>
+    <tr>
+      <td>v3, revenue only</td>
+      <td>The distance formula with no beat floor. A large beat falls toward 0. FY22 scores 4.6.</td>
+      <td>4.6 → 50.2 → 42.4 → 49.2 → 62.0</td>
+      <td class="num">62.0</td>
+    </tr>
+    <tr>
+      <td>v3, as the code composites it</td>
+      <td>v3 also lets the single margin year into the average at equal weight with revenue, so the company level is the mean of 62.0 and 100.</td>
+      <td>Different composite rule</td>
+      <td class="num">81.0</td>
+    </tr>
+    <tr>
+      <td>Layer 2, IT parameters</td>
+      <td>Distance outside the band, either side, in units of the half-width, exponential in κ. FY22 scores 0.0.</td>
+      <td>0.0 → 29.5 → 21.0 → 19.6 → 37.9</td>
+      <td class="num em">37.9</td>
+    </tr>
+    <tr>
+      <td>Live formula on the last in-year band</td>
+      <td>The January revision is the promise. Opening band is ignored.</td>
+      <td>100 → 64.5 → 72.5 → 65.6 → 74.5</td>
+      <td class="num">74.5</td>
+    </tr>
+    <tr>
+      <td>v2 heuristic</td>
+      <td>Legacy. Beats sit in the 90s. The FY24 miss scores 1.</td>
+      <td>Year-scores 93, 99, 1, 93, 97</td>
+      <td class="num">—</td>
+    </tr>
+  </tbody>
+</table>
+<p>Recency is worth 2.0 points on the endpoint: 74.5 equal-weighted against 76.5 with the live decay, because the newest year is a 99.5. The graph’s large moves come from adding a year, and from the re-ranking of the older years, which either weighting will do. Switching to the two-year half-life is a 3-point methodology change on this file. Switching to Layer 2 is the 39-point change.</p>
+<p>The one-sided rule looks generous and loses the fact the floor was built to keep. FY22 at 19.7% against 12–14% would score 100, the same as a result on the top of the band. The live score of 61.8 says the promise was kept in direction and missed as a description. That is the distinction a credibility index can defend in one sentence. Collapsing it is worth about 10 points on this name, 76.5 against 86.2, and it lifts the entire early path to 100.</p>
+<p>v3 as a company level is a trap. Turning the version flag from v4 to v3 removes the beat floor and also removes the evidence-weight rule, so the context margin re-enters. The revenue-only v3 level is 62.0. The coded v3 company level is 81.0. Neither is “76.5 without the floor.”</p>
+
+<div class="chart">
+<svg viewBox="0 0 560 230" role="img" aria-label="Four reconstructed Infosys paths on a 0 to 100 scale">
+  <line x1="36" y1="16" x2="544" y2="16" stroke="#e4ddd4" stroke-width="0.6"/>
+  <line x1="36" y1="58" x2="544" y2="58" stroke="#e4ddd4" stroke-width="0.6"/>
+  <line x1="36" y1="100" x2="544" y2="100" stroke="#e4ddd4" stroke-width="0.6"/>
+  <line x1="36" y1="142" x2="544" y2="142" stroke="#e4ddd4" stroke-width="0.6"/>
+  <line x1="36" y1="184" x2="544" y2="184" stroke="#e4ddd4" stroke-width="0.6"/>
+  <text x="32" y="19" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">100</text>
+  <text x="32" y="61" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">75</text>
+  <text x="32" y="103" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">50</text>
+  <text x="32" y="145" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">25</text>
+  <text x="32" y="187" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">0</text>
+  <!-- Layer 2: 0.0, 29.5, 21.0, 19.6, 37.9 -->
+  <polyline fill="none" stroke="#7a2e1f" stroke-width="1.6" stroke-dasharray="3 2"
+    points="36,184 163,134.4 290,148.7 417,151.1 544,120.3"/>
+  <!-- v3 revenue: 4.6, 50.2, 42.4, 49.2, 62.0 -->
+  <polyline fill="none" stroke="#5c6b73" stroke-width="1.6" stroke-dasharray="1.5 2"
+    points="36,176.3 163,99.7 290,112.8 417,101.3 544,79.8"/>
+  <!-- final band: 100, 64.5, 72.5, 65.6, 74.5 -->
+  <polyline fill="none" stroke="#8a5a2a" stroke-width="1.7"
+    points="36,16 163,75.6 290,62.2 417,73.8 544,58.8"/>
+  <!-- live: 61.8, 80.1, 60.8, 68.5, 76.5 -->
+  <polyline fill="none" stroke="#1c1915" stroke-width="2.2"
+    points="36,80.2 163,49.4 290,81.9 417,68.9 544,55.5"/>
+  <circle cx="36" cy="80.2" r="2.6" fill="#1c1915"/>
+  <circle cx="163" cy="49.4" r="2.6" fill="#1c1915"/>
+  <circle cx="290" cy="81.9" r="2.6" fill="#1c1915"/>
+  <circle cx="417" cy="68.9" r="2.6" fill="#1c1915"/>
+  <circle cx="544" cy="55.5" r="2.6" fill="#1c1915"/>
+  <text x="36" y="208" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">Apr 2022</text>
+  <text x="163" y="208" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">Apr 2023</text>
+  <text x="290" y="208" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">Apr 2024</text>
+  <text x="417" y="208" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">Apr 2025</text>
+  <text x="544" y="208" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8" fill="#5c564e">Apr 2026</text>
+</svg>
+</div>
+<p class="legend">
+  <span><i class="sw" style="background:#1c1915"></i>Live opening-band GCI</span>
+  <span><i class="sw" style="background:#8a5a2a"></i>Same formula, last revision as the band</span>
+  <span><i class="sw" style="background:#5c6b73"></i>v3 revenue, no beat floor</span>
+  <span><i class="sw" style="background:#7a2e1f"></i>Layer 2, IT parameters</span>
+</p>
+<p>The black path is the published series. The brown path ends 2 points away and tells a different five-year story. The grey and red paths are forecast-error indexes. They put FY22, the year management beat a 12–14% band by printing 19.7%, at the bottom of the scale.</p>
+
+<h2>Opening band against the last revision</h2>
+<p>Infosys walks the band in every one of these five years. The live index scores the April band that opened the year. The last revision, usually the January results release, is stored and stays out of the score. Scoring that last band with the same v4 formula changes the year-scores as follows.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Year</th>
+      <th>Opening</th>
+      <th class="num">Opening score</th>
+      <th>Last revision</th>
+      <th class="num">Actual</th>
+      <th class="num">Last-revision score</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>FY22</td><td>12–14</td><td class="num">61.8</td><td>19.5–20.0</td><td class="num">19.7</td><td class="num">100</td></tr>
+    <tr><td>FY23</td><td>13–15</td><td class="num">95.8</td><td>16.0–16.5</td><td class="num">15.4</td><td class="num">34.0</td></tr>
+    <tr><td>FY24</td><td>4–7</td><td class="num">29.8</td><td>1.5–2.0</td><td class="num">1.4</td><td class="num">85.2</td></tr>
+    <tr><td>FY25</td><td>1–3</td><td class="num">85.8</td><td>4.5–5.0</td><td class="num">4.2</td><td class="num">50.2</td></tr>
+    <tr><td>FY26</td><td>0–3</td><td class="num">99.5</td><td>3.0–3.5</td><td class="num">3.1</td><td class="num">100</td></tr>
+  </tbody>
+</table>
+<p>FY24 is the clearest split. Against the opening band, 1.4% versus 4–7% is the miss that pulls the company level from 80.1 to 60.8. Against the January band, 1.4% versus 1.5–2.0% is a tenth of a point short, and the live miss formula scores it 85.2. The narrow January band is widened by the v4.2 floor before that score is computed, so 85.2 is the floor-aware score. FY22 runs the other way: the opening band was left far behind, and the January band contained the result. FY23 and FY25 were beats of the opening band and misses of a band that had been raised.</p>
+<p>Both series are about credibility, and they answer different questions. The opening-band series asks what was first told to the market. The last-revision series asks whether the last number before the result was a fair description. The endpoint of the second series is 74.5, close to 76.5, which is why an endpoint-only check would wave it through. The path is 100, 64.5, 72.5, 65.6, 74.5. April 2022 would be reprinted at 100. April 2023 would be reprinted at 64.5. The index should stay on the opening band. The graph should show the other path beside it, named as the last revision, so a reader of the FY24 miss can see the walk.</p>
+
+<h2>An interval score ranks the years in a different order</h2>
+<p>A guidance range can be treated as a forecast interval and scored with the Winkler interval score. For a nominal central interval at level α, the score is the width of the range, plus a penalty of 2/α on any distance outside it. Lower is a better forecast. Management published a range and left the coverage probability unstated. Using this score means CiteAlpha chooses α. At α = 0.20 the five opening bands score 59, 6, 29, 14 and 4. The worst forecast on that scale is FY22. The live year-scores rank FY22 above FY24. Interval scoring says a 5.7 point beat of a narrow band is a larger forecast error than a 2.6 point miss of a wider band. That is a coherent accuracy ranking. It is a poor ranking for a promise: FY22 delivered more than the promise, and FY24 delivered less.</p>
+<p>Mapping a Winkler score onto 0–100 needs another constant of the same kind as κ. Until that constant is estimated on a book of names large enough to test, the interval score stays a research note. The guidance profile’s bias count already tells a desk whether results tend to land above the range. Gate 6 in the methodology, which asks an extra construct to beat the plain measurement out of sample, is the door for this family. The door stays shut while the established-tier book is this small.</p>
+
+<h2>What each family is for</h2>
+<table>
+  <thead>
+    <tr><th>Family</th><th>Question it answers</th><th>Place in the product</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Live v4 on the opening band</td><td>Did they deliver the promise they first gave, with a large beat marked down toward 60 and a miss marked down toward 0?</td><td>The published index.</td></tr>
+    <tr><td>Same formula on the last revision</td><td>Was the last band before the result a fair description?</td><td>A named companion path on the graph. Out of the index.</td></tr>
+    <tr><td>One-sided, any beat scores 100</td><td>Did the result clear the floor of the promise?</td><td>Too coarse. It erases FY22 and FY25 on this file.</td></tr>
+    <tr><td>Symmetric exponential loss, Layer 2 or v3</td><td>How far was the result from the stated range, in either direction?</td><td>A forecast-accuracy series. Out of the headline number. v3’s unfloored beat is the version already rejected.</td></tr>
+    <tr><td>Winkler or any proper interval score</td><td>Was the range a sharp and calibrated forecast?</td><td>Pilot material, after a declared α and a gate-6 test.</td></tr>
+    <tr><td>Rubrics and Ψ</td><td>How did a reviewer judge substance, cause, conduct and the mix of revenue and margin?</td><td>A signed note beside the score. The revenue-versus-margin case is already in the guidance profile.</td></tr>
+    <tr><td>Sector κ and S</td><td>Should a point of miss mean a different thing in IT, banks and pharma?</td><td>Idle on the Infosys bands. Decisive, and unstable, on the Cipla beat and the NIM case. Leave the live width floor in place.</td></tr>
+  </tbody>
+</table>
+
+<h1>5. How the graph should change</h1>
+<p>The calculation can stay, and the chart can still mislead. Four properties of the current chart do that.</p>
+<ol>
+  <li>The geometry is a straight line between annual results dates. The index changes when a results release arrives. Between those dates it is constant. A step, with the mark on the filing date, is the honest shape. A line implies a level in the months when nothing was published.</li>
+  <li>The vertical scale runs from 0 to 100, and the Infosys path lives between 61 and 80. Keep the common scale. Companies have to be comparable, and a zoomed axis would inflate an 8-point move. Put the level on every mark: 61.8, 80.1, 60.8, 68.5, 76.5. The chart component currently prints the date and withholds the value.</li>
+  <li>The movement that matters is inside the latest level, and the line cannot show it. On 23 April 2026 the five years contribute 25.68, 19.65, 5.87, 16.25 and 9.03 points. FY24’s year-score of 29.8, carrying 19.7% of the weight, contributes 5.87 points to 76.5. That panel is the one a reader uses to see the miss. The line is the one they use to see the path.</li>
+  <li>The change beside a point is a percent of the prior level, labeled YoY. Print the point change: +18.3, −19.3, +7.7, +8.0. A percent of the prior level can sit in a second column once it is named as that.</li>
+</ol>
+
+<h2>Contribution to 76.5 on 23 April 2026</h2>
+<div class="keep">
+  <div class="barline"><div class="name">FY26 · 99.5</div><div class="track"><div class="fill" style="width:100%"></div></div><div class="pts">25.68 · 25.8%</div></div>
+  <div class="barline"><div class="name">FY25 · 85.8</div><div class="track"><div class="fill" style="width:76.5%"></div></div><div class="pts">19.65 · 22.9%</div></div>
+  <div class="barline"><div class="name">FY23 · 95.8</div><div class="track"><div class="fill" style="width:63.3%"></div></div><div class="pts">16.25 · 17.0%</div></div>
+  <div class="barline"><div class="name">FY22 · 61.8</div><div class="track"><div class="fill" style="width:35.2%"></div></div><div class="pts">9.03 · 14.6%</div></div>
+  <div class="barline"><div class="name">FY24 · 29.8</div><div class="track"><div class="fill" style="width:22.9%; background:#7a2e1f"></div></div><div class="pts">5.87 · 19.7%</div></div>
+</div>
+<p class="small">Bar length is the points contributed, out of 25.68. FY24 is the short bar and the miss. Its weight is still about a fifth of the index, because the decay is slow. The margin year contributes nothing to this sum.</p>
+
+<h2>The chart to ship</h2>
+<p>One panel, the company step, 0 to 100, one mark per results date, the level printed on the mark, the new year’s own score printed under the mark so 29.8 appears in April 2024 even though the company step only falls to 60.8. A second, quieter step for the last-revision series, in a second colour, labeled “last revision before the result.” A caption under both: “Reconstructed under the current rules from rows dated on or before each results date. The ledger is the number the site published on a calendar day.”</p>
+<p>A second panel, the contribution bars for the latest level, as above, with the year-score and the weight share. When a company has two metrics inside the composite, group the bars by metric and show the metric weight. Infosys has one.</p>
+<p>The table under the chart keeps the date and the level, and its change column becomes index points. The horizon word YoY comes off that column. These dates are successive results releases. The figure beside them is the change in the index level.</p>
+<p>Price stays off the panel. The synthetic quarterly path in the analytics warehouse stays off the public dossier. Filling April-to-April with invented quarters would put levels on the page that no filing supports. The public rule already keeps that path out. The redesign should keep it out.</p>
+<p>These graph changes move the picture. They leave 76.5, and every earlier reconstructed point, on the number the scorer already returns. They can ship as a display change. The last-revision step is new arithmetic on stored revisions. It needs its own label in the payload so a client cannot add it up as the index. It does not need a score-ledger row, because the published level is untouched. The methodology page should gain one sentence describing the companion path on the day it appears.</p>
+
+<h1>6. What to change in the calculation</h1>
+<p>Leave the published formula on v4.2. The constants stay: beat floor 60, α = 0.35, β = 1.25, miss multiplier 1.4, recency 0.15 per year of rank, evidence weights, single-period metrics in context, dual citation, basis check, analyst-set deductions only.</p>
+<p>Take three things from the specification, and take them as data rules and as presentation, in place of a new index.</p>
+<ol>
+  <li><strong>Name the shape of the promise.</strong> A closed range, a floor (“at least”), a cap (“no more than”), and a point with a tolerance the company actually stated. A floor scores 100 at or above the stated number and uses the live miss formula below it. A cap does the mirror image. A point uses the tolerance the filing stated. Where the filing stated none, the live width floor remains the tolerance, and the page says so. The specification’s symmetric loss stays out, including on a closed range: a result above the top of a revenue band remains a beat.</li>
+  <li><strong>Keep a cited basis bridge in the evidence file.</strong> Statutory actual plus a list of signed, sourced adjustments equals the figure that was guided. Until that list exists, a basis conflict stays unscored. Building the bridge will, on a later day, bring rows into the index that are blank today. That day is a data event, with a ledger row per company that moves, reason <span class="mono">new_filing</span> or <span class="mono">data_correction</span> as the case is.</li>
+  <li><strong>Publish the formula card from the code.</strong> The card should show the live δ formula, the beat floor, the miss multiplier, the 0.15 rank weight, and the evidence-weight rule. It should state the half-life of that weight, 4.6 years, so a later document cannot set it equal to two years. Sector κ, rubric weights and Ψ stay off the card because they are out of the index.</li>
+</ol>
+
+<h2>What stays out of the index</h2>
+<ul>
+  <li>Layers 3 to 6, the 0–4 rubrics, at 65% of a commitment score.</li>
+  <li>The multiplier Ψ, whether as a four-cell table or as a residual regression.</li>
+  <li>Sector scale floors and sector decay rates. The live width floor, a tenth of a percentage point and 2% of the midpoint, stays. Changing it is a gate-3 review and a methodology ledger entry. The 18 October changelog already rejected a half-point floor on the NIM case.</li>
+  <li>The two-year half-life. Adopting it restates this file from 76.5 to 79.6 before any other change.</li>
+  <li>Replacing the opening band with the last revision inside the index. The companion path carries that information.</li>
+  <li>A return to v3. On this file it reprints FY22 at 4.6 and the company revenue level at 62.0, and the version flag also changes which metrics enter the average.</li>
+</ul>
+
+<h2>A methodology day, if a number is ever moved</h2>
+<p>Any later change to α, β, the beat floor, the miss multiplier, the recency rate, or the width floor moves published levels. The protocol is already written. Snapshot the book, change the pure function with tests, rebuild, diff every company, append one ledger row per moved level, and publish the same sentence on the methodology page and on <span class="mono">/changelog</span> the same day. The Infosys sentence would have to include the old level, the new level, and the reason. This review is that sentence waiting on a decision. The decision it supports is to leave the level and change the graph.</p>
+
+<h1>7. Findings a reader can check</h1>
+<ol>
+  <li>The production scorer on the hand-labeled Infosys file returns 76.5, with revenue year-scores 61.8337, 95.7855, 29.7938, 85.7721 and 99.5285, and with FY24 margin at 100 in context. The reconstructed path is 61.8, 80.1, 60.8, 68.5, 76.5.</li>
+  <li>Those year-scores match the specification’s worked example to the digits the example prints. The example’s weights match confidence times exp(−0.15(t−1)).</li>
+  <li>The specification’s Layer 2 formula on the same rows returns 0.02, 54.88, 7.43, 16.53 and 90.48. With the live weights the company level is 37.9. The FY24 unit test inside the specification expects 7.43 and does not expect 29.79.</li>
+  <li>exp(−0.15) = 0.8607. Two to the power of minus one half is 0.7071. The half-life aggregate of the live year-scores is 79.6.</li>
+  <li>The last-revision path under the live formula is 100, 64.5, 72.5, 65.6, 74.5. FY24 moves from 29.8 to 85.2. FY22 moves from 61.8 to 100. FY23 moves from 95.8 to 34.0. FY25 moves from 85.8 to 50.2.</li>
+  <li>A rule that scores every beat at 100 produces 86.2 on this file.</li>
+  <li>Cipla FY24 EBITDA margin, 21.5–22.5% guided and 24.5% reported, scores 65.5 live and 36.8 under pharma Layer 2 parameters.</li>
+  <li>The documented NIM case, 3.80% against 3.98%, scores 90.7 live and 23.7 under the banking point formula with a zero tolerance, S of 25 basis points and κ of 2.</li>
+  <li>The history table’s change for 18 April 2024 is −24.09% on a level move of −19.3 points. The chart draws a straight line on a 0–100 scale and does not print the level on the mark.</li>
+</ol>
+
+<h1>8. Decision</h1>
+<p>Publish GCI from the live v4.2 promise-keeping formula on the opening quantified band. Show, on the dossier, a step chart of that index with the level on each results date, the change in index points, and a contribution panel for the latest level. Show the last-revision path as a second step that is not the index. Add an explicit promise shape so a one-sided statement is scored without inventing the missing side, using the live miss and beat rules. Keep rubric scores, the cross-metric multiplier, sector decay rates and the symmetric delivery formula out of the published number.</p>
+<p>The 25 October specification is right about the things the index already does: keep the original promise, stamp the filing, refuse to score a figure that is not on a comparable basis, and let a reader see the evidence. Its new mathematics answers a forecast-accuracy question, and its worked example quietly continues to answer the promise-keeping question. The index should keep answering the question the example actually computes.</p>
+<p class="small" style="margin-top:6mm;">Computed 26 October 2026 from <span class="mono">gci_scoring.py</span> at revision v4.2 and from <span class="mono">hand_labeled.py</span> Infosys and Cipla rows, using the production functions <span class="mono">outcome_score_v4</span>, <span class="mono">compute_gci_v3_detail</span> and <span class="mono">audited_company_gci</span>. Layer 2, the half-life and the Winkler figures were evaluated beside those functions on the same inputs. No ledger row was written.</p>
+
+</td></tr></tbody>
+</table>
+</body>
+</html>

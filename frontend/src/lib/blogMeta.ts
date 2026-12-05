@@ -250,6 +250,30 @@ export const BLOG_META: BlogMeta[] = [
       "Enterprise"
     ],
     "readingMinutes": 2
+  },
+  {
+    "slug": "how-indexes-are-built-finance-credit-macro-and-gci",
+    "title": "How Finance, Credit and Macro Indexes Are Built — and Where GCI Fits",
+    "description": "Comparative study of equity, bond, credit, rates, volatility, commodity, FX, housing and macro indexes: providers, scales, algorithms, boundary cases — plus CiteAlpha’s published Integrity level, customer compare methods, and Method lab research rules.",
+    "published": "2026-12-05",
+    "tags": [
+      "GCI",
+      "Index methodology",
+      "Research"
+    ],
+    "readingMinutes": 22
+  },
+  {
+    "slug": "problems-when-companies-provide-guidance",
+    "title": "What Goes Wrong When Companies Provide Guidance",
+    "description": "A research inventory of corporate earnings-guidance problems — sandbagging, walk-downs, withdrawals, definition shifts, and India disclosure reality — for equity desks that score delivery, not tone.",
+    "published": "2026-12-05",
+    "tags": [
+      "Guidance",
+      "Research",
+      "GCI"
+    ],
+    "readingMinutes": 9
   }
 ];
 

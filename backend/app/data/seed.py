@@ -425,6 +425,8 @@ def outcome_from_dict(d: Dict[str, Any]) -> GuidanceOutcome:
         relevance_class=d.get("relevance_class"),
         relevance_reason=d.get("relevance_reason"),
         formula_link=dict(d["formula_link"]) if isinstance(d.get("formula_link"), dict) else None,
+        track=d.get("track"),
+        guidance_direction=d.get("guidance_direction") or d.get("direction"),
     )
 
 

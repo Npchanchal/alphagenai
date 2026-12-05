@@ -723,18 +723,27 @@ resource "aws_ecs_task_definition" "app" {
           { name = "RADAR_DIGEST", value = var.radar_digest ? "1" : "0" },
           { name = "IR_MIRROR", value = var.ir_mirror ? "1" : "0" },
           { name = "PORTFOLIO_STRETCH", value = var.portfolio_stretch ? "1" : "0" },
-          { name = "INTELLENS_GUIDANCE_REVIEW", value = "1" }
+          # Off in the API task: guidance_review.serve() + archive cron share the
+          # single Uvicorn worker and push ALB TargetResponseTime past 50s
+          # overnight (CPU pegged). Re-enable on a separate worker task.
+          { name = "INTELLENS_GUIDANCE_REVIEW", value = "0" },
+          # Homepage meta rebuild scores every company; keep it warm longer.
+          { name = "META_CACHE_SECONDS", value = "300" }
         ],
         var.enable_auth_efs && var.use_db_auth ? [
           { name = "INTELLENS_DATA_DIR", value = "/data/citealpha" },
-          { name = "INTELLENS_INDIA_COVERAGE", value = "1" },
+          # Off in the API task: the India/US walks starve the single Uvicorn
+          # worker (labeling/board and /api/meta time out). Re-enable on a
+          # separate worker task or after walks yield between companies.
+          { name = "INTELLENS_INDIA_COVERAGE", value = "0" },
+
           { name = "INTELLENS_FILING_LIVE", value = "1" },
           { name = "INTELLENS_FILING_FETCH_DAILY_CAP", value = "40000" },
           { name = "INTELLENS_FILING_DISCOVERY_DAILY_CAP", value = "10000" },
           { name = "INTELLENS_INDIA_COVERAGE_COHORT", value = "all" },
           { name = "INTELLENS_FILING_DISCOVERY_SINCE", value = "2019-01-01" },
-          { name = "INTELLENS_INDIA_COVERAGE_EXTRACT", value = "1" },
-          { name = "INTELLENS_US_COVERAGE", value = "1" },
+          { name = "INTELLENS_INDIA_COVERAGE_EXTRACT", value = "0" },
+          { name = "INTELLENS_US_COVERAGE", value = "0" },
           { name = "INTELLENS_SEC_USER_AGENT", value = "CiteAlpha filings research ops@citealpha.com" },
           { name = "INTELLENS_EXTRACT_LLM_DAILY_CAP", value = "100000" },
           { name = "INTELLENS_LLM_RATE_PER_MIN", value = "200" },

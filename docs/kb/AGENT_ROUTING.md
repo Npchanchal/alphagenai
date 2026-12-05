@@ -7,6 +7,8 @@ Use this map to pick the right **rule set**, **skill**, and **agent** for a task
 | Implement / continue Round-3 plan (R3-nn, W1–W9) | per workstream owner | `citealpha-worldclass-remediation` | index-integrity, public-copy-voice | `docs/PLAN_WORLDCLASS_GCI.md` |
 | India whitespace: guidance extract, match vs actuals, ranked index (WS0–WS4) | `gci-engineer` (WS0–WS2) · `guidance-reviewer` / `labeling-analyst` (WS3) · `frontend-designer` (WS4) | `citealpha-gci-dev`, `citealpha-guidance-review`, `citealpha-expert-ux` | index-integrity, reuse-before-add, source-once | `docs/PLAN_WHITESPACE.md`, 18 |
 | A published score moved / scorer constant / ledger / changelog / tiers | `index-steward` | `citealpha-index-integrity` | index-integrity, gci-scoring | 03 |
+| Guidance gaming taxonomy (sandbag, walk-down, withdrawal, empty range, India opacity) → companions / flags / algorithms / IR map | `guidance-problems-analyst` | `citealpha-guidance-problems` | guidance-problems, gci-scoring, index-integrity | 20, 03 |
+| GCI Integrity shadow / Integrity Stack / Continuity companion / gate-8 promote of Integrity | `guidance-problems-analyst` · `index-steward` (promote) | `citealpha-guidance-problems`, `citealpha-index-integrity` | guidance-problems, index-integrity, gci-scoring | 20, 03, `PLAN_GCI_INTEGRITY.md` |
 | Score / GCI API / Screener backend | `gci-engineer` | `citealpha-gci-dev` | gci-scoring, python-backend, api-contracts, index-integrity | 03, 05 |
 | Close gaps G01–G23 / pipeline | `gci-engineer` | `citealpha-close-gaps` | gci-pipeline | 04, GAPS doc |
 | Public pages: homepage, dossier, Screener, Snapshot, Package, copy voice | `frontend-designer` | `citealpha-expert-ux` | frontend-ux, public-copy-voice, compliance-sebi | 06 |

@@ -196,6 +196,64 @@ def sync_reconcile_findings(company_id: str, result: Dict[str, Any]) -> Dict[str
             ),
         )
         enqueued += 1
+
+    # GRIL Discovery + Conditional pending (extended extract path).
+    from app.services.feature_flags import gril_extended_enabled
+    from app.services.gril import record_discovery_sighting
+
+    if gril_extended_enabled():
+        for cand in result.get("discovery") or []:
+            label = str(cand.get("variable_label") or "").strip()
+            period = str(cand.get("period") or "")
+            if not label:
+                continue
+            if _open_finding(company_id, "taxonomy_discovery", period, label):
+                continue
+            record_discovery_sighting(
+                company_id=company_id,
+                variable_label=label,
+                period=period or None,
+                quote=str(cand.get("quote") or ""),
+            )
+            note = f"GRIL Discovery: unmapped variable '{label}'"
+            quote = str(cand.get("quote") or "")
+            if quote:
+                note = f"{note} — {quote[:180]}"
+            enqueue(
+                company_id=company_id,
+                kind="taxonomy_discovery",
+                period=period or None,
+                metric=label,
+                priority="normal",
+                requested_by="job:disclosure_reconcile",
+                note=note,
+                flag="taxonomy_expansion",
+            )
+            enqueued += 1
+        for row in result.get("rows") or []:
+            if str(row.get("relevance_class") or "") != "conditional":
+                continue
+            state = str(row.get("condition_state") or "unknown").lower()
+            if state in ("satisfied", "unconditional"):
+                continue
+            period = str(row.get("period") or "")
+            metric = str(row.get("metric") or "")
+            if _open_finding(company_id, "conditional_pending", period, metric):
+                continue
+            enqueue(
+                company_id=company_id,
+                kind="conditional_pending",
+                period=period,
+                metric=metric,
+                priority="normal",
+                requested_by="job:disclosure_reconcile",
+                note=(
+                    f"{period} {metric}: Conditional guidance pending trigger "
+                    f"(state={state}). Not scored until the driver hits."
+                ),
+                flag="conditional",
+            )
+            enqueued += 1
     return {"enqueued": enqueued, "cleared": cleared}
 
 
@@ -211,4 +269,51 @@ def update_status(item_id: str, status: str, *, org_id: Optional[str] = None) ->
             row["updated_at"] = _now()
             save_data()
             return row
+    raise HTTPException(status_code=404, detail="Queue item not found")
+
+
+def confirm_gril_review(
+    item_id: str,
+    *,
+    stage: str,
+    reviewer_id: str,
+    org_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """H1/H2 confirmation for GRIL queue items (taxonomy_discovery / conditional_pending).
+
+    H1 = mapping / metric link. H2 = relevance class and track. Same person cannot do both.
+    """
+    stage_n = str(stage or "").strip().lower()
+    if stage_n not in ("h1", "h2"):
+        raise HTTPException(status_code=400, detail="stage must be h1 or h2")
+    reviewer = str(reviewer_id or "").strip()
+    if not reviewer:
+        raise HTTPException(status_code=400, detail="reviewer_id required")
+    data = get_data()
+    for row in data.get("labeling_queue") or []:
+        if row.get("id") != item_id:
+            continue
+        if org_id is not None and row.get("org_id") != org_id:
+            continue
+        kind = str(row.get("kind") or "")
+        if kind not in ("taxonomy_discovery", "conditional_pending", "gril_track"):
+            raise HTTPException(status_code=400, detail="item is not a GRIL review kind")
+        other = "h2_by" if stage_n == "h1" else "h1_by"
+        if row.get(other) and str(row.get(other)) == reviewer:
+            raise HTTPException(
+                status_code=400,
+                detail="Same reviewer cannot complete both H1 and H2 on one record",
+            )
+        row[f"{stage_n}_by"] = reviewer
+        row[f"{stage_n}_at"] = _now()
+        row["updated_at"] = _now()
+        if row.get("h1_by") and row.get("h2_by"):
+            row["gril_review"] = "complete"
+            row["status"] = "done"
+        else:
+            row["gril_review"] = stage_n
+            if row.get("status") == "queued":
+                row["status"] = "in_progress"
+        save_data()
+        return row
     raise HTTPException(status_code=404, detail="Queue item not found")

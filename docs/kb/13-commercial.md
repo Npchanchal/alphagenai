@@ -46,6 +46,8 @@ CiteAlpha is a product of **Ocotillo Innovation Private Limited**.
 
 India PMS / AIF / sell-side / EM quant desks first; retail B2C is not sold until counsel attests. See `docs/BUSINESS_PLAN.md` and `docs/MARKETING_PLAN.md` (SEO, blog, outbound).
 
+**Monetization order (ACV):** Data / Enterprise API → One-Stop → Desk seats → Cite → Ledger → Holdings → Radar/Sights as habit. Sell the suite as one spine (Desk land → expand → One-Stop), not separate apps. Sequence + personas: `docs/SKU_SALES_SEQUENCE.md`.
+
 ## Do not
 
 - Over-claim accuracy vs hand-labeled cohort size.

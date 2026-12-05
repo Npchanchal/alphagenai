@@ -65,7 +65,7 @@ export default function RankingsPage() {
       path: "/rankings",
       title: recordMode
         ? "Public Snapshot: Delivery Record of Published GCI — GCI by CiteAlpha"
-        : "Public Snapshot: Guidance Credibility Quarterly — GCI by CiteAlpha",
+        : "Public Snapshot: Published GCI — GCI by CiteAlpha",
     });
     return () => setSeoOverride(null);
   }, [data, recordMode]);

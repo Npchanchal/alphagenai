@@ -11,6 +11,10 @@ validation gate 8 is reviewed, a ledger snapshot is written, and a methodology c
 says so (rule `index-integrity`). `scorer_version()` cannot return Core; promotion flips
 `CORE_ENGINE_APPROVED` in `gci_scoring.py` in the same change as the ledger and changelog rows.
 
+**GRIL N11:** Core Qual and the 80/20 composite are **not** a rename of GRIL and are **not**
+the published GCI. GRIL routes statements; Classic v4 remains the published scorer until Core
+promotion. See `docs/PLAN_GRIL.md`.
+
 ## Owner rulings (Corrective Action Plan v1.1, 09 Nov 2026)
 
 The owner upheld every locked v2.4 rule. Core implements v2.4 as written; the team's

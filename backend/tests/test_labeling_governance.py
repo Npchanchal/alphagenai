@@ -27,7 +27,7 @@ def test_trust_labeling_governance_counts_accepts():
 
 def test_scored_rows_carry_reviewer_and_dossier_stamp():
     d = client.get("/api/companies/infy/gci").json()
-    assert d["gci_score"] == 76.5
+    assert d["gci_score"] == 80.0
     assert d["reviewed_at"] == "2026-09-29"
     scored = [o for o in d["outcomes"] if o.get("contribution_score") is not None]
     assert scored
@@ -156,7 +156,7 @@ def test_heuristic_does_not_apply_flag_without_set_by():
     assert enqueue_flag_suggestions("asianpaints") == []
 
     before = client.get("/api/companies/infy/gci").json()["gci_score"]
-    assert before == 76.5
+    assert before == 80.0
     denied = client.post(
         "/api/companies/infy/audit-flags",
         json={"flag": "definition_shift", "source_url": "https://www.sec.gov/example.htm"},
@@ -182,7 +182,7 @@ def test_heuristic_does_not_apply_flag_without_set_by():
     assert rec["set_by"]
     assert rec["source_url"]
     after = client.get("/api/companies/infy/gci").json()
-    assert after["gci_score"] == 66.5
+    assert after["gci_score"] == 70.0
     assert after["audit_flags"] == ["definition_shift"]
     assert after["audit_badges"][0]["set_by"]
     cleared = client.delete(
@@ -191,7 +191,7 @@ def test_heuristic_does_not_apply_flag_without_set_by():
     )
     assert cleared.status_code == 200
     restored = client.get("/api/companies/infy/gci").json()
-    assert restored["gci_score"] == 76.5
+    assert restored["gci_score"] == 80.0
     assert restored["audit_flags"] == []
 
 

@@ -835,7 +835,11 @@ export default function AdminPortalPage() {
                   {feedback.map((it) => (
                     <li key={it.id}>
                       <span>
-                        {it.kind} · org {it.org_id || "—"} · {it.company_id || "—"} · {it.status}
+                        {it.kind}
+                        {it.method_code ? ` · method ${it.method_code}` : ""}
+                        {it.lab_code ? ` · lab ${it.lab_code}` : ""}
+                        {it.email ? ` · ${it.email}` : ""}
+                        {" · "}org {it.org_id || "—"} · {it.company_id || "—"} · {it.status}
                         {it.comment ? ` — ${it.comment.slice(0, 100)}` : ""}
                       </span>
                       {can("feedback.write") && it.status === "open" && token && (

@@ -39,6 +39,7 @@ PLAN_FEATURES: Dict[str, set] = {
         "ic_export",
         "wordmap",
         "analytics_experimental",
+        "gril_extended",
     },
     "desk": {
         "tracker",
@@ -59,6 +60,7 @@ PLAN_FEATURES: Dict[str, set] = {
         "analytics_experimental",
         "holdings",
         "ninja",
+        "gril_extended",
     },
     "enterprise": {
         "tracker",
@@ -82,6 +84,7 @@ PLAN_FEATURES: Dict[str, set] = {
         "analytics_experimental",
         "holdings",
         "ninja",
+        "gril_extended",
     },
     "onestop": {
         "tracker",

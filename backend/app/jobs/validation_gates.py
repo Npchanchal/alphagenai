@@ -254,6 +254,10 @@ def core_shadow_rows(companies: Dict[str, List[GuidanceOutcome]]) -> List[Dict[s
         r2 = gci_scoring.compute_core_detail(outcomes, ruleset=gci_scoring.CORE_RULESET_R2, **kw)
         delivery = gci_scoring.compute_core_detail(outcomes, ruleset=gci_scoring.CORE_RULESET_DELIVERY, **kw)
         proposal = gci_scoring.compute_core_detail(outcomes, ruleset=gci_scoring.CORE_RULESET_PROPOSAL, **kw)
+        integrity = gci_scoring.compute_integrity_detail(outcomes, audit_flags=kw["audit_flags"], as_of=kw.get("as_of"))
+        integrity_again = gci_scoring.compute_integrity_detail(
+            outcomes, audit_flags=kw["audit_flags"], as_of=kw.get("as_of")
+        )
         level = core["composite_gci"]
         diff = None if v4 is None or level is None else round(level - v4, 1)
         out.append(
@@ -261,6 +265,9 @@ def core_shadow_rows(companies: Dict[str, List[GuidanceOutcome]]) -> List[Dict[s
                 "company_id": cid,
                 "market_id": market,
                 "v4_gci": v4,
+                "integrity_gci": integrity.get("gci"),
+                "integrity_algorithm_id": integrity.get("algorithm_id"),
+                "integrity_approved": gci_scoring.INTEGRITY_ENGINE_APPROVED,
                 "core_gci": level,
                 "core_basis": core["composite_basis"],
                 "core_quant_gci": core["quant_gci"],
@@ -277,7 +284,8 @@ def core_shadow_rows(companies: Dict[str, List[GuidanceOutcome]]) -> List[Dict[s
                 "reason_counts": core["reason_counts"],
                 "deterministic": core["input_digest"] == again["input_digest"]
                 and core["composite_exact"] == again["composite_exact"]
-                and core["quant_gci_exact"] == again["quant_gci_exact"],
+                and core["quant_gci_exact"] == again["quant_gci_exact"]
+                and integrity.get("gci") == integrity_again.get("gci"),
             }
         )
     return out

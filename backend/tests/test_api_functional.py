@@ -43,7 +43,7 @@ def test_us002_company_gci_detail():
     # W1.2: no sentiment stub on the public dossier payload
     assert "sentiment" not in data
     assert data["confidence_tier"] in ("provisional", "established", "deep")
-    assert data["algorithm_id"] == "gci_scoring_v4"
+    assert data["algorithm_id"] == "gci_integrity_v1"
 
 
 def test_evidence_listing_latest_period_first():

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence  # Any used by metric_relevance_for_company
 
 # Canonical catalog. Seed aliases must normalize into these ids.
 METRICS: List[Dict[str, Any]] = [
@@ -429,6 +429,64 @@ METRICS: List[Dict[str, Any]] = [
         "gril_extended": True,
     },
     {
+        "id": "order_inflow_guidance",
+        "display_name": "Order inflow / order book guidance",
+        "unit": "inr_cr",
+        "family": "volume",
+        "sectors": ["Capital Goods", "Construction", "Engineering", "Infrastructure", "Industrials"],
+        "aliases": ["order_inflow", "order_book", "orderbook", "new_orders"],
+        "tier": "sector",
+        "bands_preferred": True,
+        "direction": "higher",
+        "gril_extended": True,
+    },
+    {
+        "id": "credit_cost_pct",
+        "display_name": "Credit cost %",
+        "unit": "pct",
+        "family": "sector",
+        "sectors": ["Financials", "Banks", "NBFC"],
+        "aliases": ["credit_cost", "provisions_pct", "credit_cost_ratio"],
+        "tier": "sector",
+        "bands_preferred": True,
+        "direction": "lower",
+        "gril_extended": True,
+    },
+    {
+        "id": "gnpa_pct",
+        "display_name": "Gross NPA %",
+        "unit": "pct",
+        "family": "sector",
+        "sectors": ["Financials", "Banks", "NBFC"],
+        "aliases": ["gnpa", "gross_npa_pct", "gross_npa"],
+        "tier": "sector",
+        "bands_preferred": True,
+        "direction": "lower",
+        "gril_extended": True,
+    },
+    {
+        "id": "load_factor_pct",
+        "display_name": "Passenger / load factor %",
+        "unit": "pct",
+        "family": "volume",
+        "sectors": ["Airlines", "Aviation", "Transportation"],
+        "aliases": ["load_factor", "plf_pct", "passenger_load_factor"],
+        "tier": "sector",
+        "bands_preferred": True,
+        "gril_extended": True,
+    },
+    {
+        "id": "pre_sales_guidance",
+        "display_name": "Pre-sales / bookings guidance",
+        "unit": "inr_cr",
+        "family": "volume",
+        "sectors": ["Real Estate", "Realty", "Construction"],
+        "aliases": ["presales", "pre_sales", "bookings_guidance"],
+        "tier": "sector",
+        "bands_preferred": True,
+        "gril_extended": True,
+    },
+    {
         "id": "asp_growth_pct",
         "display_name": "ASP / price realisation growth %",
         "unit": "pct",
@@ -639,3 +697,167 @@ def catalog_summary() -> Dict[str, Any]:
         "sector_count": sum(1 for m in METRICS if m["tier"] == "sector"),
         "metrics": METRICS,
     }
+
+
+def _metric_row(metric_id: str) -> Optional[Dict[str, Any]]:
+    return next((m for m in METRICS if m["id"] == metric_id), None)
+
+
+def sector_expected_metrics(sector: Optional[str]) -> List[Dict[str, Any]]:
+    """Sector-tier catalog rows that apply to ``sector`` (never invents scores).
+
+    GRIL-extended industry metrics stay off the watchlist until the extended flag is on.
+    """
+    try:
+        from app.services.feature_flags import gril_extended_enabled
+
+        extended = gril_extended_enabled()
+    except Exception:
+        extended = False
+    out = []
+    for m in list_metrics(sector):
+        if m.get("tier") != "sector":
+            continue
+        if m.get("gril_extended") and not extended:
+            continue
+        out.append(m)
+    return out
+
+
+def build_metric_relevance(
+    sector: Optional[str],
+    *,
+    by_metric: Optional[Dict[str, float]] = None,
+    context_metrics: Optional[Dict[str, float]] = None,
+    periods_by_metric: Optional[Dict[str, int]] = None,
+    pending_metrics: Optional[Sequence[str]] = None,
+    thin_threshold: int = 2,
+) -> Dict[str, Any]:
+    """Map sector nature → expected / scored / context / gaps for UI lenses.
+
+    Sector tags never invent a score. A missing expected metric is a coverage gap,
+    not a delivery miss.
+    """
+    by_metric = dict(by_metric or {})
+    context_metrics = dict(context_metrics or {})
+    periods_by_metric = dict(periods_by_metric or {})
+    pending = sorted({str(m) for m in (pending_metrics or []) if m})
+
+    sector_rows = sector_expected_metrics(sector)
+    sector_ids = [m["id"] for m in sector_rows]
+    # Watchlist = sector expectations ∪ anything already on the company record.
+    watch_ids = list(
+        dict.fromkeys(
+            sector_ids
+            + list(by_metric.keys())
+            + list(context_metrics.keys())
+            + pending
+        )
+    )
+
+    def _entry(mid: str, *, role: str) -> Dict[str, Any]:
+        row = _metric_row(mid) or {"id": mid, "display_name": mid, "tier": "custom", "sectors": []}
+        periods = int(periods_by_metric.get(mid) or 0)
+        gci = by_metric.get(mid)
+        if gci is None and mid in context_metrics:
+            gci = context_metrics.get(mid)
+        return {
+            "metric": mid,
+            "display_name": row.get("display_name") or mid,
+            "tier": row.get("tier") or "custom",
+            "sector_tagged": mid in sector_ids,
+            "role": role,
+            "gci": gci,
+            "periods": periods,
+            "pending_guidance_cite": mid in pending and mid not in by_metric and mid not in context_metrics,
+        }
+
+    scored = [_entry(m, role="composite") for m in by_metric]
+    context = [_entry(m, role="context") for m in context_metrics if m not in by_metric]
+
+    gaps: List[Dict[str, Any]] = []
+    for mid in watch_ids:
+        if mid in by_metric:
+            continue
+        periods = int(periods_by_metric.get(mid) or 0)
+        in_context = mid in context_metrics
+        is_pending = mid in pending
+        # Sector expectations missing entirely, or thin/context, or pending cite.
+        if mid in sector_ids or is_pending or (in_context and periods < thin_threshold):
+            reason = (
+                "pending_guidance_cite"
+                if is_pending and not in_context
+                else "thin_context"
+                if in_context
+                else "unscored_sector_metric"
+            )
+            gaps.append({**_entry(mid, role="gap"), "gap_reason": reason})
+
+    # Primary: deepest scored sector-tagged metric, else deepest composite metric,
+    # else first sector gap (watchlist only — still no invented score).
+    scored_sorted = sorted(
+        scored,
+        key=lambda e: (
+            0 if e["sector_tagged"] else 1,
+            -int(e["periods"] or 0),
+            e["metric"],
+        ),
+    )
+    primary = scored_sorted[0] if scored_sorted else (gaps[0] if gaps else None)
+
+    return {
+        "sector": sector or None,
+        "expected": [
+            {
+                "metric": m["id"],
+                "display_name": m.get("display_name") or m["id"],
+                "tier": m.get("tier"),
+            }
+            for m in sector_rows
+        ],
+        "scored": scored,
+        "context": context,
+        "gaps": gaps,
+        "primary": primary,
+        "primary_metric": (primary or {}).get("metric"),
+        "primary_metric_gci": (primary or {}).get("gci") if primary and primary.get("role") == "composite" else None,
+        "metric_gap_count": len(gaps),
+    }
+
+
+def metric_relevance_for_company(
+    company_id: str,
+    *,
+    sector: Optional[str] = None,
+    by_metric: Optional[Dict[str, float]] = None,
+    context_metrics: Optional[Dict[str, float]] = None,
+    periods_by_metric: Optional[Dict[str, int]] = None,
+    outcomes: Optional[Sequence[Any]] = None,
+) -> Dict[str, Any]:
+    """Convenience wrapper: derive pending cites from outcomes when provided."""
+    pending: List[str] = []
+    if outcomes is not None:
+        try:
+            from app.services.score_policy import is_pending_guidance_cite
+
+            for o in outcomes:
+                metric = getattr(o, "metric", None) or (o.get("metric") if isinstance(o, dict) else None)
+                if metric and is_pending_guidance_cite(o):
+                    pending.append(str(metric))
+        except Exception:
+            pending = []
+    if sector is None and company_id:
+        try:
+            from app.data.seed import list_companies
+
+            company = next((c for c in list_companies() if c["id"] == company_id), None)
+            sector = (company or {}).get("sector")
+        except Exception:
+            sector = None
+    return build_metric_relevance(
+        sector,
+        by_metric=by_metric,
+        context_metrics=context_metrics,
+        periods_by_metric=periods_by_metric,
+        pending_metrics=pending,
+    )

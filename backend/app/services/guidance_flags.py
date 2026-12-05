@@ -201,8 +201,12 @@ def audited_company_gci(
     **kwargs: Any,
 ) -> Optional[float]:
     """Company GCI after analyst-set audit deductions — the number every surface must show."""
+    from app.services.gci_scoring import INTEGRITY_ENGINE_APPROVED, compute_integrity_detail
+
     rows = list(outcomes)
     flags = list(audit_flags) if audit_flags is not None else applied_audit_flags(company_id)
+    if INTEGRITY_ENGINE_APPROVED and not kwargs.get("version"):
+        return compute_integrity_detail(rows, audit_flags=flags).get("gci")
     return compute_company_gci(rows, audit_flags=flags, **kwargs)
 
 
@@ -217,7 +221,13 @@ def score_meta(
 
     ``gci_score`` here equals :func:`audited_company_gci` for the same rows.
     """
-    from app.services.gci_scoring import algorithm_id, compute_gci_v3_detail, scorer_version
+    from app.services.gci_scoring import (
+        INTEGRITY_ENGINE_APPROVED,
+        algorithm_id,
+        compute_gci_v3_detail,
+        compute_integrity_detail,
+        scorer_version,
+    )
     from app.services.score_policy import confidence_tier, excluded_from_score, is_pending_guidance_cite
 
     rows = list(outcomes)
@@ -237,13 +247,7 @@ def score_meta(
     }
     if not scoreable or not rows:
         return empty
-    ver = scorer_version()
-    if ver == "v2":
-        score = audited_company_gci(rows, company_id=company_id, audit_flags=flags)
-        return {**empty, "gci_score": score}
-    res = compute_gci_v3_detail(rows, audit_flags=flags, version=ver)
-    if res.gci is None:
-        return empty
+
     as_of_dates = sorted(
         {
             o.as_of
@@ -262,6 +266,42 @@ def score_meta(
             if o.reviewed_at and o.actual_value is not None and not excluded_from_score(o)
         }
     )
+
+    if INTEGRITY_ENGINE_APPROVED:
+        detail = compute_integrity_detail(rows, audit_flags=flags)
+        if detail.get("gci") is None:
+            return empty
+        by_metric = detail.get("by_metric") or {}
+        context_metrics = detail.get("context_metrics") or {}
+        periods_by_metric = detail.get("periods_by_metric") or {}
+        weights = detail.get("weights") or {}
+        metrics_scored = len(by_metric) + len([m for m in context_metrics if m not in by_metric])
+        closed_periods = int(detail.get("periods_used") or 0)
+        return {
+            "gci_score": detail["gci"],
+            "by_metric": by_metric,
+            "context_metrics": context_metrics,
+            "periods_by_metric": periods_by_metric,
+            "composite_weights": {k: round(float(v), 2) for k, v in weights.items()},
+            "confidence_tier": confidence_tier(
+                closed_periods=closed_periods,
+                metrics_scored=metrics_scored,
+                data_quality=data_quality,
+            ),
+            "closed_periods": closed_periods,
+            "metrics_scored": metrics_scored,
+            "as_of": as_of_dates[-1] if as_of_dates else None,
+            "reviewed_at": review_dates[-1] if review_dates else None,
+            "algorithm_id": algorithm_id(),
+        }
+
+    ver = scorer_version()
+    if ver == "v2":
+        score = audited_company_gci(rows, company_id=company_id, audit_flags=flags, version="v2")
+        return {**empty, "gci_score": score}
+    res = compute_gci_v3_detail(rows, audit_flags=flags, version=ver)
+    if res.gci is None:
+        return empty
     # Decision D-tier (2026-09-29): a metric counts toward evidence breadth as soon
     # as it has one closed, analyst-reviewed result — whether it enters the
     # composite or is shown as context. The composite weighting is unchanged.

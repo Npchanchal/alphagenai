@@ -108,13 +108,13 @@ def test_specification_worksheet_matches_the_scored_book_and_leaves_gci_alone():
     assert set(by_id) == {"infy", "cipla"}
 
     infy = by_id["infy"]
-    assert infy["published_gci"] == 76.5
+    assert infy["published_gci"] == 80.0
     assert infy["delivery"] == 37.9
     assert infy["floor"] == 13.3
     assert infy["ceiling"] == 78.3
     assert infy["years_above_ceiling"] == 3
     assert infy["rubrics_on_file"] is False
-    assert [point["published"] for point in infy["path"]] == [61.8, 80.1, 60.8, 68.5, 76.5]
+    assert [point["published"] for point in infy["path"]] == [28.8, 65.7, 65.9, 72.4, 80.0]
     assert [point["delivery"] for point in infy["path"]] == [0.0, 29.5, 21.0, 19.6, 37.9]
     fy23 = next(row for row in infy["years"] if row["period"] == "FY23")
     assert fy23["reachable"] is False
@@ -123,7 +123,7 @@ def test_specification_worksheet_matches_the_scored_book_and_leaves_gci_alone():
     assert margin["in_composite"] is False
 
     cipla = by_id["cipla"]
-    assert cipla["published_gci"] == 65.5
+    assert cipla["published_gci"] == 76.2
     assert cipla["delivery"] == 36.8
     assert cipla["floor"] == 12.9
     assert cipla["ceiling"] == 77.9
@@ -249,14 +249,14 @@ def test_refresh_listing_score_keeps_the_composite(tmp_path, monkeypatch):
 
     path = tmp_path / "gci_listing_scores.json"
     path.write_text(
-        '{"version":2,"scores":{"infy":{"gci_score":76.5,"confidence_tier":"provisional","metrics_scored":1}}}',
+        '{"version":2,"scores":{"infy":{"gci_score":80.0,"confidence_tier":"provisional","metrics_scored":1}}}',
         encoding="utf-8",
     )
     monkeypatch.setattr(cache, "_PATH", path)
     cache.clear_memory_cache()
     try:
         row = cache.refresh_listing_score("infy")
-        assert row["gci_score"] == 76.5
+        assert row["gci_score"] == 80.0
         assert row["confidence_tier"] == "deep"
         assert row["metrics_scored"] == 2
         cache.clear_memory_cache()

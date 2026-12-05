@@ -112,6 +112,17 @@ export default function TrustPage() {
                   </a>
                 </li>
               ) : null}
+              {data.compliance.grievance_officer ? (
+                <li data-testid="trust-grievance">
+                  {t("trust.grievance.label")}{" "}
+                  {data.compliance.grievance_officer.name
+                    ? data.compliance.grievance_officer.name
+                    : t("trust.grievance.pending")}
+                  {data.compliance.grievance_officer.note
+                    ? ` — ${data.compliance.grievance_officer.note}`
+                    : ""}
+                </li>
+              ) : null}
             </ul>
             <p>
               <Link to="/terms">{t("footer.terms")}</Link>
@@ -121,6 +132,18 @@ export default function TrustPage() {
               <Link to="/help">{t("footer.help")}</Link>
               {" · "}
               <Link to="/about">{t("footer.about")}</Link>
+            </p>
+          </article>
+
+          <article className="panel" data-testid="trust-corrections">
+            <h2 style={{ marginTop: 0 }}>{t("trust.corrections.title")}</h2>
+            <p>
+              {data.compliance.corrections?.note || t("trust.corrections.body")}
+            </p>
+            <p>
+              <Link to="/changelog">{t("footer.changelog")}</Link>
+              {" · "}
+              <Link to="/methodology">{t("footer.methodology")}</Link>
             </p>
           </article>
 

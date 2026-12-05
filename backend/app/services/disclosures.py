@@ -570,18 +570,31 @@ def _statements(
     blob: Dict[str, Any],
     market_id: str,
     fy_end_mmdd: Optional[str],
-) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, int], List[Dict[str, Any]]]:
+) -> Tuple[
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    Dict[str, int],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+]:
     """Checked guidance and result statements across every read filing.
 
     Unknown-metric / no-period drops are also tagged as GRIL Narrative Only stubs
-    (captured, not scored).
+    (captured, not scored). Identifiable unmapped metrics become Discovery drafts.
     """
     from app.services.feature_flags import gril_extended_enabled
-    from app.services.gril import REASON_NARRATIVE_ONLY, REASON_NO_PERIOD, REASON_NOT_IN_TAXONOMY, narrative_stub
+    from app.services.gril import (
+        REASON_NARRATIVE_ONLY,
+        REASON_NO_PERIOD,
+        REASON_NOT_IN_TAXONOMY,
+        draft_discovery_candidate,
+        narrative_stub,
+    )
 
     guidance: List[Dict[str, Any]] = []
     results: List[Dict[str, Any]] = []
     narrative: List[Dict[str, Any]] = []
+    discovery: List[Dict[str, Any]] = []
     dropped = {"unknown_metric": 0, "bad_period": 0, "not_verbatim": 0, "number_not_in_quote": 0}
     seen = set()
     capture_narrative = gril_extended_enabled()
@@ -600,11 +613,23 @@ def _statements(
                         and kind == "guidance"
                     ):
                         quote = re.sub(r"\s+", " ", str(item.get("quote") or "")).strip()[:MAX_QUOTE_CHARS]
-                        if quote:
+                        raw_metric = str(item.get("metric") or "").strip()
+                        if quote and why == "unknown_metric" and raw_metric:
+                            discovery.append(
+                                draft_discovery_candidate(
+                                    variable_label=raw_metric,
+                                    period=str(item.get("period") or "") or None,
+                                    quote=quote,
+                                    value=item.get("value") or item.get("low"),
+                                    doc_id=doc_id,
+                                    url=str(doc.get("url") or entry.get("url") or ""),
+                                )
+                            )
+                        elif quote:
                             reason = (
                                 REASON_NOT_IN_TAXONOMY if why == "unknown_metric" else REASON_NO_PERIOD
                             )
-                            if not str(item.get("metric") or "").strip() and why == "unknown_metric":
+                            if not raw_metric and why == "unknown_metric":
                                 reason = REASON_NARRATIVE_ONLY
                             narrative.append(
                                 narrative_stub(
@@ -634,7 +659,7 @@ def _statements(
                     guidance.append({**row, "low": checked["low"], "high": checked["high"]})
                 else:
                     results.append({**row, "value": checked["numbers"][0]})
-    return guidance, results, dropped, narrative
+    return guidance, results, dropped, narrative, discovery
 
 
 #: GAP-17: which of two same-day statements on one metric and period stands. Lower wins.
@@ -748,7 +773,9 @@ def reconcile(
     """Outcome rows from read filings. Pure: same inputs, same rows."""
     reviewed_on = today or datetime.now(timezone.utc).date().isoformat()
     docs_by_id = {str(d.get("doc_id") or d.get("url") or ""): d for d in docs}
-    guidance, results, dropped, narrative = _statements(docs_by_id, blob, market_id, fy_end_mmdd)
+    guidance, results, dropped, narrative, discovery = _statements(
+        docs_by_id, blob, market_id, fy_end_mmdd
+    )
 
     by_key: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
     for g in guidance:
@@ -764,6 +791,9 @@ def reconcile(
         if filed < end or (filed - end).days > RESULT_WINDOW_DAYS:
             continue
         actual_by_key.setdefault((r["period"], r["metric"]), r)
+
+    # N8: Quant exists for a company-metric-period — Qual/context cannot open a parallel track.
+    quant_keys = set(by_key.keys())
 
     conflicts: List[Dict[str, Any]] = []
     seen_conflict = set()
@@ -834,14 +864,40 @@ def reconcile(
             "dropped": False,
             "extract_engine": ENGINE,
             "review_status": "pending",
+            "existing_quant_for_period": (period, metric) in quant_keys,
         }
         from app.data.metric_catalog import metric_basis
-        from app.services.gril import annotate_outcome
+        from app.services.gril import (
+            CONDITION_SATISFIED,
+            RELEVANCE_CONDITIONAL,
+            annotate_outcome,
+            resolve_condition_state,
+            trigger_for_metric,
+        )
 
         basis = metric_basis(metric)
         if basis:
             row["reporting_basis"] = basis
         row = annotate_outcome(row, listed=True)
+        # N5: Conditional auto-resolve when the trigger driver has a closed actual.
+        if row.get("relevance_class") == RELEVANCE_CONDITIONAL:
+            trigger_id = trigger_for_metric(metric)
+            # Order inflow → revenue recognition: any revenue* actual in the period counts.
+            trigger_hit = False
+            if trigger_id == "revenue_recognition":
+                trigger_hit = any(
+                    p == period and str(m).startswith("revenue") and a.get("value") is not None
+                    for (p, m), a in actual_by_key.items()
+                )
+            if trigger_hit:
+                row["trigger_hit"] = True
+                row["condition_state"] = resolve_condition_state(
+                    row.get("condition_state"), trigger_hit=True
+                )
+            elif not row.get("condition_state"):
+                row["condition_state"] = resolve_condition_state(None)
+            if row.get("condition_state") == CONDITION_SATISFIED:
+                pass  # scorable once dual-cited below
         actual = actual_by_key.get((period, metric))
         if actual is not None and unit_conflict(metric, opening["quote"], actual["quote"]):
             _add_conflict(
@@ -888,8 +944,12 @@ def reconcile(
             )
             if basis:
                 row["actual_reporting_basis"] = basis
+        row.pop("existing_quant_for_period", None)
+        row.pop("trigger_hit", None)
         rows.append(row)
     kept = [g for stmts in by_key.values() for g in stmts]
+    for cand in discovery:
+        cand["company_id"] = company_id
     return {
         "rows": rows,
         "guidance_found": len(guidance),
@@ -900,6 +960,8 @@ def reconcile(
         "quiet_drops": quiet_drop_proposals(kept),
         # GRIL Non-Relevant captures (audit only; never applied to outcomes).
         "narrative_only": narrative,
+        # GRIL Discovery drafts — queued for taxonomy review; never auto-admitted.
+        "discovery": discovery,
     }
 
 

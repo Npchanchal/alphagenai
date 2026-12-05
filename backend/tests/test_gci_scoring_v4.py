@@ -35,7 +35,9 @@ def _o(guided, actual, *, low=None, high=None, period="FY24", dropped=False):
 def test_v4_explicit_flag(monkeypatch):
     monkeypatch.setenv("INTELLENS_GCI_VERSION", "v4")
     assert scorer_version() == "v4"
-    assert algorithm_id() == "gci_scoring_v4"
+    # Classic version id via override; published algorithm_id() is Integrity when approved.
+    assert algorithm_id("v4") == "gci_scoring_v4"
+    assert algorithm_id() == "gci_integrity_v1"
 
 
 def test_v4_in_band_and_misses_match_v3():

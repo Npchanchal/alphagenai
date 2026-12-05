@@ -7,9 +7,11 @@ import { BarChart, CompareBars, DualLineChart, LineChart } from "../components/C
 import Disclaimer from "../components/Disclaimer";
 import EvidenceTable from "../components/EvidenceTable";
 import InfoTip from "../components/InfoTip";
+import MetricBoard from "../components/MetricBoard";
 import PlanScopeNotice from "../components/PlanScopeNotice";
 import QualityBadge from "../components/QualityBadge";
 import RecordSentence from "../components/RecordSentence";
+import GciAlgorithmPicker from "../components/GciAlgorithmPicker";
 import ScoreCalcPanel from "../components/ScoreCalcPanel";
 import TierBadge from "../components/TierBadge";
 import RevisionTimeline from "../components/RevisionTimeline";
@@ -33,6 +35,7 @@ import {
   fetchCompanyDocs,
   fetchCompanyGci,
   fetchCompanyLedger,
+  fetchCoreDetail,
   fetchHistory,
   fetchLedgerMirror,
   fetchNarrativeConsistency,
@@ -44,6 +47,7 @@ import {
   fetchVernacularDigest,
   fetchWordmap,
   type CommitmentView,
+  type CoreDetail,
   postExtract,
   postFeedback,
   postGenerateReport,
@@ -59,6 +63,7 @@ import {
   type WordmapPayload,
 } from "../lib/api";
 import { formatOutcomeLabel, tipForLabel } from "../lib/glossary";
+import { useGciMethodChoice } from "../lib/gciMethod";
 import { formatDossierDate, formatScore, metricDisplayName, scoreClass, buildRecordParts, englishRecordSentence } from "../lib/score";
 import { dossierSeo } from "../lib/seo";
 import { setSeoOverride } from "../lib/seoOverride";
@@ -99,6 +104,9 @@ export default function CompanyDetailPage() {
   const { has, entitlements, inPlan } = useEntitlements();
   const { token, user } = useAuth();
   const { openSource } = useSourceViewer();
+  const { method, isPreview, selected: selectedMethod, canSelect: canPreviewMethod } =
+    useGciMethodChoice();
+  const [methodPreview, setMethodPreview] = useState<CoreDetail | null>(null);
   const [detail, setDetail] = useState<CompanyGCIDetail | null>(null);
   const [commitments, setCommitments] = useState<CommitmentView | null>(null);
   const [history, setHistory] = useState<
@@ -202,6 +210,24 @@ export default function CompanyDetailPage() {
   } | null>(null);
   const [paywall, setPaywall] = useState<ApiError | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
+
+  useEffect(() => {
+    if (!id || !isPreview || !canPreviewMethod || method === "classic") {
+      setMethodPreview(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchCoreDetail(id, method)
+      .then((body) => {
+        if (!cancelled) setMethodPreview(body);
+      })
+      .catch(() => {
+        if (!cancelled) setMethodPreview(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isPreview, canPreviewMethod, method]);
 
   // Price tape, correlation / lead–lag, and narrative consistency use synthetic
   // inputs. Those stay on a workbench seat. The GCI trend, citeable deltas, and
@@ -539,13 +565,32 @@ export default function CompanyDetailPage() {
           ) : null}
           <span className="field-label">
             GCI <InfoTip termId="gci" />
+            {isPreview && selectedMethod ? (
+              <span className="muted" style={{ marginLeft: 6, fontWeight: 400 }} data-testid="dossier-method-preview-label">
+                {t("gciMethod.previewScore", { label: selectedMethod.label })}
+              </span>
+            ) : null}
           </span>
           <ScoreReveal
-            score={detail.gci_score}
-            coverageStatus={detail.coverage_status}
-            coverageReason={detail.coverage_reason}
+            score={
+              isPreview && methodPreview?.headline_gci != null
+                ? methodPreview.headline_gci
+                : detail.gci_score
+            }
+            coverageStatus={
+              isPreview && methodPreview ? null : detail.coverage_status
+            }
+            coverageReason={
+              isPreview && methodPreview ? null : detail.coverage_reason
+            }
             testId="gci-score"
           />
+          {isPreview ? (
+            <p className="muted" style={{ margin: "6px 0 0", fontSize: 12 }} data-testid="dossier-published-classic">
+              {t("gciMethod.publishedClassic")}: {formatScore(detail.gci_score)}
+              {detail.method_label ? ` · ${detail.method_label}` : ""}
+            </p>
+          ) : null}
           <AuditBadges
             badges={detail.audit_badges}
             deduction={detail.audit_deduction}
@@ -558,7 +603,7 @@ export default function CompanyDetailPage() {
             coverageReason={detail.coverage_reason}
           />
           <div style={{ marginTop: 6 }}>
-            {hasCiteableDeltas ? (
+            {!isPreview && hasCiteableDeltas ? (
               <ChangeTriple
                 wow={changes!.wow_pct}
                 mom={changes!.mom_pct}
@@ -569,7 +614,9 @@ export default function CompanyDetailPage() {
               />
             ) : (
               <span className="muted" style={{ fontSize: 12 }} data-testid="deltas-pending">
-                {changes?.note || t("dossier.deltasPending", { n: changes?.series_n ?? 0 })}
+                {isPreview
+                  ? t("gciMethod.deltasHidden")
+                  : changes?.note || t("dossier.deltasPending", { n: changes?.series_n ?? 0 })}
               </span>
             )}
           </div>
@@ -752,19 +799,95 @@ export default function CompanyDetailPage() {
             </div>
           ))}
         </div>
-        <ul className="about-list" data-testid="delivery-metrics">
-          {Object.entries(detail.by_metric).map(([m, s]) => (
-            <li key={m}>
-              {metricDisplayName(m)} · {detail.periods_by_metric?.[m] ?? 0} closed · {formatScore(s)}
-            </li>
-          ))}
-          {Object.entries(detail.context_metrics ?? {}).map(([m, s]) => (
-            <li key={m} className="muted">
-              {metricDisplayName(m)} · {detail.periods_by_metric?.[m] ?? 0} closed · {formatScore(s)}{" "}
-              ({t("dossier.delivery.context")})
-            </li>
-          ))}
-        </ul>
+        <MetricBoard
+          relevance={detail.metric_relevance}
+          byMetric={detail.by_metric}
+          contextMetrics={detail.context_metrics}
+          periodsByMetric={detail.periods_by_metric}
+        />
+        {(seatHas("pack_export") || seatHas("ic_export") || user?.role === "ir") && (
+          <div className="metric-board" data-testid="ir-primary-pack" style={{ marginTop: 16 }}>
+            <h3 className="metric-board__h">Primary metrics for pack</h3>
+            <p className="muted metric-board__lede">
+              Sector-primary delivery only — promise, actual, and metric GCI for the print pack.
+            </p>
+            {(() => {
+              const primaryIds = new Set(
+                (detail.metric_relevance?.scored || [])
+                  .filter((r) => r.sector_tagged || r.metric === detail.metric_relevance?.primary_metric)
+                  .map((r) => r.metric),
+              );
+              if (primaryIds.size === 0 && detail.metric_relevance?.primary_metric) {
+                primaryIds.add(detail.metric_relevance.primary_metric);
+              }
+              const rows = detail.outcomes.filter(
+                (o) =>
+                  primaryIds.has(o.metric) &&
+                  o.label !== "pending_guidance_cite" &&
+                  o.actual_value != null,
+              );
+              if (rows.length === 0) {
+                return (
+                  <p className="muted" data-testid="ir-primary-pack-empty">
+                    No closed primary-metric rows yet.
+                  </p>
+                );
+              }
+              return (
+                <div className="table-scroll">
+                  <table className="table" data-testid="ir-primary-pack-table">
+                    <thead>
+                      <tr>
+                        <th>Metric</th>
+                        <th>Period</th>
+                        <th>Promise</th>
+                        <th>Actual</th>
+                        <th>Metric GCI</th>
+                        <th>Sources</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((o) => (
+                        <tr key={`${o.period}-${o.metric}-${o.as_of}`}>
+                          <td>{metricDisplayName(o.metric)}</td>
+                          <td className="mono">{o.period}</td>
+                          <td>
+                            {o.guided_low != null && o.guided_high != null
+                              ? `${o.guided_low}–${o.guided_high}`
+                              : o.guided_value ?? "—"}
+                            {o.guidance_source_url ? (
+                              <>
+                                {" "}
+                                <a href={o.guidance_source_url} target="_blank" rel="noreferrer">
+                                  cite
+                                </a>
+                              </>
+                            ) : null}
+                          </td>
+                          <td>
+                            {o.actual_value ?? "—"}
+                            {o.source_url ? (
+                              <>
+                                {" "}
+                                <a href={o.source_url} target="_blank" rel="noreferrer">
+                                  cite
+                                </a>
+                              </>
+                            ) : null}
+                          </td>
+                          <td className="num">
+                            {formatScore(detail.by_metric[o.metric] ?? detail.context_metrics?.[o.metric] ?? null)}
+                          </td>
+                          <td className="muted">{o.label}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </div>
+        )}
         <GuidanceProfileNote profile={detail.guidance_profile} />
       </div>
 
@@ -907,6 +1030,13 @@ export default function CompanyDetailPage() {
           <h2>{t("dossier.calc.title")}</h2>
         </div>
         <ScoreCalcPanel detail={detail} testId="example-calc" />
+        {showWorkbench ? (
+          <div style={{ marginTop: 16 }} data-testid="dossier-algorithm-picker">
+            <h3 style={{ marginTop: 0 }}>{t("dossier.algorithm.title")}</h3>
+            <p className="muted">{t("dossier.algorithm.lede")}</p>
+            <GciAlgorithmPicker companyId={detail.id} />
+          </div>
+        ) : null}
       </div>
 
       {showWorkbench && (

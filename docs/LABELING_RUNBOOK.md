@@ -13,8 +13,12 @@ Local: same paths on `http://localhost:8080` (or Vite `:5173`) with API on `:800
 
 | Step | Where to work | Link |
 |---|---|---|
-| **3. LABEL** | Guidance Labeling (pipeline board → workbench) | https://citealpha.com/labeling |
-| | One company | https://citealpha.com/labeling?company=`{id}` |
+| **3. LABEL** | Guidance Labeling (pipeline board) | https://citealpha.com/labeling |
+| | Company AI review | https://citealpha.com/labeling/`{id}` |
+| | Hand-label form | https://citealpha.com/labeling/`{id}`/hand |
+| | Legacy `?company=` | redirects to `/labeling/{id}` |
+| | Workflow + wireframes | repo: `docs/labeling/WORKFLOW.md` |
+
 | | Board API (stage matrix) | https://citealpha.com/api/labeling/board |
 | | Metric catalog (ids only) | https://citealpha.com/api/metrics |
 | | Optional CSV import (API) | `POST https://citealpha.com/api/labeling/import` (write key / logged-in seat) |

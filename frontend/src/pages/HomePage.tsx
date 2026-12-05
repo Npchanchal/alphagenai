@@ -17,17 +17,22 @@ import {
   fetchAlerts,
   fetchCompanies,
   fetchCompaniesCount,
+  fetchCoreBulk,
   fetchMarketIndexes,
+  fetchMetrics,
   rateLimitRetrySeconds,
   searchCompanies,
   withRateLimitRetry,
   type AlertItem,
   type CompanySummary,
+  type CoreBulkRow,
   type MarketIndex,
+  type MetricCatalogRow,
 } from "../lib/api";
 import { useEntitlements } from "../lib/entitlements";
+import { useGciMethodChoice } from "../lib/gciMethod";
 import { listedIndexes, marketOptionLabel, useMarketChoice } from "../lib/markets";
-import { formatScore, scoreClass, formatCompanyScore, formatDossierDate } from "../lib/score";
+import { formatScore, scoreClass, formatCompanyScore, formatDossierDate, metricDisplayName } from "../lib/score";
 import { severityLabel } from "../lib/severity";
 import { setSeoOverride } from "../lib/seoOverride";
 
@@ -35,8 +40,16 @@ const GCI_DEEP = new Set(["IN"]);
 const PAGE_SIZE = 100;
 const COVERAGE_SENTENCES = new Set(["open_period", "filing_in_review", "no_quantified_guidance", "listed_only"]);
 
-type SortKey = "name" | "gci" | "delta" | "sector" | "tier";
+type SortKey = "name" | "gci" | "delta" | "sector" | "tier" | "primary_metric" | "gaps";
 type HomeTab = "universe" | "sectors";
+
+function lensMetricGci(c: CompanySummary, metric: string): number | null {
+  if (!metric) return c.primary_metric_gci ?? null;
+  const fromMap = c.by_metric?.[metric];
+  if (fromMap != null) return fromMap;
+  if (c.primary_metric === metric) return c.primary_metric_gci ?? null;
+  return null;
+}
 
 export default function HomePage() {
   const { t } = useI18n();
@@ -44,6 +57,8 @@ export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { preferences, updatePreferences } = useAuth();
   const { entitlements, scoped, inPlan, marketAccess } = useEntitlements();
+  const { method, isPreview, canSelect: canPreviewMethod } = useGciMethodChoice();
+  const [methodOverlay, setMethodOverlay] = useState<Record<string, CoreBulkRow>>({});
   const homeTabs = useMemo(
     () =>
       [
@@ -105,14 +120,38 @@ export default function HomePage() {
   >([]);
   const [sortKey, setSortKey] = useState<SortKey>("gci");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [sectorLens, setSectorLens] = useState(searchParams.get("sector") || "");
+  const [metricLens, setMetricLens] = useState(searchParams.get("metric") || "");
+  const [metricOptions, setMetricOptions] = useState<MetricCatalogRow[]>([]);
   // All companies, so a provisional score and every coverage status are on the first screen.
   // scored=1 on the URL keeps the scored-only list.
   const [scoredOnly, setScoredOnly] = useState(searchParams.get("scored") === "1");
   const deep = GCI_DEEP.has(market) && index === "SENSEX";
   const showLeaderboard = GCI_DEEP.has(market);
+  const viewRows = useMemo(() => {
+    if (!isPreview || !Object.keys(methodOverlay).length) return rows;
+    return rows.map((r) => {
+      const o = methodOverlay[r.id];
+      if (!o || o.headline_gci == null) return r;
+      return {
+        ...r,
+        gci_score: o.headline_gci,
+        confidence_tier: (o.confidence_tier as CompanySummary["confidence_tier"]) ?? r.confidence_tier,
+        algorithm_id: o.algorithm_id ?? r.algorithm_id,
+        // Preview levels are not citeable PIT — hide Δ chips.
+        series_kind: null,
+        gci_change_pct: null,
+        wow_pct: null,
+        mom_pct: null,
+        qoq_pct: null,
+        yoy_pct: null,
+      };
+    });
+  }, [rows, methodOverlay, isPreview]);
+
   const unscoredCount = useMemo(
-    () => rows.filter((c) => c.gci_score == null).length,
-    [rows],
+    () => viewRows.filter((c) => c.gci_score == null).length,
+    [viewRows],
   );
   const packed = useMemo(
     () =>
@@ -123,15 +162,44 @@ export default function HomePage() {
     [searchParams],
   );
   const indexName = indexes.find((ix) => ix.id === index)?.name || index;
-  const scoredCount = rows.length - unscoredCount;
+  const scoredCount = viewRows.length - unscoredCount;
+  const sectorOptions = useMemo(() => {
+    const set = new Set(viewRows.map((c) => c.sector).filter(Boolean));
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [viewRows]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchMetrics(sectorLens || undefined)
+      .then((body) => {
+        if (cancelled) return;
+        setMetricOptions(body.metrics || []);
+      })
+      .catch(() => {
+        if (!cancelled) setMetricOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sectorLens]);
+
+  useEffect(() => {
+    if (!metricLens) return;
+    if (metricOptions.some((m) => m.id === metricLens)) return;
+    setMetricLens("");
+  }, [metricOptions, metricLens]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = rows;
+    let list = viewRows;
     if (packed.length > 0) {
       list = list.filter((c) => packed.includes(c.id.toLowerCase()));
     }
     if (scoredOnly) {
       list = list.filter((c) => c.gci_score != null);
+    }
+    if (sectorLens) {
+      list = list.filter((c) => c.sector === sectorLens);
     }
     if (q) {
       list = list.filter(
@@ -143,6 +211,7 @@ export default function HomePage() {
     }
     const dir = sortDir === "asc" ? 1 : -1;
     const TIER_RANK: Record<string, number> = { deep: 3, established: 2, provisional: 1 };
+    const effectiveSort: SortKey = metricLens && sortKey === "gci" ? "primary_metric" : sortKey;
     return [...list].sort((a, b) => {
       // Unscored rows go last whatever the sort direction.
       const aUn = a.gci_score == null;
@@ -150,7 +219,7 @@ export default function HomePage() {
       if (aUn !== bUn) return aUn ? 1 : -1;
       const na = (v: number | null | undefined) =>
         v == null || Number.isNaN(v) ? -Infinity * dir : v;
-      switch (sortKey) {
+      switch (effectiveSort) {
         case "name":
           return a.name.localeCompare(b.name) * dir;
         case "sector":
@@ -163,12 +232,53 @@ export default function HomePage() {
           if (ta !== tb) return (ta - tb) * dir;
           return ((a.closed_periods ?? 0) - (b.closed_periods ?? 0)) * dir;
         }
+        case "primary_metric": {
+          const am = lensMetricGci(a, metricLens);
+          const bm = lensMetricGci(b, metricLens);
+          const aMiss = am == null;
+          const bMiss = bm == null;
+          if (aMiss !== bMiss) return aMiss ? 1 : -1;
+          return (na(am) - na(bm)) * dir;
+        }
+        case "gaps":
+          return ((a.metric_gap_count ?? 0) - (b.metric_gap_count ?? 0)) * dir;
         case "gci":
         default:
           return (na(a.gci_score) - na(b.gci_score)) * dir;
       }
     });
-  }, [rows, query, sortKey, sortDir, scoredOnly, packed]);
+  }, [viewRows, query, sortKey, sortDir, scoredOnly, packed, sectorLens, metricLens]);
+
+  useEffect(() => {
+    if (!isPreview || !canPreviewMethod || method === "classic") {
+      setMethodOverlay({});
+      return;
+    }
+    const ids = rows
+      .filter((c) => c.gci_score != null || c.data_quality === "hand_labeled")
+      .map((c) => c.id)
+      .slice(0, 100);
+    if (!ids.length) {
+      setMethodOverlay({});
+      return;
+    }
+    let cancelled = false;
+    void fetchCoreBulk({ company_ids: ids, ruleset: method })
+      .then((body) => {
+        if (cancelled) return;
+        const next: Record<string, CoreBulkRow> = {};
+        for (const row of body.rows || []) {
+          next[row.company_id] = row;
+        }
+        setMethodOverlay(next);
+      })
+      .catch(() => {
+        if (!cancelled) setMethodOverlay({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isPreview, canPreviewMethod, method, rows]);
 
   useEffect(() => {
     setSeoOverride({
@@ -330,6 +440,9 @@ export default function HomePage() {
         {t("home.lede")} <InfoTip termId="gci" /> {t("ui.HomePage.prefer")}{" "}
         <strong>{t("ui.HomePage.citeable")}</strong> {t("ui.HomePage.preferTail")}{" "}
         <InfoTip termId="corpus_status" />
+      </p>
+      <p className="muted" data-testid="screener-methods-link">
+        <Link to="/methods">{t("methods.surfaceLink")}</Link>
       </p>
 
       <div className="universe-filters" data-testid="universe-filters">
@@ -520,6 +633,40 @@ export default function HomePage() {
                     {t("screener.filter.all")} ({rows.length})
                   </button>
                 </div>
+                <div className="entity-facets" data-testid="metric-lens" style={{ marginTop: 8 }}>
+                  <select
+                    value={sectorLens}
+                    onChange={(e) => {
+                      setSectorLens(e.target.value);
+                      setMetricLens("");
+                    }}
+                    aria-label="Sector lens"
+                    data-testid="sector-lens"
+                  >
+                    <option value="">All sectors</option>
+                    {sectorOptions.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={metricLens}
+                    onChange={(e) => {
+                      setMetricLens(e.target.value);
+                      if (e.target.value) setSortKey("primary_metric");
+                    }}
+                    aria-label="Metric lens"
+                    data-testid="metric-lens-select"
+                  >
+                    <option value="">Primary metric (auto)</option>
+                    {metricOptions.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.display_name || m.id}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             )}
             {!loading && !error && filtered.length === 0 && (
@@ -560,6 +707,24 @@ export default function HomePage() {
                           {sortMark("gci")}
                         </button>{" "}
                         <InfoTip termId="gci" />
+                      </th>
+                      <th>
+                        <button
+                          type="button"
+                          className="th-sort"
+                          onClick={() => toggleSort("primary_metric")}
+                        >
+                          {metricLens
+                            ? metricDisplayName(metricLens)
+                            : "Primary metric"}
+                          {sortMark("primary_metric")}
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" className="th-sort" onClick={() => toggleSort("gaps")}>
+                          Gaps
+                          {sortMark("gaps")}
+                        </button>
                       </th>
                       <th>
                         <button
@@ -652,6 +817,25 @@ export default function HomePage() {
                                     ) : null}
                                   </>
                                 )}
+                          </td>
+                          <td
+                            className="num"
+                            data-testid={`primary-metric-${c.id}`}
+                            title={
+                              metricLens
+                                ? metricDisplayName(metricLens)
+                                : c.primary_metric
+                                  ? metricDisplayName(c.primary_metric)
+                                  : undefined
+                            }
+                          >
+                            {(() => {
+                              const gci = lensMetricGci(c, metricLens);
+                              return gci == null ? "—" : formatCompanyScore(gci, 1);
+                            })()}
+                          </td>
+                          <td className="num" data-testid={`metric-gaps-${c.id}`}>
+                            {c.gci_score == null ? "—" : (c.metric_gap_count ?? 0)}
                           </td>
                           <td>
                             <ChangeTriple

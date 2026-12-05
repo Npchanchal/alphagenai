@@ -13,6 +13,7 @@ description: >-
 - `docs/PRODUCT_PORTFOLIO.md`, `docs/customer/skus/` — Score · Cite · Radar · Ledger · Data · Sights
 - Portfolio implementation: skill `citealpha-portfolio` · agent `portfolio-engineer`
 - `docs/BUSINESS_PLAN.md` — market, GTM, monetization, risks
+- `docs/SKU_SALES_SEQUENCE.md` — 12-month land → expand → One-Stop + personas
 - `docs/PRODUCT_DEFINITION.md` — MVP scope, non-goals, data model
 - `docs/USER_STORIES.md` — personas + acceptance criteria
 - `docs/customer/` — one-pager, pricing, compliance pack

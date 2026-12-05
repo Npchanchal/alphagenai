@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CiteAlpha — Product guide for the CEO and the CTO</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm 15mm;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: #1c1915;
+    background: #fff;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.42;
+  }
+  .footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.04em;
+    color: #6b645c;
+    border-top: 0.4pt solid #d9d2c8;
+    padding-top: 3mm;
+  }
+  h1, h2, h3, h4 {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    color: #14110e;
+    line-height: 1.2;
+    page-break-after: avoid;
+  }
+  h1 {
+    font-size: 16.5pt;
+    margin: 0 0 4mm;
+    letter-spacing: -0.01em;
+    page-break-before: always;
+  }
+  h1.first { page-break-before: auto; }
+  h2 {
+    font-size: 12pt;
+    margin: 6mm 0 2mm;
+    padding-top: 1mm;
+  }
+  h3 {
+    font-size: 10.5pt;
+    margin: 4.5mm 0 1.5mm;
+  }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0 0 1.2mm; }
+  ol.toc { padding-left: 8mm; list-style-position: outside; }
+  strong { font-weight: 650; }
+  a { color: #1c1915; text-decoration: none; }
+  code, .mono {
+    font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.6pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2mm 0 4mm;
+    page-break-inside: auto;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.4pt;
+    line-height: 1.32;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 1.5mm 1.8mm;
+    border-bottom: 0.4pt solid #e4ddd4;
+  }
+  th {
+    font-weight: 600;
+    font-size: 7.6pt;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #5c564e;
+    border-bottom: 0.8pt solid #1c1915;
+    background: #fff;
+  }
+  td.yes { color: #1d4a32; font-weight: 600; }
+  .note {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #4a453f;
+    background: #f6f3ee;
+    border-left: 2.5pt solid #1c1915;
+    padding: 2.5mm 3.5mm;
+    margin: 2mm 0 4mm;
+  }
+  .verdict {
+    border: 0.8pt solid #1c1915;
+    padding: 4mm 4.5mm 3mm;
+    margin: 0 0 5mm;
+    page-break-inside: avoid;
+  }
+  .verdict h2 { margin-top: 0; }
+  .kicker {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b645c;
+    margin: 0 0 2mm;
+  }
+  .cover {
+    page-break-after: always;
+    min-height: 250mm;
+    padding-top: 38mm;
+  }
+  .cover h1 {
+    page-break-before: auto;
+    font-size: 28pt;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0 0 3mm;
+    line-height: 1.05;
+  }
+  .cover .sub {
+    font-size: 13pt;
+    line-height: 1.35;
+    max-width: 150mm;
+    margin: 0 0 12mm;
+  }
+  .rule { border: 0; border-top: 1.2pt solid #1c1915; margin: 0 0 6mm; }
+  .meta {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.5;
+  }
+  .toc { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10pt; }
+  .toc li { margin-bottom: 1.6mm; }
+  .small { font-size: 8.6pt; color: #3f3a34; }
+  .tag {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 7.4pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 650;
+  }
+  .ship { color: #1d4a32; }
+  .open { color: #8a4b12; }
+  .hold { color: #5c564e; }
+</style>
+</head>
+<body>
+<div class="footer">CiteAlpha · Internal product guide · 25 October 2026 · Ocotillo Innovation Private Limited</div>
+
+<section class="cover">
+  <p class="kicker">Internal · CEO and CTO</p>
+  <hr class="rule" />
+  <h1>CiteAlpha<br>product guide</h1>
+  <p class="sub">What is built, which roles can use it, and what still belongs on citealpha.com.</p>
+  <p class="meta">
+    25 October 2026<br>
+    Product of Ocotillo Innovation Private Limited<br>
+    Site: citealpha.com<br><br>
+    Prepared from the product requirements in <span class="mono">docs/prd/</span> and <span class="mono">docs/PRD_ADMIN.md</span>,
+    the entitlement code in <span class="mono">backend/app/services/orgs.py</span> and <span class="mono">entitlements.py</span>,
+    and the routes in <span class="mono">frontend/src/App.tsx</span>.
+    Coverage counts are not copied into this guide. The live figures are on the screener and on <span class="mono">GET /api/meta</span>.
+  </p>
+</section>
+
+<h1 class="first">How to use this guide</h1>
+<p>This is a status of the product as specified and as coded. It is the document to use when deciding whether citealpha.com needs another surface.</p>
+<p>A requirement file dated 25 October 2026 exists for each job a desk can do. Twelve of those files are marked <strong>Implemented</strong>. One file, the institutional terminal pass, is marked <strong>Decisions confirmed</strong> and states that it is not a description of what already ships. The code matches that split.</p>
+<div class="note">
+  Status words used below. <strong class="ship">Shipped</strong> means the requirement is marked implemented and the route, gate, and owner exist in the application. <strong class="open">Specified, not built</strong> means the requirement is confirmed and the current code still has the older behaviour. <strong class="hold">Held by decision</strong> means the product is specified to stay closed or retired.
+</div>
+<ol class="toc">
+  <li>Decision for citealpha.com</li>
+  <li>What the product is</li>
+  <li>How a published number is made</li>
+  <li>Plans, seats, and roles</li>
+  <li>Map of the site</li>
+  <li>Each working job</li>
+  <li>CiteAlpha Analyst skills</li>
+  <li>Administration</li>
+  <li>Commercial position</li>
+  <li>Held by decision</li>
+  <li>The unbuilt terminal pass</li>
+  <li>Depth, which is not a missing page</li>
+</ol>
+
+<h1>1. Decision for citealpha.com</h1>
+<div class="verdict">
+  <p class="kicker">Recommendation</p>
+  <h2>The site already has a page for every job in the current requirements, except one confirmed design pass.</h2>
+  <p>Adding another product, another search, another admin, or another score would duplicate an owner that already ships. The work that still changes what a visitor sees falls into three piles. Only the first is a missing piece of the website specification.</p>
+</div>
+
+<h2>Build, if the 25 October decisions still stand</h2>
+<p><strong>Institutional terminal pass.</strong> Denser screener and dossier, a year-by-metric view of the evidence the dossier already returns, a docked source pane, a command palette, scored-only as the default list, and a shorter header on working routes. It does not add a route, a score, a filing client, or a second evidence table. Detail is in section 11. The requirement file is <span class="mono">docs/prd/PRD_TERMINAL.md</span>. The code still has the previous layout: scored-only starts off and is not on the URL, the source opens in a centred dialog, there is no command palette, and the account density preference is not applied to the screener or the dossier.</p>
+
+<h2>Fill the pages that exist</h2>
+<p><strong>Index depth.</strong> The screener, dossier, snapshot, and analyst notes are only as useful as the reviewed guidance-versus-actual rows behind them. The public labelling target on file is Sensex 30 and Nifty 50 at established depth by 31 March 2027. That date is a capacity target. Many Sensex names are still shallow. Extraction is a prototype: a person accepts the quote before it can score. This work does not need a new page on citealpha.com.</p>
+
+<h2>Leave closed</h2>
+<ul>
+  <li>Retail signup and retail checkout, until a written SEBI Research Analyst memo says otherwise.</li>
+  <li>Buy, Hold, and Sell, and any sentiment score sold as the Guidance Credibility Index.</li>
+  <li>A second screener, filing search, workbench, analyst, or admin application.</li>
+  <li>Retired Disclosure Explorer paths (search, ask, boards, agents, export) and retired Radar digest and webhook paths. They redirect or return 410 with a successor.</li>
+  <li>Self-serve plan upgrades and live card checkout. Moving a desk from Pilot to Desk, Enterprise, or One-Stop is a platform billing action. List prices are illustrative and live on the order form.</li>
+</ul>
+
+<h1>2. What the product is</h1>
+<p>CiteAlpha scores whether the management of an Indian listed company delivered on quantified guidance. The number is the Guidance Credibility Index, 0–100. It is a delivery record with both filings attached. It is not a sentiment dashboard and not a recommendation.</p>
+<p>The line used with buyers: keep the market terminal for prices; use CiteAlpha for guidance delivery. The beachhead is India, Sensex then Nifty. Later distribution is the API. The buyer named in the commercial facts is a PMS, an AIF, a sell-side desk, or an emerging-market quant desk. The company is pre-revenue. No customer count or ARR is on file.</p>
+
+<table>
+  <thead><tr><th>Fact</th><th>Where it lives</th></tr></thead>
+  <tbody>
+    <tr><td>Legal entity</td><td>Ocotillo Innovation Private Limited</td></tr>
+    <tr><td>Public site</td><td>citealpha.com</td></tr>
+    <tr><td>Application</td><td>React 18 and TypeScript in <span class="mono">frontend/</span>. Python 3.12 and FastAPI in <span class="mono">backend/</span>. The browser calls <span class="mono">frontend/src/lib/api.ts</span> only. It does not fetch NSE, BSE, EDGAR, or an issuer site.</td></tr>
+    <tr><td>Hosting</td><td>AWS ECS and an application load balancer. Local run is Docker Compose.</td></tr>
+    <tr><td>Worked example named in the facts file</td><td>citealpha.com/companies/infy</td></tr>
+  </tbody>
+</table>
+
+<h2>Five commercial jobs, plus two desk modules</h2>
+<p>They share one spine: ingest a filing, extract a statement, match it to a later actual, cite both, and review. A buyer can want one job. The jobs are not separate scores.</p>
+<table>
+  <thead><tr><th>Job</th><th>What the buyer gets</th><th>Primary surface</th></tr></thead>
+  <tbody>
+    <tr><td>Score</td><td>GCI and peer delivery</td><td>GCI Screener, dossier, Public Snapshot</td></tr>
+    <tr><td>Cite</td><td>Search and cite-only answers</td><td>Filing Search, citation links</td></tr>
+    <tr><td>Radar</td><td>Miss, drop, and guidance-change feed</td><td>Alerts, workbench, analyst monitors</td></tr>
+    <tr><td>Ledger</td><td>Promise dossier</td><td>Commitments on the dossier and workbench</td></tr>
+    <tr><td>Data</td><td>Point-in-time series and factor files</td><td>API and Enterprise / One-Stop export</td></tr>
+    <tr><td>Disclosure Explorer</td><td>Themes, grids, street context, field evidence</td><td><span class="mono">/sights</span></td></tr>
+    <tr><td>Holdings</td><td>A book of holdings weighted by published GCI, with gaps named</td><td><span class="mono">/holdings</span></td></tr>
+    <tr><td>Financial Ninja</td><td>Worksheets and layer notes the desk types in. Not a published GCI and not a separate price</td><td><span class="mono">/ninja</span></td></tr>
+  </tbody>
+</table>
+
+<h1>3. How a published number is made</h1>
+<p>A GCI point is a published index level. A row enters the number only when both the guidance quote and the later reported quote are on the cited filings, each with its own date, metric, and source. A row missing the guidance citation is excluded. Pending periods are excluded from the company average.</p>
+<p>Outcome words are met, exceeded, missed, dropped, and pending. The default algorithm is v4, revision v4.2: a beat is floored rather than treated as a miss, metrics are weighted by how many closed periods they have, a metric with fewer than two closed periods is shown as context, and direction (higher, lower, two-sided) plus a minimum band width are applied before the label. The guidance profile is descriptive and does not feed the score.</p>
+<p>Each published company carries a confidence tier:</p>
+<table>
+  <thead><tr><th>Tier</th><th>Rule</th><th>Public rank</th></tr></thead>
+  <tbody>
+    <tr><td>Provisional</td><td>Fewer than three closed periods, or a single metric</td><td>Shown beside the number. Not ranked on the Public Snapshot.</td></tr>
+    <tr><td>Established</td><td>At least three closed periods and two metrics</td><td>Eligible for the public rank.</td></tr>
+    <tr><td>Deep</td><td>At least five closed periods and two metrics</td><td>Eligible for the public rank.</td></tr>
+  </tbody>
+</table>
+<p>Week, month, quarter, and year change chips are numbers only when the history is a citeable point-in-time series. Otherwise the chip is an em dash. A monitor, an upload, a worksheet, a holdings file, or a Financial Ninja note does not write a published GCI. Accepting a label is a reviewer action on the workbench, with a reviewer identity and a review date.</p>
+<p>When a published number moves, the change is appended to the score ledger and the same reason appears on <span class="mono">/changelog</span> the same day. Reasons are methodology, data correction, a new filing, or a flag change. The public methodology page is <span class="mono">/methodology</span>.</p>
+
+<h1>4. Plans, seats, and roles</h1>
+<p>Effective access is the intersection of the organisation’s plan and the seat’s role. A role never adds a feature the plan left out. Hiding a control is presentation. A direct call without the feature returns 403 and does not write.</p>
+
+<h2>Plans</h2>
+<table>
+  <thead><tr><th>Plan</th><th>Seats in code</th><th>What it opens</th><th>Commercial note</th></tr></thead>
+  <tbody>
+    <tr><td>Guest</td><td>—</td><td>Screener, dossier read, snapshot. Fifteen dossier opens. Eight filing searches, and only on companies with a published GCI. Chat limit zero.</td><td>Anyone signed out.</td></tr>
+    <tr><td>Pilot</td><td>5</td><td>Workbench read and write, Filing Search and cite-only chat, Analyst, word map, experimental analytics, IC export, read API, feedback. Holdings and Financial Ninja while the approved term is open. Labelling only when explicitly granted.</td><td>Complimentary. Term is 30, 45, or 60 days, set when an admin approves. When the term ends, features fall back to the guest set. The seat role stays.</td></tr>
+    <tr><td>Desk</td><td>25</td><td>Pilot, plus alerts, vernacular, labelling, holdings, and Financial Ninja.</td><td>Illustrative list price ₹45,000 per seat per year. Primary ARR plan.</td></tr>
+    <tr><td>Enterprise</td><td>100</td><td>Desk, plus data-file export, organisation sign-in, and the badge, for owner and admin seats.</td><td>Illustrative ₹25–80 lakh per year.</td></tr>
+    <tr><td>One-Stop</td><td>40</td><td>Enterprise, plus labelling priority.</td><td>Illustrative ₹40 lakh–₹1.2 crore per year, when a desk wants one contract.</td></tr>
+    <tr><td>Retail</td><td>1</td><td>If the plan is later opened: screener, Filing Search, and read API only. No chat, no workbench, no Analyst, no holdings.</td><td class="hold">Held. Closed until counsel attests.</td></tr>
+  </tbody>
+</table>
+<p class="small">List prices are from the pricing note. They are not a public checkout and they are not revenue. Paying an invoice does not add a feature by itself and does not change a published GCI.</p>
+
+<h2>Seat roles</h2>
+<p>The ladder is viewer, analyst, labeler, reviewer, admin, owner. <span class="mono">member</span> carries the same features as <span class="mono">viewer</span>. Register creates the owner. A pilot approval invites the recorded address as admin. The owner appoints and removes admin. An admin changes viewer, analyst, labeler, and reviewer. Nobody assigns owner from the menu.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Capability</th>
+      <th>Guest</th>
+      <th>Viewer</th>
+      <th>Labeler</th>
+      <th>Analyst</th>
+      <th>Reviewer</th>
+      <th>Admin, owner</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Screener, dossier, snapshot</td><td class="yes">Yes, with caps</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Full Filing Search</td><td>Eight searches</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Read API, feedback</td><td>—</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Cite-only chat, Explorer ask</td><td>—</td><td>—</td><td>—</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Open the workbench</td><td>—</td><td>—</td><td class="yes">Read</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Accept a guidance row, ingest, import facts</td><td>—</td><td>—</td><td>—</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>CiteAlpha Analyst, monitors, projects</td><td>—</td><td>—</td><td>—</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Word map, experimental analytics, IC export</td><td>—</td><td>—</td><td>—</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Alerts, vernacular</td><td>—</td><td>—</td><td>—</td><td class="yes">Desk and above</td><td class="yes">Desk and above</td><td class="yes">Desk and above</td></tr>
+    <tr><td>Holdings, Financial Ninja</td><td>—</td><td>—</td><td>—</td><td class="yes">Open pilot, Desk and above</td><td class="yes">Same</td><td class="yes">Same</td></tr>
+    <tr><td>Label a row</td><td>—</td><td>—</td><td class="yes">When the plan includes it</td><td>—</td><td class="yes">When the plan includes it</td><td class="yes">When the plan includes it</td></tr>
+    <tr><td>Accept or close a commitment</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="yes">With labelling</td><td class="yes">With labelling</td></tr>
+    <tr><td>Analyst keys, destinations, house style</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="yes">Yes, if the plan has Analyst</td></tr>
+    <tr><td>Data-file export, organisation sign-in</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="yes">Enterprise and One-Stop</td></tr>
+    <tr><td>Badge</td><td>—</td><td>—</td><td>—</td><td class="yes">Enterprise and One-Stop</td><td class="yes">Same</td><td class="yes">Same</td></tr>
+    <tr><td>Labelling priority</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="yes">One-Stop</td></tr>
+  </tbody>
+</table>
+<p>Every cell is still limited by the plan. An analyst on a pilot that has ended keeps the analyst role and loses chat, the workbench, Analyst, holdings, and the API. The screener remains.</p>
+<p>Platform operators are a separate ladder: super, ops, compliance, billing, and support. They do not receive product features by holding that title. A platform super who belongs to an organisation also receives the Desk plan’s features on the server. That does not include data-file export, organisation sign-in, or the badge unless the organisation’s own plan already has them. A super with no organisation is a guest on the server. The page gate treats every super as open, so the API is still the check. Do not grant super to a customer login.</p>
+
+<h1>5. Map of the site</h1>
+<p>One header serves the marketing home and every research route today: GCI Screener, Research, Workspace, Pricing, and Learn. Entitlements gate each route. The menu itself stays visible. The terminal pass, if built, keeps this header on marketing routes and uses a short frame on working routes. It does not add a second host.</p>
+
+<h2>Public navigation</h2>
+<table>
+  <thead><tr><th>Menu</th><th>Route</th><th>Canonical name</th></tr></thead>
+  <tbody>
+    <tr><td>GCI Screener</td><td><span class="mono">/tracker</span></td><td>GCI Screener</td></tr>
+    <tr><td>Research</td><td><span class="mono">/research</span></td><td>Filing Search</td></tr>
+    <tr><td>Research</td><td><span class="mono">/analyst</span></td><td>CiteAlpha Analyst</td></tr>
+    <tr><td>Research</td><td><span class="mono">/rankings</span></td><td>Public Snapshot</td></tr>
+    <tr><td>Workspace</td><td><span class="mono">/desk</span></td><td>Analyst Workbench</td></tr>
+    <tr><td>Workspace</td><td><span class="mono">/sights</span> and its sections</td><td>Disclosure Explorer</td></tr>
+    <tr><td>Workspace</td><td><span class="mono">/ninja</span>, <span class="mono">/ninja/indices</span>, <span class="mono">/ninja/tests</span></td><td>Financial Ninja</td></tr>
+    <tr><td>Workspace</td><td><span class="mono">/holdings</span></td><td>Holdings</td></tr>
+    <tr><td>Pricing</td><td><span class="mono">/products#plans</span></td><td>Plans and evaluation. <span class="mono">/package</span> redirects here.</td></tr>
+    <tr><td>Learn</td><td><span class="mono">/workflows</span>, <span class="mono">/methodology</span>, <span class="mono">/changelog</span>, <span class="mono">/blog</span>, <span class="mono">/help</span>, <span class="mono">/answers</span>, <span class="mono">/about</span>, <span class="mono">/trust</span>, <span class="mono">/developers</span>, <span class="mono">/status</span>, <span class="mono">/press</span></td><td>Index record, workflows, and company pages</td></tr>
+  </tbody>
+</table>
+
+<h2>Other routes that ship</h2>
+<table>
+  <thead><tr><th>Route</th><th>Job</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">/</span></td><td>Homepage. The filing, then the path into the screener.</td><td>Everyone</td></tr>
+    <tr><td><span class="mono">/companies/:id</span></td><td>Company dossier</td><td>Everyone, guest cap of 15</td></tr>
+    <tr><td><span class="mono">/c/:citationId</span></td><td>Citation permalink</td><td>Everyone who has the link</td></tr>
+    <tr><td><span class="mono">/pilot</span></td><td>Evaluation request. Stores a pending request. Does not create the desk.</td><td>Everyone</td></tr>
+    <tr><td><span class="mono">/login</span>, register, verify, reset, accept-invite</td><td>Account</td><td>Everyone</td></tr>
+    <tr><td><span class="mono">/account</span></td><td>Preferences, including a density setting the research tables do not yet read</td><td>Signed in</td></tr>
+    <tr><td><span class="mono">/billing</span></td><td>Invoices for this organisation</td><td>The signed-in organisation</td></tr>
+    <tr><td><span class="mono">/org/settings</span></td><td>Organisation administration</td><td>Owner and admin</td></tr>
+    <tr><td><span class="mono">/admin</span></td><td>Platform administration</td><td>Platform roles</td></tr>
+    <tr><td><span class="mono">/terms</span>, <span class="mono">/privacy</span></td><td>Legal pages</td><td>Everyone</td></tr>
+  </tbody>
+</table>
+
+<h2>Retired addresses</h2>
+<p>These stay retired. A new page at the same job would be a defect.</p>
+<table>
+  <thead><tr><th>Address</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td><span class="mono">/sights/search</span>, <span class="mono">/sights/ask</span></td><td>Redirect to Filing Search</td></tr>
+    <tr><td><span class="mono">/sights/boards</span></td><td>Redirect to the Filing Search watchlist</td></tr>
+    <tr><td><span class="mono">/sights/agents</span>, <span class="mono">/sights/export</span></td><td>Redirect to CiteAlpha Analyst</td></tr>
+    <tr><td>Sights agents, hooks, and export APIs</td><td>410, with the Analyst successor named</td></tr>
+    <tr><td>Radar digest and webhooks</td><td>410, moved to Analyst digest and destinations</td></tr>
+    <tr><td><span class="mono">/package</span>, <span class="mono">/about/tiers</span></td><td>Redirect to the plans page</td></tr>
+  </tbody>
+</table>
+
+<h1>6. Each working job</h1>
+<p>Each block is the person the requirement was written for, then the status against the code.</p>
+
+<h2>Homepage <span class="tag ship">Shipped</span></h2>
+<p>Route <span class="mono">/</span>. A first visit that shows a filing. The latest stored filings panel lists up to six rows: ticker, date, document kind, a public title, and Open filing. A results release is preferred when the same morning also produced a transcript. The page does not rank a company below the confidence threshold and does not preview a recommendation. Requirement: <span class="mono">PRD_HOMEPAGE.md</span>.</p>
+
+<h2>GCI Screener <span class="tag ship">Shipped</span> <span class="tag open">Density pass open</span></h2>
+<p>Route <span class="mono">/tracker</span>. A list a person can scan before the open. Sort, filter, and search work for a guest. Opening a row goes to the dossier, then the guest cap applies. Unscored names sort last, carry no rank, and do not show a fabricated score. Change chips follow the citeable-series rule. A scored-only checkbox exists and starts off. The confirmed pass would make scored-only the default, put the choice on the URL, show counts on two pills, add a quiet “Not scored” chip, and tighten row density. Requirement: <span class="mono">PRD_SCREENER.md</span>, extended by the terminal pass.</p>
+
+<h2>Company dossier <span class="tag ship">Shipped</span> <span class="tag open">Year view and docked source open</span></h2>
+<p>Route <span class="mono">/companies/:id</span>. One company, ready to cite. The public page is six panels: header with the score, tier, as-of date, and one-sentence delivery record; the delivery record; the evidence table; the revision trail; how the number is calculated; links to methodology and the changelog. Accept, edit, and reject stay on the workbench. The evidence table is one table of period, metric in words, guided band, reported actual, outcome, points, and both sources. A row expands to both quotes. The result source opens stored text in the app, with the quote highlighted from the character span. The promise link can still leave the app. The year-by-metric arrangement and the docked pane are the open pass. They reuse this payload. There is no second history endpoint. Requirement: <span class="mono">PRD_DOSSIER.md</span>.</p>
+
+<h2>Public Snapshot <span class="tag ship">Shipped</span></h2>
+<p>Route <span class="mono">/rankings</span>. A page a journalist can quote. No login wall. A public rank uses established and deep only. An unscored name is absent from the rank. Requirement: <span class="mono">PRD_SNAPSHOT.md</span>.</p>
+
+<h2>Filing Search <span class="tag ship">Shipped</span></h2>
+<p>Route <span class="mono">/research</span>. Passages, each with a title a person can say, the company, the date, and a snippet. Open source shows the stored passage. Tabs are search, cite-only chat, company snapshot, news, and watchlist. A guest can search companies that have a published GCI, up to eight searches. Chat, snapshot, news, and the watchlist explain that they stay on a seat, and the search the guest already ran stays on the page. Chat requires the analyst-level feature and returns numbered citations. A research seat may search across covered companies. Requirement: <span class="mono">PRD_FILING_SEARCH.md</span>.</p>
+
+<h2>CiteAlpha Analyst <span class="tag ship">Shipped</span></h2>
+<p>Route <span class="mono">/analyst</span>. A note the morning a filing lands. Opening it requires the analyst feature on Pilot, Desk, Enterprise, or One-Stop. Viewer, member, labeler, guest, and a signed-out visitor do not have it. A run has sections, numbered claims, and a source on each claim. A claim the sources do not support is dropped, and the note says so. The run is saved and can be shared inside the desk as <span class="mono">/analyst?run=</span>. Exports are spreadsheet, slides, PDF, and markdown, each ending in an evidence receipt. Projects, uploads, monitors, a weekly digest, and a feed of monitor-triggered runs ship here. Analyst API keys, delivery destinations, and house style are owner and admin only. A monitor quotes a new filing and does not change the score. Skills are listed in section 7. Requirement: <span class="mono">PRD_ANALYST.md</span>.</p>
+
+<h2>Analyst Workbench <span class="tag ship">Shipped</span></h2>
+<p>Route <span class="mono">/desk</span>. A person checking a quote before it becomes the score. Labeler can read. Analyst, reviewer, admin, and owner can write when the plan includes desk write. The analyst role cannot label. The reviewer can.</p>
+<table>
+  <thead><tr><th>Tab</th><th>Job</th><th>Where it sits</th></tr></thead>
+  <tbody>
+    <tr><td>Console</td><td>Ops grid: alerts, extract queue, labelling</td><td>Primary</td></tr>
+    <tr><td>Review</td><td>Compare the quote, accept or reject</td><td>Primary</td></tr>
+    <tr><td>Corpus</td><td>Stored filings for the company</td><td>Primary</td></tr>
+    <tr><td>Reports</td><td>IC audit pack</td><td>Primary</td></tr>
+    <tr><td>Point in time</td><td>History contract for a design partner</td><td>Primary</td></tr>
+    <tr><td>Import</td><td>Facts import</td><td>More</td></tr>
+    <tr><td>Parameters</td><td>Metric catalogue</td><td>More</td></tr>
+    <tr><td>Word map</td><td>Corpus themes. Pilot and above, analyst and above</td><td>More</td></tr>
+    <tr><td>Vernacular</td><td>Factual digest. Desk and above</td><td>More</td></tr>
+    <tr><td>Labelling</td><td>Queue. Desk and above, or a pilot with labelling granted. Analyst role excluded</td><td>More</td></tr>
+    <tr><td>Feedback</td><td>Partner notes. Does not move a GCI</td><td>More</td></tr>
+    <tr><td>Customer success</td><td>Desk health for the organisation</td><td>More</td></tr>
+  </tbody>
+</table>
+<p>Experimental analytics stay behind a seat and an experimental label. They are not on the guest dossier. Requirement: <span class="mono">PRD_WORKBENCH.md</span>.</p>
+
+<h2>Disclosure Explorer <span class="tag ship">Shipped</span></h2>
+<p>Route <span class="mono">/sights</span>. One topic, several companies, and a cell that opens. Sections that stay: hub, themes, street context, field evidence, compare grid, deep dive, fundamentals, and settings. A theme uses the same outcome words as the dossier. A grid cell that states a figure has a citation. A deep dive with a blank topic is stopped before a paragraph is written. A paragraph that cannot be tied to a filing is not shown. Search, ask, boards, agents, and export are the redirects in section 5. Requirement: <span class="mono">PRD_SIGHTS.md</span>.</p>
+
+<h2>Holdings <span class="tag ship">Shipped</span></h2>
+<p>Route <span class="mono">/holdings</span>. A book a portfolio manager can trust because the gaps are named. The desk uploads a dated holdings file. The page returns covered published GCI, names that are not covered, the residual, a delivery tilt, and the scheme change from values in the file. It does not invent a score for a gap and it does not write the index. Open on an approved pilot term and on Desk, Enterprise, and One-Stop, for analyst, reviewer, admin, and owner. When the pilot term ends, holdings closes with the rest of the pilot desk. Requirement: <span class="mono">PRD_HOLDINGS.md</span>.</p>
+
+<h2>Financial Ninja <span class="tag ship">Shipped</span></h2>
+<p>Routes <span class="mono">/ninja</span>, <span class="mono">/ninja/indices</span>, and <span class="mono">/ninja/tests</span>. Arithmetic the desk enters, kept distinct from the index. Worksheets, a layer index that stays unpublished until three cited notes, and counts on the published delivery record. The same plan and role gate as Holdings. Requirement: <span class="mono">PRD_NINJA.md</span>.</p>
+
+<h2>Workflows <span class="tag ship">Shipped</span></h2>
+<p>Route <span class="mono">/workflows</span>. Four jobs a desk already does, each with a door into the right room: earnings season, management delivery, coverage, and a desk note. Shareable anchors. The page states that a score still comes only from a guidance quote and the later reported figure. Requirement: <span class="mono">PRD_WORKFLOWS.md</span>.</p>
+
+<h2>Methodology, changelog, company, trust <span class="tag ship">Shipped</span></h2>
+<p>Routes <span class="mono">/methodology</span>, <span class="mono">/changelog</span>, <span class="mono">/about</span>, and <span class="mono">/trust</span>. The pages a careful reader puts next to the number. Trust covers security, residency, sign-in, citations, source-link checks, the filing-to-score window, labelling governance, and subprocessors. A methodology change that moves a published GCI is on the ledger and on the changelog the same day. Requirement: <span class="mono">PRD_INDEX_RECORD.md</span>.</p>
+
+<h2>Plans and evaluation <span class="tag ship">Shipped</span></h2>
+<p>Routes <span class="mono">/products</span> and <span class="mono">/pilot</span>. A buyer can see the boundary before they write. The page names the evaluation: dossiers and the snapshot, eight filing searches on companies with a published GCI, and chat, the workbench, monitors, private notes, and the API on a seat. The price line says the rupee amount is on the order form. Submit confirms the request was received. It does not say the desk is active. Approving the request is an admin action and invites the recorded address. Requirement: <span class="mono">PRD_COMMERCIAL.md</span>.</p>
+
+<h1>7. CiteAlpha Analyst skills</h1>
+<p>Sixteen skills ship as specifications the analyst runs against stored filings. Each run is cited. None of them publish a GCI.</p>
+<table>
+  <thead><tr><th>Skill</th><th>What the note is for</th></tr></thead>
+  <tbody>
+    <tr><td>Company note</td><td>Delivery record, open commitments, and recent filing quotes for one company</td></tr>
+    <tr><td>Company ramp</td><td>The same record, plus strategy in management’s words and sector peers</td></tr>
+    <tr><td>Sector note</td><td>Delivery inside the stored sector</td></tr>
+    <tr><td>Thematic note</td><td>A theme across companies in the stored sector</td></tr>
+    <tr><td>Peer delivery grid</td><td>Delivery against each company’s own guidance</td></tr>
+    <tr><td>Results prep pack</td><td>What is at stake in the next print</td></tr>
+    <tr><td>Earnings-call question pack</td><td>Questions the record leaves open</td></tr>
+    <tr><td>Coverage monitor</td><td>Latest filings in management’s words. This is the monitor that can run when a filing lands</td></tr>
+    <tr><td>Weekly driver review</td><td>The desk’s own model drivers against the latest filing</td></tr>
+    <tr><td>Board scorecard</td><td>Closed and open commitments for a board pack</td></tr>
+    <tr><td>Debate map</td><td>Who said what, and what changed since the last call</td></tr>
+    <tr><td>Diligence room</td><td>The desk’s uploaded files against public filings</td></tr>
+    <tr><td>DRHP reader</td><td>Objects, selling shareholders, stated risks, litigation, and plans</td></tr>
+    <tr><td>USFDA watch</td><td>Inspection, approval, and remediation passages, with linked commitments</td></tr>
+    <tr><td>Credit-rating rationale tracker</td><td>Rating actions disclosed, set next to management’s words</td></tr>
+    <tr><td>Open offer, delisting, and scheme brief</td><td>Terms, dates, and approvals as filed</td></tr>
+  </tbody>
+</table>
+<p>An organisation may keep up to 50 projects, 25 monitors, and a weekly digest to at most ten addresses. Project memory and uploads stay inside that organisation. Another organisation’s run returns as not found.</p>
+
+<h1>8. Administration</h1>
+<p>Two layers. They are not merged. An organisation admin does not unlock the platform portal. A platform role does not become a seat on every desk. Approving a pilot does not publish a score. Appointing a seat does not change a GCI. The admin bar sits under the public navigation, on every page, only for an organisation owner or admin, or a platform role. Everyone else sees the ordinary site. Requirement: <span class="mono">docs/PRD_ADMIN.md</span>, status implemented.</p>
+
+<h2>Platform menu</h2>
+<p>Ocotillo operators. Route <span class="mono">/admin</span>. Items the caller cannot open are omitted.</p>
+<table>
+  <thead><tr><th>Group</th><th>Items</th><th>Who</th></tr></thead>
+  <tbody>
+    <tr><td>Work</td><td>Board, feedback, pilot requests</td><td>By permission. Ops and support live here. Super sees the full menu.</td></tr>
+    <tr><td>Tenants</td><td>Organisations, users</td><td>Read for support. Writing a platform role is super. Empty organisations can be removed. Standing desks cannot. Occupied seats block deletion.</td></tr>
+    <tr><td>Index</td><td>Labelling queue, commitments, index health, coverage, filing to score</td><td>Counts and queues. Accepting a label or a commitment stays on the workbench.</td></tr>
+    <tr><td>Commercial</td><td>Invoices, seat and agent use</td><td>Billing. This is where a desk moves from Pilot to a paid plan.</td></tr>
+    <tr><td>Trust</td><td>Legal, trust snapshot, audit counters, auth events</td><td>Compliance attests terms. The retail gate lives with counsel, not on the marketing page.</td></tr>
+    <tr><td>System</td><td>Jobs and cleanup</td><td>Super and ops permission <span class="mono">system.ops</span>. Shows flag state. Changing a flag remains an environment change. Demo reset is not a button on this menu.</td></tr>
+  </tbody>
+</table>
+
+<h2>Organisation menu</h2>
+<p>Customer desk leads. Route <span class="mono">/org/settings</span>. One organisation only.</p>
+<table>
+  <thead><tr><th>Group</th><th>Items</th></tr></thead>
+  <tbody>
+    <tr><td>Overview</td><td>Summary</td></tr>
+    <tr><td>People</td><td>Members, invites, design partners. Admin cannot appoint another admin.</td></tr>
+    <tr><td>Access</td><td>Sign-in (issuer, client id, email domain) and API keys. Desk keys and Analyst keys stay two credentials.</td></tr>
+    <tr><td>Delivery</td><td>Destinations and export style, when the plan includes Analyst</td></tr>
+    <tr><td>Commercial</td><td>Billing, and the pilot checklist while the organisation is a pilot</td></tr>
+    <tr><td>Activity</td><td>Audit</td></tr>
+  </tbody>
+</table>
+<p>Standing team accounts on the CiteAlpha team organisation cannot be revoked or re-roled by an organisation admin.</p>
+
+<h1>9. Commercial position</h1>
+<p>The site can take an evaluation request, provision a pilot when an operator approves it, meter seats, issue an MSA invoice, and close the pilot desk when the term ends. It cannot take a card payment. Live Razorpay or Stripe is not wired. In-app billing is the MSA path. Conversion is pilot checklist, MSA issued, signed, then Desk seats.</p>
+<table>
+  <thead><tr><th>Question a buyer will ask</th><th>Honest answer on file</th></tr></thead>
+  <tbody>
+    <tr><td>Can I start today without a call?</td><td>They can use the screener, fifteen dossiers, eight searches, the snapshot, methodology, changelog, and trust. A desk starts when an operator approves the request.</td></tr>
+    <tr><td>What does a seat cost?</td><td>The public page points to the order form. Illustrative Desk price is ₹45,000 per seat per year. Prices exclude GST.</td></tr>
+    <tr><td>Is there a retail product?</td><td>No. Retail stays closed until a written SEBI Research Analyst memo. The product is sold to desks.</td></tr>
+    <tr><td>Do you recommend the stock?</td><td>No. The SEBI line on the screener and the dossier is factual research, no recommendation.</td></tr>
+    <tr><td>How complete is the universe?</td><td>Indian listed companies. Sensex is the scored universe. Nifty 50 is in progress. Say that many Sensex names are still shallow. Do not say full history on every Sensex name. Do not quote a precision percentage for extraction.</td></tr>
+    <tr><td>Are you SEBI registered?</td><td>That sentence is not available. Counsel review is a use of funds. Write that the product is sold to desks.</td></tr>
+  </tbody>
+</table>
+<p>Year-1 plan in the business plan is 15–20 design-partner desks, some converted to paid seats, and one or two API licences. That is a plan, not a pipeline.</p>
+
+<h1>10. Held by decision</h1>
+<p>These are specified absences. Building them would reopen a decision, not finish an open requirement.</p>
+<table>
+  <thead><tr><th>Absence</th><th>Why it stays absent</th></tr></thead>
+  <tbody>
+    <tr><td>Buy, Hold, Sell</td><td>No retail recommendation without SEBI Research Analyst review. No surface issues one.</td></tr>
+    <tr><td>Sentiment as the score</td><td>The index is guidance versus the later actual. Sentiment fields are not on the guest dossier.</td></tr>
+    <tr><td>Price tape, lead-lag, and Granger on the public page</td><td>Seat only, and labelled experimental, because the inputs are not the published record.</td></tr>
+    <tr><td>Retail checkout</td><td>Closed until counsel attests. The retail feature set, if opened, is screener, Filing Search, and read API.</td></tr>
+    <tr><td>A public rupee price and a card form</td><td>The plans page points at the order form. Payment does not change a score.</td></tr>
+    <tr><td>Self-serve upgrade</td><td>Platform billing moves the plan.</td></tr>
+    <tr><td>PDF page rectangles on citations</td><td>Declined for this pass. Stored text and character spans are the citation geometry. Many India sources are transcripts and HTML.</td></tr>
+    <tr><td>A second host or a /console prefix</td><td>Declined. Working routes stay on citealpha.com.</td></tr>
+    <tr><td>Saved screener screens inside the command palette</td><td>Declined. The palette, when built, searches companies and the tools already in the nav.</td></tr>
+    <tr><td>Sights search, ask, boards, agents, export</td><td>Retired. Filing Search and CiteAlpha Analyst own those jobs.</td></tr>
+    <tr><td>Radar email digest and webhooks as their own product</td><td>Retired. Analyst digest and destinations own delivery.</td></tr>
+  </tbody>
+</table>
+
+<h1>11. The unbuilt terminal pass</h1>
+<p>Confirmed 25 October 2026. This is the only product-requirements file that is not marked implemented. It changes how the screener and the dossier feel. It does not change a published GCI, a tier rule, or the score ledger. If leadership declines it, record that in the requirement file so a later pass does not rebuild it by accident. If leadership keeps it, it is the website work.</p>
+<table>
+  <thead><tr><th>Confirmed choice</th><th>What the code does today</th></tr></thead>
+  <tbody>
+    <tr><td>Evidence panel toggles “By year” and “By row”. By year opens first. One row per metric, years as columns, newest first. The track column is outcome words for closed years.</td><td>The cite-row table is the only arrangement. The payload for the pivot is already on the company response.</td></tr>
+    <tr><td>A promise click and a result click dock stored text on the right, about 60/40. Escape closes it. Original URL and citation link stay in the pane.</td><td>The result opens a centred dialog of stored text. The promise link can leave the app. The same open-source call is already shared by Filing Search, the revision trail, and Disclosure Explorer, so a dock would follow them.</td></tr>
+    <tr><td>Compact is the default. IBM Plex stays. Numbers are tabular and right-aligned. The account control still offers Comfortable, and the tables honour it.</td><td>Digits are tabular. Padding is the comfortable size. The account preference exists and nothing on the screener or dossier reads it.</td></tr>
+    <tr><td>One disclaimer line remains. The longer coverage essay leaves once filter pills state the count.</td><td>The disclaimer is on the screener and the dossier. The coverage sentence is still in the page.</td></tr>
+    <tr><td>Command-K or Ctrl-K, and slash when focus is not in a field, searches companies and lists the tools already in the nav. Recent companies stay in this browser.</td><td>There is no palette. Company search exists as an API the screener already uses.</td></tr>
+    <tr><td>Marketing routes keep today’s header. Working routes use a short frame: mark, palette hint, account, and a text link back to the homepage. The guest screener stays open.</td><td>One header on every route.</td></tr>
+    <tr><td>“Scored only” is the default on every index, with a count. “All” is one pill away. The choice is on the URL so returning from a dossier restores it.</td><td>A checkbox labelled for scored-only starts off and lives in component state, so it clears when the reader comes back.</td></tr>
+    <tr><td>Keep Provisional, Established, and Deep. Add a quiet “Not scored” chip. No emoji.</td><td>The three tiers render beside a published score. An unscored row has an empty score cell and no chip.</td></tr>
+  </tbody>
+</table>
+<p>Acceptance for this pass is in the requirement: Infosys constant-currency revenue reads across closed years on one row; both quotes still copy from the cite-row table; the screener shows at least 25 rows on a 1920×1080 screen without scrolling the window; the scored-only choice survives a round trip to the dossier; an unscored name still has no GCI and no rank.</p>
+
+<h1>12. Depth, which is not a missing page</h1>
+<p>After the terminal pass, citealpha.com is specified. The constraint on whether a Head of Research can use it every morning is the reviewed record, not another route.</p>
+<ul>
+  <li>A published score requires a hand-labelled row with both citations and a reviewer stamp. Sample rows stay off the public number.</li>
+  <li>The labelling target on file is Sensex 30 and Nifty 50 at established depth by 31 March 2027, if analyst time is full-time.</li>
+  <li>Shallow names, one or two closed outcomes, remain provisional and stay off the public rank.</li>
+  <li>The platform Index menu already shows the labelling queue, commitments, coverage, and filing-to-score. That is the operating picture. The public copy should keep using the live counts from <span class="mono">GET /api/meta</span> rather than a number frozen in a document.</li>
+  <li>Nifty expansion is a labelling and coverage milestone. It is not a second product.</li>
+</ul>
+
+<div class="verdict">
+  <p class="kicker">What to decide in the room</p>
+  <h2>Three questions, and then stop adding surfaces.</h2>
+  <ol>
+    <li>Keep the 25 October terminal decisions and build that pass, or decline it in writing?</li>
+    <li>Is the labelling bench staffed for the March 2027 established-depth target, or does that date move?</li>
+    <li>Does any pilot need live card payment, or does the order-form path remain the way a desk pays?</li>
+  </ol>
+  <p>A yes on a new page, a new score, or a new admin should name which existing owner it extends. The owners are listed in sections 5 through 8.</p>
+</div>
+
+<h2>Sources read for this guide</h2>
+<ul>
+  <li>Product requirements, 25 October 2026: <span class="mono">docs/prd/README.md</span> and each <span class="mono">PRD_*.md</span>, plus <span class="mono">docs/PRD_ADMIN.md</span>.</li>
+  <li>Routes: <span class="mono">frontend/src/App.tsx</span>, <span class="mono">frontend/src/components/NavMenu.tsx</span>.</li>
+  <li>Access: <span class="mono">backend/app/services/orgs.py</span> (<span class="mono">PLAN_FEATURES</span>, <span class="mono">PLAN_SEATS</span>), <span class="mono">backend/app/services/entitlements.py</span> (<span class="mono">ROLE_FEATURES</span>).</li>
+  <li>Admin menus: <span class="mono">frontend/src/lib/adminMenu.ts</span>.</li>
+  <li>Workbench tabs: <span class="mono">frontend/src/pages/DeskPage.tsx</span>. Analyst skills: <span class="mono">backend/app/skills/*.json</span>.</li>
+  <li>Scoring contract: <span class="mono">docs/kb/03-scoring.md</span>. Commercial facts: <span class="mono">docs/fundraising/FACTS.md</span> (21 October 2026) and <span class="mono">docs/customer/PRICING.md</span>.</li>
+  <li>Portfolio: <span class="mono">docs/PRODUCT_PORTFOLIO.md</span>, <span class="mono">docs/kb/13-commercial.md</span>, <span class="mono">docs/kb/05-api-map.md</span>.</li>
+</ul>
+<p class="small">Older gap lists in the repository describe an earlier cohort and should not be quoted for coverage. This guide does not freeze a company count for that reason.</p>
+
+</body>
+</html>

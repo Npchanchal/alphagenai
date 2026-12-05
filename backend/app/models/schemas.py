@@ -42,6 +42,19 @@ class CompanySummary(BaseModel):
         default=None,
         description="Plain sentence shown instead of a number, e.g. 'First guided year (FY27) closes Mar 2027'",
     )
+    primary_metric: Optional[str] = Field(
+        default=None, description="Sector-relevant metric that drives or should drive the level"
+    )
+    primary_metric_gci: Optional[float] = Field(
+        default=None, description="Metric GCI for primary_metric when it is in the composite"
+    )
+    metric_gap_count: int = Field(
+        default=0, description="Expected sector / pending metrics without a composite score"
+    )
+    by_metric: Optional[Dict[str, float]] = Field(
+        default=None,
+        description="Per-metric composite GCIs for screener metric lens (absent when unscored)",
+    )
 
 
 class AuthRegisterRequest(BaseModel):
@@ -150,6 +163,8 @@ class PreferencesUpdate(BaseModel):
     density: Optional[str] = None
     saved_queries: Optional[List[str]] = None
     analytics_consent: Optional[bool] = None
+    gci_method: Optional[str] = None
+    preferred_gci_method: Optional[str] = None
 
 
 class MemberRoleRequest(BaseModel):
@@ -164,6 +179,19 @@ class FeedbackCreate(BaseModel):
     kind: str
     comment: str = ""
     nps: Optional[int] = None
+
+
+class MethodFeedbackCreate(BaseModel):
+    """Guest comment on a catalogue or Method Lab method (public /methods page)."""
+
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(min_length=3, max_length=254)
+    firm: str = Field(default="", max_length=200)
+    comment: str = Field(min_length=1, max_length=2000)
+    method_code: Optional[str] = Field(default=None, max_length=40)
+    lab_code: Optional[str] = Field(default=None, max_length=40)
+    challenge_id: Optional[str] = None
+    challenge_answer: Optional[str] = None
 
 
 class PilotRequestCreate(BaseModel):
@@ -228,6 +256,12 @@ class LabelImportRequest(BaseModel):
 
 class LabelRejectRequest(BaseModel):
     comment: str = ""
+
+
+class LabelCandidatePromoteRequest(BaseModel):
+    company_id: str
+    candidate_id: str
+    edits: Optional[Dict[str, Any]] = None
 
 
 class GuidanceRevision(BaseModel):
@@ -362,6 +396,13 @@ class CompanyGCIDetail(BaseModel):
         description=(
             "Results vs guided range, in-year revision pattern, revenue/margin divergences. "
             "Counts always; labels from 6 closed figures. Not part of GCI."
+        ),
+    )
+    metric_relevance: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description=(
+            "Sector watchlist vs scored / context / gaps. Tags never invent a score; "
+            "gaps are coverage, not misses."
         ),
     )
     audit_note: Optional[str] = None

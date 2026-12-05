@@ -26,7 +26,7 @@ def setup_function():
 
 def test_methodology_names_published_and_shadow_methods():
     body = client.get("/api/v1/index/methodology").json()
-    assert body["published"]["algorithm_id"] == "gci_scoring_v4"
+    assert body["published"]["algorithm_id"] == "gci_integrity_v1"
     assert body["shadow"]["algorithm_id"] == "gci_core_v2_4"
     assert body["shadow"]["approved"] is False
     assert body["shadow"]["ruleset"] == "v2.4"
@@ -70,7 +70,7 @@ def test_published_level_is_not_moved_by_core():
     client.get("/api/v1/index/core/infy", headers=DEMO)
     after = client.get("/api/companies/infy").json()
     assert before.get("gci_score") == after.get("gci_score")
-    assert after.get("algorithm_id", "gci_scoring_v4") == "gci_scoring_v4"
+    assert after.get("algorithm_id", "gci_integrity_v1") == "gci_integrity_v1"
 
 
 def test_updates_feed_validates_since():
@@ -199,7 +199,11 @@ def test_methodology_lists_default_delivery_and_companions():
     assert body["default_ruleset"] == "v2.4"
     assert body["delivery"]["algorithm_id"] == "gci_core_delivery_v1"
     assert {e["companion"] for e in body["delivery"]["excludes"]} <= {c["id"] for c in body["companions"]}
-    assert len(body["companions"]) == 6
+    assert len(body["companions"]) == 7
+    assert "guidance_continuity" in {c["id"] for c in body["companions"]}
+    assert body["integrity"]["algorithm_id"] == "gci_integrity_v1"
+    assert body["integrity"]["approved"] is True
+    assert body["integrity"]["status"] == "published"
 
 
 def test_delivery_ruleset_through_the_api_is_quant_headline():
@@ -310,34 +314,39 @@ def test_every_gci_method_has_one_stable_name_and_code():
 
     methods = client.get("/api/v1/index/methodology").json()["methods"]
     assert [(m["code"], m["label"], m["status"]) for m in methods] == [
-        ("classic", "GCI Classic (v4)", "published"),
-        ("core", "GCI Core (v2.4)", "shadow"),
-        ("range", "GCI Range (v2.4-R2)", "pending_ruling"),
-        ("delivery", "GCI Delivery (v1)", "alternative"),
-        ("draft", "GCI Draft (v2.5)", "change_control"),
+        ("integrity", "GCI Verity (v1)", "published"),
+        ("classic", "GCI Canon (v4)", "retired"),
+        ("delivery", "GCI Outturn (v1)", "alternative"),
+        ("core", "GCI Keystone (v2.4)", "shadow"),
+        ("range", "GCI Contour (v2.4-R2)", "pending_ruling"),
+        ("draft", "GCI Prospect (v2.5)", "change_control"),
     ]
-    assert {m["algorithm_id"] for m in methods} == {g.algorithm_id(), *g.CORE_ALGORITHM_IDS.values()}
+    assert {m["algorithm_id"] for m in methods} == {
+        "gci_scoring_v4",
+        g.algorithm_id(),
+        *g.CORE_ALGORITHM_IDS.values(),
+    }
     assert {m["ruleset"] for m in methods if m["ruleset"]} == set(g.CORE_RULESETS)
-    assert g.method_label("gci_scoring_v3") == "GCI Classic (v3)" and g.gci_method("gci_scoring_v3")["status"] == "retired"
+    assert g.method_label("gci_scoring_v3") == "GCI Canon (v3)" and g.gci_method("gci_scoring_v3")["status"] == "retired"
     assert g.method_label("unknown") is None
 
 
 def test_a_customer_selects_a_method_by_its_code():
     by_code = client.get("/api/v1/index/core/infy?ruleset=range", headers=DEMO).json()
     by_id = client.get("/api/v1/index/core/infy?ruleset=v2.4-R2", headers=DEMO).json()
-    assert by_code["ruleset"] == "v2.4-R2" and by_code["method_label"] == "GCI Range (v2.4-R2)"
+    assert by_code["ruleset"] == "v2.4-R2" and by_code["method_label"] == "GCI Contour (v2.4-R2)"
     assert by_code["headline_gci"] == by_id["headline_gci"] and by_code["input_digest"] == by_id["input_digest"]
     assert client.get("/api/v1/index/core/infy", headers=DEMO).json()["method"]["code"] == "core"
     assert client.get("/api/v1/index/core/infy/readiness?ruleset=delivery", headers=DEMO).json()["ruleset"] == "delivery"
     bulk = client.post("/api/v1/index/core/bulk", json={"company_ids": ["infy"], "ruleset": "draft"}, headers=DEMO).json()
-    assert bulk["rows"][0]["method_label"] == "GCI Draft (v2.5)"
+    assert bulk["rows"][0]["method_label"] == "GCI Prospect (v2.5)"
     for bad in ("classic", "bogus"):
         res = client.get(f"/api/v1/index/core/infy?ruleset={bad}", headers=DEMO)
         assert res.status_code == 422 and "range" in res.json()["detail"]
 
 
 def test_dossier_names_its_published_method():
-    assert client.get("/api/companies/infy/gci").json()["method_label"] == "GCI Classic (v4)"
+    assert client.get("/api/companies/infy/gci").json()["method_label"] == "GCI Verity (v1)"
 
 
 def test_route_map_keeps_two_scopes_of_one_figure_apart():

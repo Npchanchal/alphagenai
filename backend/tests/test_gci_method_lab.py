@@ -172,8 +172,20 @@ def test_lab_is_seat_only():
     assert client.get("/api/v1/index/lab").status_code in (401, 403)
     assert client.get("/api/v1/index/lab", headers=RETAIL).status_code in (401, 403)
     body = client.get("/api/v1/index/lab", headers=DEMO).json()
-    assert body["base_method"] == "classic"
-    assert {m["code"] for m in body["methods"]} >= {"classic", "core", "range", "range_p", "diffusion", "hit_rate"}
+    assert body["base_method"] == "integrity"
+    assert {m["code"] for m in body["methods"]} >= {
+        "integrity",
+        "classic",
+        "core",
+        "range",
+        "range_p",
+        "diffusion",
+        "hit_rate",
+    }
+    classic = next(m for m in body["methods"] if m["code"] == "classic")
+    assert classic["status"] == "retired"
+    integrity = next(m for m in body["methods"] if m["code"] == "integrity")
+    assert integrity["status"] == "published"
     payload = {"comparisons": [{"method": "classic"}]}
     assert client.post("/api/v1/index/lab/run", json=payload).status_code in (401, 403)
 

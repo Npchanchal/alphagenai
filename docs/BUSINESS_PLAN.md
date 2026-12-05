@@ -37,7 +37,7 @@ Analysts remember guidance anecdotally. Existing Indian tools score sentiment/to
 | Vernacular notes | Parallel | Distribution / retail funnel |
 | Broker Trust Score badge | Year 2 | White-label channel, not standalone app |
 
-**Portfolio catalog:** five bundles — Score · Cite · Radar · Ledger · Data — see [`PRODUCT_PORTFOLIO.md`](PRODUCT_PORTFOLIO.md) and [`PORTFOLIO_ROADMAP.md`](PORTFOLIO_ROADMAP.md). Commercial access still maps to Pilot / Desk / Enterprise API / One-Stop.
+**Portfolio catalog:** Score · Cite · Radar · Ledger · Data · Holdings (+ Sights) — see [`PRODUCT_PORTFOLIO.md`](PRODUCT_PORTFOLIO.md) and [`PORTFOLIO_ROADMAP.md`](PORTFOLIO_ROADMAP.md). Commercial access still maps to Pilot / Desk / Enterprise API / One-Stop. **12-month land → expand → One-Stop sequence:** [`SKU_SALES_SEQUENCE.md`](SKU_SALES_SEQUENCE.md).
 
 ## 6. Competition
 
@@ -74,7 +74,8 @@ India-first guidance accountability with compounding labeled data, proven catego
 
 ## Related docs
 
-- [Product portfolio](PRODUCT_PORTFOLIO.md) — parallel SKUs (Score / Cite / Radar / Ledger / Data)
+- [Product portfolio](PRODUCT_PORTFOLIO.md) — parallel SKUs (Score / Cite / Radar / Ledger / Data / Holdings)
+- [SKU sales sequence](SKU_SALES_SEQUENCE.md) — 12-month land → expand → One-Stop + personas
 - [Portfolio roadmap](PORTFOLIO_ROADMAP.md) — phased productization P0–P5
 - [Pitch deck](PITCH_DECK.html) ([narrative](PITCH_DECK.md)) — seed fundraising slides
 - [Marketing plan](MARKETING_PLAN.md) — SEO, content, outbound, LinkedIn, KPIs

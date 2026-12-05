@@ -45,6 +45,8 @@ BANNED_VOICE = [
     r"\{o\.",
     r"\bCSM\b",
     r"\bsignal\b",
+    r"Guidance Credibility Quarterly",
+    r"Delivery tilt and scheme",
 ]
 
 RECOMMENDATION_PATTERNS = [

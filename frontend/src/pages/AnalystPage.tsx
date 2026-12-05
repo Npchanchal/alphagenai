@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import CompanyPicker from "../components/CompanyPicker";
 import { useEntitlements } from "../lib/entitlements";
 import PlanAccessGate from "../components/PlanAccessGate";
@@ -35,6 +35,7 @@ import {
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { groupAnalystSkills } from "../lib/seatLanding";
+import { formatScore, metricDisplayName } from "../lib/score";
 import { useI18n } from "../i18n";
 import {
   DestinationsPanel,
@@ -782,6 +783,41 @@ export default function AnalystPage() {
           </p>
         )}
         {error && <p className="error">{error}</p>}
+
+        <section className="panel" data-testid="analyst-thin-spots">
+          <div className="panel-head">
+            <h2>Coverage thin spots</h2>
+          </div>
+          <p className="muted">
+            Names on the coverage list where a sector-primary metric is still a gap or only context-thin.
+          </p>
+          {(() => {
+            const thin = companies
+              .filter((c) => (c.metric_gap_count ?? 0) > 0 || c.primary_metric_gci == null)
+              .slice(0, 12);
+            if (thin.length === 0) {
+              return <p className="muted">No thin sector-primary metrics on this coverage list.</p>;
+            }
+            return (
+              <ul className="about-list">
+                {thin.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/companies/${c.id}`}>{c.ticker}</Link>
+                    {" · "}
+                    {c.sector}
+                    {" · "}
+                    {c.primary_metric
+                      ? `${metricDisplayName(c.primary_metric)}${
+                          c.primary_metric_gci != null ? ` ${formatScore(c.primary_metric_gci)}` : " (gap)"
+                        }`
+                      : "no primary yet"}
+                    {(c.metric_gap_count ?? 0) > 0 ? ` · ${c.metric_gap_count} gaps` : ""}
+                  </li>
+                ))}
+              </ul>
+            );
+          })()}
+        </section>
 
         <ProjectsPanel
           projects={projects}

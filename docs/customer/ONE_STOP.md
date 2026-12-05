@@ -57,6 +57,8 @@ Often cheaper than buying Desk seats *plus* a separate maxed Enterprise API with
 3. Quote **One-Stop Platform** with SOW: seats, API rights, labeling milestones, SSO/VPC.
 4. Use [ORDER_FORM.md](ORDER_FORM.md) → select One-Stop Platform.
 
+Full land → expand → One-Stop calendar and personas: [`../SKU_SALES_SEQUENCE.md`](../SKU_SALES_SEQUENCE.md).
+
 ## Objection handling
 
 **“We already have Bloomberg.”**  

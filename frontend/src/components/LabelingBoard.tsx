@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import {
   fetchLabelBoard,
   postLabelingQueue,
+  withRateLimitRetry,
   type LabelBoardAction,
   type LabelBoardRow,
 } from "../lib/api";
+
 import { canAcceptRole } from "../lib/seatLanding";
 import { useAuth } from "../lib/auth";
 import { formatScore } from "../lib/score";
@@ -16,6 +18,16 @@ type Props = {
   selectedCompanyId: string;
   onSelectCompany: (id: string) => void;
 };
+
+/** Pipeline columns left → right (exclude scaffold). */
+const MATRIX_STAGES = [
+  "needs_label",
+  "queued",
+  "in_draft",
+  "peer_review",
+  "deepen",
+  "ranked",
+] as const;
 
 function roleSees(action: LabelBoardAction, role: string, canAccept: boolean): boolean {
   if (action.role === "any") return true;
@@ -65,10 +77,13 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
     setBusy(true);
     setError(null);
     try {
-      const res = await fetchLabelBoard({
-        limit: 200,
-        stage: stageFilter || undefined,
-      });
+      const res = await withRateLimitRetry(() =>
+        fetchLabelBoard({
+          limit: 80,
+          stage: stageFilter || undefined,
+        }),
+      );
+
       setRows(res.rows || []);
       setStages(res.stages || []);
       setCounts(res.counts_by_stage || {});
@@ -84,6 +99,21 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  const stageLabel = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const s of stages) map[s.id] = s.label;
+    return map;
+  }, [stages]);
+
+  const matrixCols = useMemo(
+    () =>
+      MATRIX_STAGES.map((id) => ({
+        id,
+        label: stageLabel[id] || id.replace(/_/g, " "),
+      })),
+    [stageLabel],
+  );
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -116,7 +146,7 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
       <header className="label-board__head">
         <div>
           <h2 style={{ marginTop: 0, marginBottom: 6 }}>{t("ui.LabelingBoard.title")}</h2>
-          <p className="muted" style={{ margin: 0, maxWidth: "58ch", lineHeight: 1.45 }}>
+          <p className="muted" style={{ margin: 0, maxWidth: "62ch", lineHeight: 1.45 }}>
             {note || t("ui.LabelingBoard.lede")}
           </p>
         </div>
@@ -136,20 +166,18 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
         >
           {t("ui.LabelingBoard.all")} ({total})
         </button>
-        {stages
-          .filter((s) => s.id !== "scaffold")
-          .map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={`label-board__chip label-board__chip--${s.id}${
-                stageFilter === s.id ? " is-active" : ""
-              }`}
-              onClick={() => setStageFilter(stageFilter === s.id ? "" : s.id)}
-            >
-              {s.label} ({counts[s.id] ?? 0})
-            </button>
-          ))}
+        {matrixCols.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={`label-board__chip label-board__chip--${s.id}${
+              stageFilter === s.id ? " is-active" : ""
+            }`}
+            onClick={() => setStageFilter(stageFilter === s.id ? "" : s.id)}
+          >
+            {s.label} ({counts[s.id] ?? 0})
+          </button>
+        ))}
         <input
           className="label-board__search"
           value={q}
@@ -166,24 +194,26 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
       {error ? <p className="error">{error}</p> : null}
 
       <div className="label-board__table-wrap">
-        <table className="admin-table label-board__table" data-testid="labeling-board-table">
+        <table className="admin-table label-board__table label-board__matrix" data-testid="labeling-board-table">
           <thead>
             <tr>
-              <th>{t("ui.LabelingBoard.colCompany")}</th>
-              <th>{t("ui.LabelingBoard.colStage")}</th>
-              <th>{t("ui.LabelingBoard.colQuality")}</th>
-              <th>{t("ui.LabelingBoard.colTier")}</th>
-              <th>{t("ui.LabelingBoard.colDepth")}</th>
-              <th>{t("ui.LabelingBoard.colDrafts")}</th>
-              <th>{t("ui.LabelingBoard.colActions")}</th>
+              <th scope="col" className="label-board__sticky">
+                {t("ui.LabelingBoard.colCompany")}
+              </th>
+              {matrixCols.map((s) => (
+                <th key={s.id} scope="col" className="label-board__stage-col">
+                  <span className="label-board__stage-head">{s.label}</span>
+                  <span className="muted label-board__stage-count">{counts[s.id] ?? 0}</span>
+                </th>
+              ))}
+              <th scope="col">{t("ui.LabelingBoard.colActions")}</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((r) => {
               const selected = r.company_id === selectedCompanyId;
               const actions = (r.actions || []).filter((a) => roleSees(a, role, canAccept));
-              const draftN = r.drafts?.draft ?? 0;
-              const subN = r.drafts?.submitted ?? 0;
+              const here = MATRIX_STAGES.indexOf(r.stage as (typeof MATRIX_STAGES)[number]);
               return (
                 <tr
                   key={r.company_id}
@@ -191,7 +221,7 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
                   data-testid={`label-board-row-${r.company_id}`}
                   data-stage={r.stage}
                 >
-                  <td>
+                  <th scope="row" className="label-board__sticky">
                     <button
                       type="button"
                       className="label-board__pick"
@@ -200,44 +230,60 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
                       <strong>{r.ticker}</strong>
                       <span className="muted"> {r.name}</span>
                     </button>
-                    {r.gci_score != null ? (
-                      <div className="muted" style={{ fontSize: 12 }}>
-                        GCI {formatScore(r.gci_score)}
-                        {r.as_of ? ` · as of ${String(r.as_of).slice(0, 10)}` : ""}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td>
-                    <span className={`pill label-board__stage label-board__stage--${r.stage}`}>
-                      {r.stage_label}
-                    </span>
-                    {r.queue_priority === "high" ? (
-                      <span className="pill high" style={{ marginLeft: 6 }}>
-                        {t("ui.DeskPage.labeling.priorityHigh")}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>{qualityLabel(r.data_quality)}</td>
-                  <td>
-                    {r.confidence_tier ? (
-                      <span className="pill">{r.confidence_tier}</span>
-                    ) : (
-                      "—"
-                    )}
-                    {r.rankable ? (
-                      <span className="muted" style={{ marginLeft: 6, fontSize: 12 }}>
-                        {t("ui.LabelingBoard.rankable")}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="muted" style={{ fontSize: 13 }}>
-                    {r.closed_periods ?? 0}×{r.metrics_scored ?? 0}
-                  </td>
-                  <td className="muted" style={{ fontSize: 13 }}>
-                    {draftN || subN
-                      ? t("ui.LabelingBoard.draftCounts", { draft: draftN, submitted: subN })
-                      : "—"}
-                  </td>
+                    <div className="label-board__meta muted">
+                      {qualityLabel(r.data_quality)}
+                      {r.confidence_tier ? ` · ${r.confidence_tier}` : ""}
+                      {r.gci_score != null ? ` · GCI ${formatScore(r.gci_score)}` : ""}
+                      {` · ${r.closed_periods ?? 0}×${r.metrics_scored ?? 0}`}
+                    </div>
+                  </th>
+                  {matrixCols.map((s, idx) => {
+                    const isHere = r.stage === s.id;
+                    const passed = here >= 0 && idx < here && s.id !== "queued";
+                    const label = isHere
+                      ? t("ui.LabelingBoard.cellHere", { stage: s.label })
+                      : passed
+                        ? t("ui.LabelingBoard.cellPassed", { stage: s.label })
+                        : t("ui.LabelingBoard.cellEmpty", { stage: s.label });
+                    return (
+                      <td
+                        key={s.id}
+                        className={`label-board__cell${isHere ? " is-here" : ""}${
+                          passed ? " is-passed" : ""
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          className="label-board__cell-btn"
+                          aria-label={`${r.ticker}: ${label}`}
+                          aria-current={isHere ? "true" : undefined}
+                          onClick={() => onSelectCompany(r.company_id)}
+                        >
+                          {isHere ? (
+                            <span className={`label-board__dot label-board__dot--${s.id}`} />
+                          ) : passed ? (
+                            <span className="label-board__tick" aria-hidden="true">
+                              ✓
+                            </span>
+                          ) : (
+                            <span className="label-board__empty" aria-hidden="true">
+                              ·
+                            </span>
+                          )}
+                        </button>
+                        {isHere && r.sector_primary ? (
+                          <span className="quality-badge" data-testid={`sector-primary-${r.company_id}`}>
+                            Sector primary
+                          </span>
+                        ) : null}
+                        {isHere && r.queue_priority === "high" ? (
+                          <span className="pill high label-board__hi">
+                            {t("ui.DeskPage.labeling.priorityHigh")}
+                          </span>
+                        ) : null}
+                      </td>
+                    );
+                  })}
                   <td>
                     <div className="label-board__actions">
                       {actions.map((a) => {
@@ -255,18 +301,17 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
                         }
                         if (a.href.startsWith("/labeling")) {
                           return (
-                            <button
+                            <Link
                               key={a.id}
-                              type="button"
+                              to={a.href}
                               className={
                                 a.role === "reviewer" || a.id === "label" || a.id === "continue"
                                   ? "btn-primary"
                                   : "btn-ghost"
                               }
-                              onClick={() => onSelectCompany(r.company_id)}
                             >
                               {a.label}
-                            </button>
+                            </Link>
                           );
                         }
                         return (
@@ -282,7 +327,7 @@ export default function LabelingBoard({ selectedCompanyId, onSelectCompany }: Pr
             })}
             {!filtered.length && !busy ? (
               <tr>
-                <td colSpan={7} className="muted">
+                <td colSpan={matrixCols.length + 2} className="muted">
                   {t("ui.LabelingBoard.empty")}
                 </td>
               </tr>

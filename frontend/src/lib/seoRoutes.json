@@ -51,44 +51,50 @@
   {
     "path": "/sights",
     "title": "Disclosure Explorer: Compare Indian Company Disclosures — CiteAlpha",
-    "description": "Delivery themes, street context, field evidence, Compare Grid and deep dives across Indian companies' public disclosures. Not investment advice.",
+    "description": "Compare public disclosures across Indian listed companies. Search and cite-only answers are in Filing Search; cited workflows are in CiteAlpha Analyst. Not investment advice.",
     "sitemap": { "changefreq": "weekly", "priority": "0.85" }
   },
   {
     "path": "/sights/themes",
     "title": "Delivery themes — Disclosure Explorer — CiteAlpha",
     "description": "Recurring topics in Indian company management commentary, each linked to the filing it came from. Not investment advice.",
-    "sitemap": { "changefreq": "weekly", "priority": "0.6" }
+    "robots": "noindex,follow",
+    "sitemap": { "changefreq": "weekly", "priority": "0.3" }
   },
   {
     "path": "/sights/street",
     "title": "Street context — Disclosure Explorer — CiteAlpha",
     "description": "Street context placed next to Indian company disclosures, with the source attached. Not investment advice.",
-    "sitemap": { "changefreq": "weekly", "priority": "0.6" }
+    "robots": "noindex,follow",
+    "sitemap": { "changefreq": "weekly", "priority": "0.3" }
   },
   {
     "path": "/sights/field",
     "title": "Field evidence — Disclosure Explorer — CiteAlpha",
     "description": "Labeled guidance outcomes and the citations behind them, for Indian listed companies. Not investment advice.",
-    "sitemap": { "changefreq": "weekly", "priority": "0.6" }
+    "robots": "noindex,follow",
+    "sitemap": { "changefreq": "weekly", "priority": "0.3" }
   },
   {
     "path": "/sights/grid",
     "title": "Compare Grid — Disclosure Explorer — CiteAlpha",
     "description": "The same disclosure question across covered Indian companies. Every cell is cited. Not investment advice.",
-    "sitemap": { "changefreq": "weekly", "priority": "0.6" }
+    "robots": "noindex,follow",
+    "sitemap": { "changefreq": "weekly", "priority": "0.3" }
   },
   {
     "path": "/sights/deep-dive",
     "title": "Deep dive — Disclosure Explorer — CiteAlpha",
     "description": "One topic across one Indian company's filings, with every claim cited. Not investment advice.",
-    "sitemap": { "changefreq": "weekly", "priority": "0.6" }
+    "robots": "noindex,follow",
+    "sitemap": { "changefreq": "weekly", "priority": "0.3" }
   },
   {
     "path": "/sights/fundamentals",
     "title": "Fundamentals — Disclosure Explorer — CiteAlpha",
     "description": "Filing-backed fundamentals for one Indian company, beside its Guidance Credibility Index dossier. Not investment advice.",
-    "sitemap": { "changefreq": "weekly", "priority": "0.6" }
+    "robots": "noindex,follow",
+    "sitemap": { "changefreq": "weekly", "priority": "0.3" }
   },
   {
     "path": "/sights/settings",
@@ -122,7 +128,7 @@
   },
   {
     "path": "/answers",
-    "title": "CiteAlpha Answers — Guidance Credibility Index FAQ",
+    "title": "FAQ — Guidance Credibility Index — CiteAlpha",
     "description": "Short answers about the Guidance Credibility Index (GCI) for Indian equity desks. Factual research — not investment advice.",
     "sitemap": { "changefreq": "monthly", "priority": "0.8" }
   },
@@ -131,6 +137,12 @@
     "title": "GCI Methodology — How CiteAlpha Scores Guidance vs Actuals",
     "description": "What counts as guidance, how in-year revisions are handled, the scoring formula, review and independence for the Guidance Credibility Index. Not investment advice.",
     "sitemap": { "changefreq": "monthly", "priority": "0.8" }
+  },
+  {
+    "path": "/methods",
+    "title": "Method compare — GCI catalogue and Method Lab — CiteAlpha",
+    "description": "Compare every named Guidance Credibility Index method and Method Lab research rule. Only the published method is the index level. Leave a comment for the CiteAlpha desk. Not investment advice.",
+    "sitemap": { "changefreq": "monthly", "priority": "0.75" }
   },
   {
     "path": "/changelog",

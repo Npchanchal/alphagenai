@@ -40,11 +40,12 @@ export const BLOG_SLUGS = [
 
 export const SIGHTS_ROUTES: RouteSpec[] = [
   { path: "/sights", testId: "sights-hub" },
-  { path: "/sights/themes", testId: "sights-themes" },
-  { path: "/sights/grid", testId: "sights-grid" },
 ];
 
+/** Only when SIGHTS_ADVANCED=1. Default prod/local keep these off the crawl set. */
 export const SIGHTS_ADVANCED_ROUTES: RouteSpec[] = [
+  { path: "/sights/themes", testId: "sights-themes" },
+  { path: "/sights/grid", testId: "sights-grid" },
   { path: "/sights/street", testId: "sights-street" },
   { path: "/sights/field", testId: "sights-field" },
   { path: "/sights/deep-dive", testId: "sights-deep-dive" },

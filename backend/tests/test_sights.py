@@ -29,17 +29,31 @@ def test_sights_in_products_catalog():
     assert "/api/sights/meta" in sights["endpoints"]
 
 
-def test_sights_meta():
+def test_sights_meta_hub_when_advanced_off():
     r = client.get("/api/sights/meta")
     assert r.status_code == 200
     body = r.json()
     assert body["product"] == "CiteAlpha Sights"
     assert body["enabled"] is True
-    assert "Compare Grid" in body["brand_map"].values()
+    assert body["flags"]["SIGHTS_ADVANCED"] is False
+    assert body["ui"] == ["/sights"]
+    assert body["brand_map"] == {}
     assert body["moved"]["search"] == "/research?scope=all"
     assert "/sights/agents" not in body["ui"]
     assert any("broker" in x.lower() for x in body["refuse"])
     assert "Not investment advice" in body["disclaimer"]
+
+
+def test_sights_meta_advanced_surfaces(monkeypatch):
+    from app.services import sights as sights_svc
+
+    monkeypatch.setattr(sights_svc, "sights_advanced_enabled", lambda: True)
+    r = client.get("/api/sights/meta")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["flags"]["SIGHTS_ADVANCED"] is True
+    assert "Compare Grid" in body["brand_map"].values()
+    assert "/sights/themes" in body["ui"]
 
 
 def test_sights_search_lexicon():
@@ -72,7 +86,18 @@ def test_sights_ask_empty_refuses_or_prompts():
     assert r.json().get("refused") is False or "Ask" in r.json().get("answer", "")
 
 
-def test_sights_themes():
+def test_sights_themes_gated_without_advanced():
+    r = client.get("/api/sights/themes", params={"limit": 10})
+    assert r.status_code == 200
+    body = r.json()
+    assert body.get("enabled") is False
+    assert body.get("feature") == "SIGHTS_ADVANCED"
+
+
+def test_sights_themes_when_advanced(monkeypatch):
+    from app.services import sights as sights_svc
+
+    monkeypatch.setattr(sights_svc, "sights_advanced_enabled", lambda: True)
     r = client.get("/api/sights/themes", params={"limit": 10})
     assert r.status_code == 200
     body = r.json()
@@ -80,7 +105,20 @@ def test_sights_themes():
     assert "themes" in body
 
 
-def test_sights_street_and_field():
+def test_sights_street_and_field_gated_without_advanced():
+    cid = _sample_company_id()
+    street = client.get(f"/api/sights/street/{cid}")
+    assert street.status_code == 200
+    assert street.json().get("feature") == "SIGHTS_ADVANCED"
+    field = client.get(f"/api/sights/field/{cid}")
+    assert field.status_code == 200
+    assert field.json().get("feature") == "SIGHTS_ADVANCED"
+
+
+def test_sights_street_and_field_when_advanced(monkeypatch):
+    from app.services import sights as sights_svc
+
+    monkeypatch.setattr(sights_svc, "sights_advanced_enabled", lambda: True)
     cid = _sample_company_id()
     street = client.get(f"/api/sights/street/{cid}")
     assert street.status_code == 200
@@ -91,7 +129,20 @@ def test_sights_street_and_field():
     assert "outcomes" in field.json()
 
 
-def test_sights_grid():
+def test_sights_grid_gated_without_advanced():
+    cid = _sample_company_id()
+    r = client.post(
+        "/api/sights/grid",
+        json={"prompts": ["margin guidance"], "company_ids": [cid]},
+    )
+    assert r.status_code == 200
+    assert r.json().get("feature") == "SIGHTS_ADVANCED"
+
+
+def test_sights_grid_when_advanced(monkeypatch):
+    from app.services import sights as sights_svc
+
+    monkeypatch.setattr(sights_svc, "sights_advanced_enabled", lambda: True)
     cid = _sample_company_id()
     r = client.post(
         "/api/sights/grid",
@@ -104,7 +155,20 @@ def test_sights_grid():
     assert body["rows"][0]["cells"]
 
 
-def test_sights_deep_dive():
+def test_sights_deep_dive_gated_without_advanced():
+    cid = _sample_company_id()
+    r = client.post(
+        "/api/sights/deep-dive",
+        json={"topic": "guidance delivery", "company_id": cid},
+    )
+    assert r.status_code == 200
+    assert r.json().get("feature") == "SIGHTS_ADVANCED"
+
+
+def test_sights_deep_dive_when_advanced(monkeypatch):
+    from app.services import sights as sights_svc
+
+    monkeypatch.setattr(sights_svc, "sights_advanced_enabled", lambda: True)
     cid = _sample_company_id()
     r = client.post(
         "/api/sights/deep-dive",
@@ -117,19 +181,33 @@ def test_sights_deep_dive():
     assert "refused" in body
 
 
-def test_sights_deep_dive_empty_topic():
+def test_sights_deep_dive_empty_topic(monkeypatch):
+    from app.services import sights as sights_svc
+
+    monkeypatch.setattr(sights_svc, "sights_advanced_enabled", lambda: True)
     r = client.post("/api/sights/deep-dive", json={"topic": "  "})
     assert r.status_code == 200
     assert r.json()["refused"] is True
 
 
-def test_sights_fundamentals_and_enterprise():
+def test_sights_fundamentals_gated_without_advanced():
     cid = _sample_company_id()
     fund = client.get(f"/api/sights/fundamentals/{cid}")
     assert fund.status_code == 200
+    assert fund.json().get("feature") == "SIGHTS_ADVANCED"
     ent = client.get("/api/sights/enterprise")
     assert ent.status_code == 200
     assert ent.json()["links"]["trust_center"] == "/trust"
+
+
+def test_sights_fundamentals_when_advanced(monkeypatch):
+    from app.services import sights as sights_svc
+
+    monkeypatch.setattr(sights_svc, "sights_advanced_enabled", lambda: True)
+    cid = _sample_company_id()
+    fund = client.get(f"/api/sights/fundamentals/{cid}")
+    assert fund.status_code == 200
+    assert fund.json()["product"] == "CiteAlpha Fundamentals Strip"
 
 
 def test_retired_sights_tools_point_to_analyst():

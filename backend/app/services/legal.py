@@ -8,7 +8,7 @@ LEGAL_ENTITY = "Ocotillo Innovation Private Limited"
 PRODUCT_NAME = "CiteAlpha"
 COPYRIGHT_YEAR = "2026"
 TERMS_VERSION = "2026-09-29"
-PRIVACY_VERSION = "2026-09-29"
+PRIVACY_VERSION = "2026-12-05"
 CONTACT_EMAIL = "sales@citealpha.com"
 PRIVACY_EMAIL = "privacy@citealpha.com"
 PUBLIC_DOMAIN = "citealpha.com"
@@ -315,8 +315,11 @@ def privacy_document() -> Dict[str, Any]:
                 "heading": "10. Contact",
                 "body": (
                     f"Privacy inquiries: {PRIVACY_EMAIL} — {LEGAL_ENTITY}, "
-                    f"product {PRODUCT_NAME}. A named Grievance Officer will be published "
-                    "after counsel review."
+                    f"product {PRODUCT_NAME}. Processors that may load for analytics "
+                    "are Google Analytics 4 (and Tag Manager) and/or Plausible after "
+                    "consent; optional extract uses OpenAI or Anthropic when keyed. "
+                    "A named Grievance Officer will be published after counsel review; "
+                    "until then use the privacy address above."
                 ),
             },
         ],

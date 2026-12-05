@@ -43,6 +43,7 @@ export default function DevelopersPage() {
       .then((detail) => {
         const row = detail.outcomes?.find((o) => o.guidance_as_of && o.as_of) ?? detail.outcomes?.[0];
         if (!row) return;
+        const primary = detail.metric_relevance?.primary;
         setFields([
           { field: "company", meaning: "Ticker", value: detail.ticker || detail.id, whenNull: "Never null" },
           { field: "period", meaning: "Fiscal period of the promise", value: row.period, whenNull: "Never null" },
@@ -56,6 +57,24 @@ export default function DevelopersPage() {
           { field: "reviewed_at", meaning: "Available date: the day the row entered the index", value: row.reviewed_at ?? null, whenNull: "Not yet reviewed" },
           { field: "confidence_tier", meaning: "Tier of the company score", value: detail.confidence_tier ?? null, whenNull: "Company not scored" },
           { field: "algorithm_id", meaning: "Scorer version", value: detail.algorithm_id ?? null, whenNull: "Company not scored" },
+          {
+            field: "by_metric",
+            meaning: "Per-metric GCIs that roll into the company level",
+            value: Object.keys(detail.by_metric || {}).join(", ") || null,
+            whenNull: "No composite metrics yet",
+          },
+          {
+            field: "metric_relevance.primary_metric",
+            meaning: "Sector-relevant metric that drives or should drive the level",
+            value: primary?.metric ?? detail.metric_relevance?.primary_metric ?? null,
+            whenNull: "No expected or scored metric yet",
+          },
+          {
+            field: "metric_relevance.metric_gap_count",
+            meaning: "Expected sector metrics still unscored or thin",
+            value: detail.metric_relevance?.metric_gap_count ?? 0,
+            whenNull: "Zero when the watchlist is covered",
+          },
         ]);
       })
       .catch(() => setFields(null));
@@ -201,6 +220,27 @@ export default function DevelopersPage() {
         ) : (
           <p data-testid="developers-eval-enterprise">The evaluation file is on the Enterprise plan.</p>
         )}
+      </div>
+      <div className="panel" data-testid="developers-metric-relevance">
+        <h2 style={{ marginTop: 0 }}>Metric GCI and relevance</h2>
+        <p className="muted">
+          Company GCI is an evidence-weighted rollup of per-metric GCIs (<code>by_metric</code>). Metrics with
+          fewer than two closed periods sit in <code>context_metrics</code>. Sector tags never invent a score —
+          <code>metric_relevance</code> only names expected metrics and coverage gaps for seat lenses.
+        </p>
+        <pre className="code-block" style={{ overflow: "auto", fontSize: 12 }}>
+{`{
+  "by_metric": { "revenue_growth_cc_pct": 80.0 },
+  "context_metrics": { "operating_margin_pct": 72.0 },
+  "metric_relevance": {
+    "sector": "IT",
+    "primary_metric": "revenue_growth_cc_pct",
+    "primary_metric_gci": 80.0,
+    "metric_gap_count": 1,
+    "gaps": [{ "metric": "rd_spend_pct", "gap_reason": "unscored_sector_metric" }]
+  }
+}`}
+        </pre>
       </div>
       <div className="panel">
         <h2 style={{ marginTop: 0 }}>Public reads</h2>

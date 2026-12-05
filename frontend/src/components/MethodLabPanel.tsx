@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   fetchMethodLab,
   runMethodLab,
@@ -217,7 +218,10 @@ export default function MethodLabPanel() {
         <p className="muted">
           Every scoring method put forward for the GCI, each with its own settings. Pick a view for your role or build
           your own comparison on the right. These are research calculations: nothing here is a published level, is
-          stored, or ranks a company. GCI Classic is the published method.
+          stored, or ranks a company. GCI Verity is the published method.
+        </p>
+        <p className="muted" data-testid="lab-methods-link">
+          <Link to="/methods">Public method compare and desk feedback →</Link>
         </p>
         {err && <p className="error">{err}</p>}
         {busy && <p className="muted">Calculating…</p>}

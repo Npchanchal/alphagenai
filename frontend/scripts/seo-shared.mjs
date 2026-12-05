@@ -38,6 +38,9 @@ export function methodologyBodyHtml(t, esc) {
       <p>${esc(t("method.page.revisions.p1"))}</p>
       <p>${esc(t("method.page.revisions.p2"))}</p>
       <p>${esc(t("method.page.revisions.example"))} <a href="${SITE}/companies/infy">${esc(t("method.page.revisions.exampleLink"))}</a></p>
+      <h2>${esc(t("method.page.companions.title"))}</h2>
+      <p>${esc(t("method.page.companions.lede"))}</p>
+      <ul>${li("method.page.companions.i1")}${li("method.page.companions.i2")}${li("method.page.companions.i3")}${li("method.page.companions.i4")}${li("method.page.companions.i5")}${li("method.page.companions.i6")}</ul>
       <h2>${esc(t("method.page.formula.title"))}</h2>
       <p>${esc(t("method.page.formula.intro"))}</p>
       <p>${esc(t("method.page.formula.philosophy"))}</p>
@@ -64,10 +67,25 @@ export function methodologyBodyHtml(t, esc) {
       <h2>${esc(t("method.page.independence.title"))}</h2>
       <p>${esc(t("method.page.independence.text", { product: "CiteAlpha" }))}</p>
       <h2>${esc(t("method.page.limitations.title"))}</h2>
-      <ul>${li("method.page.limitations.i1")}${li("method.page.limitations.i2")}${li("method.page.limitations.i3")}${li("method.page.limitations.i4")}${li("method.page.limitations.i5")}</ul>
+      <ul>${li("method.page.limitations.i1")}${li("method.page.limitations.i2")}${li("method.page.limitations.i3")}${li("method.page.limitations.i4")}${li("method.page.limitations.i5")}${li("method.page.limitations.i6")}</ul>
       <h2>${esc(t("method.page.errors.title"))}</h2>
-      <p>${esc(t("method.page.errors.before"))} <a href="mailto:sales@citealpha.com">sales@citealpha.com</a> ${esc(t("method.page.errors.after"))}</p>
-      <p><a href="${SITE}/">${esc(t("method.page.back"))}</a> · <a href="${SITE}/trust">${esc(t("footer.trust"))}</a> · <a href="${SITE}/answers">${esc(t("footer.answers"))}</a></p>
+      <p>${esc(t("method.page.errors.before"))} <a href="mailto:sales@citealpha.com">sales@citealpha.com</a> ${esc(t("method.page.errors.after"))} <a href="${SITE}/changelog">${esc(t("method.page.errors.changelog"))}</a>${esc(t("method.page.errors.afterChangelog"))}</p>
+      <p><a href="${SITE}/">${esc(t("method.page.back"))}</a> · <a href="${SITE}/methods">${esc(t("method.page.compareLink"))}</a> · <a href="${SITE}/trust">${esc(t("footer.trust"))}</a> · <a href="${SITE}/answers">${esc(t("footer.answers"))}</a></p>
+      <p>Not investment advice.</p>
+    </main>`;
+}
+
+export function methodsCompareBodyHtml(t, esc) {
+  return `<main>
+      <h1>${esc(t("methods.title"))}</h1>
+      <p class="seo-speakable">${esc(t("methods.lede"))}</p>
+      <p>${esc(t("methods.published.hint"))}</p>
+      <h2>${esc(t("methods.catalogue.title"))}</h2>
+      <p>${esc(t("methods.catalogue.lede"))}</p>
+      <h2>${esc(t("methods.lab.title"))}</h2>
+      <p>${esc(t("methods.lab.banner"))}</p>
+      <p>${esc(t("methods.lab.lede"))}</p>
+      <p><a href="${SITE}/tracker">${esc(t("methods.openScreener"))}</a> · <a href="${SITE}/desk">${esc(t("methods.openWorkbench"))}</a> · <a href="${SITE}/labeling">${esc(t("methods.openLabeling"))}</a> · <a href="${SITE}/methodology">${esc(t("footer.methodology"))}</a> · <a href="${SITE}/desk?tab=lab">${esc(t("methods.labCta"))}</a> · <a href="${SITE}/pilot">${esc(t("footer.pilot"))}</a></p>
       <p>Not investment advice.</p>
     </main>`;
 }
@@ -555,7 +573,7 @@ export function answersBodyHtml(data, esc) {
     )
     .join("\n        ");
   return `<main>
-      <h1>CiteAlpha Answers — Guidance Credibility Index FAQ</h1>
+      <h1>FAQ</h1>
       <p class="seo-speakable">Short answers about the Guidance Credibility Index (GCI) for Indian equity desks. Factual research — not investment advice.</p>
       <dl class="landing-faq">
         ${items}
@@ -688,11 +706,11 @@ export function marketingBodyHtml(routePath, opts = {}) {
     </main>`,
     "/sights": `<main>
       <h1>Disclosure Explorer: Compare Indian Company Disclosures — CiteAlpha</h1>
-      <p class="seo-speakable">Compare public disclosures across Indian listed companies: delivery themes, street context, field evidence, Compare Grid and deep dives. Not investment advice.</p>
+      <p class="seo-speakable">Compare public disclosures across Indian listed companies. Search and cite-only answers are in Filing Search; cited workflows are in CiteAlpha Analyst. Not investment advice.</p>
       <ul>
-        <li><a href="${SITE}/sights/themes"><strong>Delivery themes</strong></a> — recurring topics in management commentary, each linked to its filing.</li>
-        <li><a href="${SITE}/sights/grid"><strong>Compare Grid</strong></a> — several companies side by side on the same disclosure questions.</li>
         <li>Search and cite-only answers across all covered companies are in <a href="${SITE}/research">Filing Search</a>.</li>
+        <li>Cited skill runs, monitors and exports are in <a href="${SITE}/analyst">CiteAlpha Analyst</a>.</li>
+        <li>Published scores and evidence live on the <a href="${SITE}/tracker">GCI Screener</a>.</li>
       </ul>
       <p><a href="${SITE}/tracker">GCI Screener</a> · <a href="${SITE}/products">Product portfolio</a></p>
     </main>`,

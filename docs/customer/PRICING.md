@@ -85,7 +85,7 @@ Full pitch, inclusions matrix, and refuse-list: [ONE_STOP.md](ONE_STOP.md).
 | **Ledger** | Desk dossier; PDF / IR Mirror later |
 | **Data** | Enterprise API / One-Stop |
 
-Catalog: [`../PRODUCT_PORTFOLIO.md`](../PRODUCT_PORTFOLIO.md) · one-pagers: [`skus/`](skus/README.md).
+Catalog: [`../PRODUCT_PORTFOLIO.md`](../PRODUCT_PORTFOLIO.md) · one-pagers: [`skus/`](skus/README.md) · land → expand → One-Stop: [`../SKU_SALES_SEQUENCE.md`](../SKU_SALES_SEQUENCE.md).
 
 ## What’s not charged separately
 

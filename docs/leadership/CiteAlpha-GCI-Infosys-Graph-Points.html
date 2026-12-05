@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CiteAlpha — Each point on the Infosys GCI graph</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm 14mm 15mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; color: #1c1915; background: #fff;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt; line-height: 1.45;
+  }
+  .footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt; letter-spacing: 0.04em; color: #6b645c;
+    border-top: 0.4pt solid #d9d2c8; padding-top: 3mm;
+  }
+  h1, h2, h3 {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 600; color: #14110e; line-height: 1.22; page-break-after: avoid;
+  }
+  h1 { font-size: 16.5pt; margin: 7mm 0 3.5mm; letter-spacing: -0.015em; }
+  h1.first { margin-top: 0; }
+  h2 { font-size: 12pt; margin: 5.5mm 0 2mm; }
+  h3 { font-size: 10.5pt; margin: 4mm 0 1.4mm; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+  li { margin: 0 0 1.2mm; }
+  strong { font-weight: 650; }
+  code, .mono { font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 8.5pt; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 2mm 0 4mm;
+    page-break-inside: avoid;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.3pt; line-height: 1.32; font-variant-numeric: tabular-nums;
+  }
+  table.layout { page-break-inside: auto; margin: 0; border: 0; }
+  table.layout > thead,
+  table.layout > tfoot,
+  table.layout > tbody > tr,
+  table.layout > tbody > tr > td,
+  table.layout > thead > tr > td,
+  table.layout > tfoot > tr > td {
+    border: 0; padding: 0; background: transparent; page-break-inside: auto;
+    font-family: "Palatino", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt; font-weight: 400; letter-spacing: normal;
+    text-transform: none; color: #1c1915;
+  }
+  .pad-bot { height: 12mm; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th, td {
+    text-align: left; vertical-align: top; padding: 1.45mm 1.7mm;
+    border-bottom: 0.4pt solid #e4ddd4;
+  }
+  th {
+    font-weight: 600; font-size: 7.4pt; letter-spacing: 0.045em;
+    text-transform: uppercase; color: #5c564e;
+    border-bottom: 0.8pt solid #1c1915; background: #fff;
+  }
+  td.num, th.num { text-align: right; }
+  td.miss { color: #7a2e1f; font-weight: 650; }
+  .note {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8.5pt; color: #3f3a34; background: #f6f3ee;
+    border-left: 2.5pt solid #1c1915; padding: 2.6mm 3.5mm; margin: 2mm 0 4mm;
+  }
+  .formula {
+    font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 8.4pt; line-height: 1.45; background: #f7f5f1;
+    border: 0.4pt solid #e4ddd4; padding: 3mm 3.5mm; margin: 2mm 0 3.5mm;
+    page-break-inside: avoid;
+  }
+  .kicker {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #6b645c; margin: 0 0 2mm;
+  }
+  .cover { page-break-after: always; padding-top: 26mm; }
+  .cover h1 {
+    font-size: 26pt; font-weight: 600; letter-spacing: -0.025em;
+    margin: 0 0 3mm; line-height: 1.05;
+  }
+  .cover .sub { font-size: 13pt; line-height: 1.35; max-width: 160mm; margin: 0 0 8mm; }
+  .rule { border: 0; border-top: 1.2pt solid #1c1915; margin: 0 0 5mm; }
+  .meta { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5pt; line-height: 1.55; }
+  .toc { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10pt; }
+  .toc li { margin-bottom: 1.5mm; }
+  .small { font-size: 8.6pt; color: #3f3a34; }
+  .keep { page-break-inside: avoid; }
+  .chart { margin: 2mm 0 4mm; page-break-inside: avoid; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .point { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+<div class="footer">CiteAlpha · Infosys graph points · 25 October 2026 · Internal · Ocotillo Innovation Private Limited</div>
+<table class="layout">
+<thead><tr><td></td></tr></thead>
+<tfoot><tr><td><div class="pad-bot"></div></td></tr></tfoot>
+<tbody><tr><td>
+
+<section class="cover">
+  <p class="kicker">Internal · CEO and CTO</p>
+  <hr class="rule" />
+  <h1>Each point on the<br>Infosys GCI graph</h1>
+  <p class="sub">Five results dates, five reconstructed levels, and the arithmetic that turns one into the next.</p>
+  <p class="meta" style="margin:0 0 8mm;">
+    61.8 &nbsp;→&nbsp; 80.1 &nbsp;→&nbsp; 60.8 &nbsp;→&nbsp; 68.5 &nbsp;→&nbsp; <strong>76.5</strong><br>
+    13 Apr 2022 · 13 Apr 2023 · 18 Apr 2024 · 17 Apr 2025 · 23 Apr 2026<br><br>
+    Deep at the last point &nbsp;·&nbsp; Hand-labeled &nbsp;·&nbsp; Algorithm <span class="mono">gci_scoring_v4</span>, revision v4.2
+  </p>
+  <p class="meta">
+    25 October 2026<br>
+    Product of Ocotillo Innovation Private Limited<br>
+    Dossier chart: citealpha.com/companies/infy<br>
+    Companion brief: <span class="mono">CiteAlpha-GCI-Infosys-Worked-Example.pdf</span>, which derives the five year-scores that this graph reweights.<br><br>
+    The levels below are the series returned by <span class="mono">GET /api/companies/infy/gci/history</span> on 25 October 2026.
+    This brief explains those five calculations. It does not move a published number, and it is not a research view or a recommendation.
+  </p>
+</section>
+
+<h1 class="first">How to read this</h1>
+<p>The number 76.5 is the last point on the Infosys chart. The chart has four earlier points. Each one is the same company calculation, run on a shorter file: every scored row whose results date is on or before the date on the axis. A new results release does two things at once. It adds a year, and it makes every older year one step less recent, so the weights move even when the older scores do not.</p>
+<p>The year-scores themselves — FY22 at 61.8, FY23 at 95.8, FY24 revenue at 29.8, FY25 at 85.8, FY26 at 99.5, FY24 margin at 100 — are derived in the companion brief from the April range and the later actual. This brief takes those scores as given and shows how they are assembled on each date the dossier plots.</p>
+<ol class="toc">
+  <li>What a point is</li>
+  <li>The five points</li>
+  <li>13 April 2022 — 61.8</li>
+  <li>13 April 2023 — 80.1</li>
+  <li>18 April 2024 — 60.8</li>
+  <li>17 April 2025 — 68.5</li>
+  <li>23 April 2026 — 76.5</li>
+  <li>The change printed beside a point</li>
+  <li>Reproducing the series</li>
+</ol>
+
+<h1>1. What a point is</h1>
+<p>The dossier draws one mark per distinct <span class="mono">as_of</span> date on the Infosys rows. That date is the date of the results release that reported the actual. The mark’s height is the company GCI computed from the rows with an actual date on or before it, under the current v4 rules. The horizontal label on the chart is the year and month, so the five marks read 2022-04, 2023-04, 2024-04, 2025-04 and 2026-04. The table under the chart prints the full date, the level, and the change from the previous mark.</p>
+<div class="note">
+  The reviewer stamp on these rows is <span class="mono">analyst:nv</span>, 29 September 2026. The graph applies today’s rules to the rows that would have been in hand on the axis date. It is a reconstruction from the current file. A score-ledger row is the number the site published on a calendar day, and that is a separate record. The levels in this brief are the reconstructed series.
+</div>
+<p>Inside each reconstruction the rules are the ones in the companion brief. A row scores when it is closed, dual-cited, reviewed, and on a matching reporting basis. Years inside a metric are averaged with recency weight e<sup>−0.15(t−1)</sup>, where t = 1 is the newest year still in the file, multiplied by the confidence stored on the row. The company figure equals the revenue average on every Infosys point, because operating margin has one closed period and stays in context from the day it arrives. The result is rounded to one decimal. There is no sector adjustment and no analyst-set deduction on any of the five dates.</p>
+<p>Through 17 April 2025 every scored revenue row is stored at confidence 0.98. A common factor cancels in a weighted average, so those four points are pure recency. On 23 April 2026 the new row is stored at 0.95, and that is the first date on which confidence changes a share.</p>
+
+<h2>The year-scores that do not move</h2>
+<p>Once a year has scored, later points reuse that score. What changes is its rank.</p>
+<table>
+  <thead>
+    <tr><th>Year</th><th>Opening range</th><th class="num">Actual</th><th>Result</th><th class="num">Period score</th><th>First on the graph</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>FY22 revenue</td><td>12–14%</td><td class="num">19.7%</td><td>Large beat</td><td class="num">61.83</td><td>13 Apr 2022</td></tr>
+    <tr><td>FY23 revenue</td><td>13–15%</td><td class="num">15.4%</td><td>Small beat</td><td class="num">95.79</td><td>13 Apr 2023</td></tr>
+    <tr><td>FY24 revenue</td><td>4–7%</td><td class="num">1.4%</td><td>Miss</td><td class="num miss">29.79</td><td>18 Apr 2024</td></tr>
+    <tr><td>FY24 margin</td><td>20–22%</td><td class="num">20.7%</td><td>Inside</td><td class="num">100</td><td>18 Apr 2024, as context</td></tr>
+    <tr><td>FY25 revenue</td><td>1–3%</td><td class="num">4.2%</td><td>Beat</td><td class="num">85.77</td><td>17 Apr 2025</td></tr>
+    <tr><td>FY26 revenue</td><td>0–3%</td><td class="num">3.1%</td><td>Small beat</td><td class="num">99.53</td><td>23 Apr 2026</td></tr>
+  </tbody>
+</table>
+<p class="small">Period scores are shown to two decimals. The company point is the rounded one-decimal weighted average. The band arithmetic for each of these six scores is in the companion brief.</p>
+
+<h1>2. The five points</h1>
+<div class="chart">
+  <svg viewBox="0 0 640 248" role="img" aria-label="Infosys GCI from April 2022 to April 2026">
+    <line x1="64" y1="36" x2="64" y2="206" stroke="#d9d2c8" stroke-width="1"/>
+    <line x1="64" y1="206" x2="608" y2="206" stroke="#1c1915" stroke-width="1"/>
+    <line x1="64" y1="121" x2="608" y2="121" stroke="#efeae3" stroke-width="1"/>
+    <line x1="64" y1="78.5" x2="608" y2="78.5" stroke="#efeae3" stroke-width="1"/>
+    <line x1="64" y1="36" x2="608" y2="36" stroke="#efeae3" stroke-width="1"/>
+    <text x="56" y="40" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#6b645c">100</text>
+    <text x="56" y="82" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#6b645c">75</text>
+    <text x="56" y="125" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#6b645c">50</text>
+    <text x="56" y="210" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#6b645c">0</text>
+    <polyline points="90,101.0 210,69.8 330,102.6 450,89.6 570,75.9" fill="none" stroke="#1c1915" stroke-width="1.75"/>
+    <circle cx="90" cy="101.0" r="4.2" fill="#1c1915"/>
+    <circle cx="210" cy="69.8" r="4.2" fill="#1c1915"/>
+    <circle cx="330" cy="102.6" r="4.2" fill="#7a2e1f"/>
+    <circle cx="450" cy="89.6" r="4.2" fill="#1c1915"/>
+    <circle cx="570" cy="75.9" r="4.2" fill="#1c1915"/>
+    <text x="90" y="92" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="650" fill="#1c1915">61.8</text>
+    <text x="210" y="60" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="650" fill="#1c1915">80.1</text>
+    <text x="330" y="122" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="650" fill="#7a2e1f">60.8</text>
+    <text x="450" y="80" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="650" fill="#1c1915">68.5</text>
+    <text x="570" y="66" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="650" fill="#1c1915">76.5</text>
+    <text x="90" y="226" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3a34">Apr 2022</text>
+    <text x="210" y="226" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3a34">Apr 2023</text>
+    <text x="330" y="226" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3a34">Apr 2024</text>
+    <text x="450" y="226" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3a34">Apr 2025</text>
+    <text x="570" y="226" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3a34">Apr 2026</text>
+  </svg>
+</div>
+<p class="small">Vertical scale is the company GCI, 0 to 100. The mark in April 2024 is the only step down. Margin scores 100 on that same day and does not enter the average.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Results date</th>
+      <th>What arrives</th>
+      <th class="num">GCI</th>
+      <th>Tier</th>
+      <th class="num">Change</th>
+      <th>Window</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>13 Apr 2022</td>
+      <td>FY22 revenue, 19.7% against 12–14%</td>
+      <td class="num">61.8</td>
+      <td>Provisional</td>
+      <td class="num">—</td>
+      <td>First point</td>
+    </tr>
+    <tr>
+      <td>13 Apr 2023</td>
+      <td>FY23 revenue, 15.4% against 13–15%</td>
+      <td class="num">80.1</td>
+      <td>Provisional</td>
+      <td class="num">+29.61%</td>
+      <td>YoY</td>
+    </tr>
+    <tr>
+      <td>18 Apr 2024</td>
+      <td>FY24 revenue, 1.4% against 4–7%. FY24 margin, 20.7% inside 20–22%, kept as context.</td>
+      <td class="num miss">60.8</td>
+      <td>Established</td>
+      <td class="num">−24.09%</td>
+      <td>YoY</td>
+    </tr>
+    <tr>
+      <td>17 Apr 2025</td>
+      <td>FY25 revenue, 4.2% against 1–3%</td>
+      <td class="num">68.5</td>
+      <td>Established</td>
+      <td class="num">+12.66%</td>
+      <td>YoY</td>
+    </tr>
+    <tr>
+      <td>23 Apr 2026</td>
+      <td>FY26 revenue, 3.1% against 0–3%</td>
+      <td class="num"><strong>76.5</strong></td>
+      <td>Deep</td>
+      <td class="num">+11.68%</td>
+      <td>YoY</td>
+    </tr>
+  </tbody>
+</table>
+<p class="small">Change is 100 × (this point − previous point) / previous point, rounded to two decimals. The window is YoY because the dates fall twelve months apart. The first point has no previous point, so the change cell is empty. These five rows are what the history endpoint returns.</p>
+
+<h1>3. 13 April 2022 — 61.8</h1>
+<div class="point">
+  <p>The file that can score on this date holds one row. The FY22 results release reports constant-currency revenue growth of 19.7% against the April 2021 range of 12–14%. That is a large beat. The period score is 61.83, held up by the beat floor of 60. The companion brief works the distance: δ = 5.70.</p>
+  <div class="formula">
+One year, so the weighted average is the year itself<br>
+GCI = 61.833676 → 61.8<br>
+Closed periods = 1 &nbsp;&nbsp; Metrics = 1 &nbsp;&nbsp; Tier = provisional
+  </div>
+  <p>A provisional level is drawn on the chart. It is not eligible for a public rank. There is no earlier mark, so no change is printed. FY22’s confidence of 0.98 multiplies the only weight and then cancels.</p>
+</div>
+
+<h1>4. 13 April 2023 — 80.1</h1>
+<div class="point">
+  <p>The FY23 release reports 15.4% against the opening range of 13–15%. The period score is 95.79. FY22 is still 61.83. It is no longer the newest year, so its recency rank goes from 1 to 2 and its weight is multiplied by e<sup>−0.15</sup>, which is 0.8607. Both rows still carry confidence 0.98, and that factor cancels.</p>
+  <table>
+    <thead>
+      <tr><th>Year</th><th class="num">Rank</th><th class="num">Weight</th><th class="num">Period score</th><th class="num">Share</th><th class="num">Points</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>FY23</td><td class="num">1</td><td class="num">0.980000</td><td class="num">95.785461</td><td class="num">53.7%</td><td class="num">51.48</td></tr>
+      <tr><td>FY22</td><td class="num">2</td><td class="num">0.843494</td><td class="num">61.833676</td><td class="num">46.3%</td><td class="num">28.60</td></tr>
+      <tr><td colspan="4"><strong>Sum, then divide</strong></td><td class="num">100%</td><td class="num">80.08</td></tr>
+    </tbody>
+  </table>
+  <div class="formula">
+80.080379 → 80.1<br>
+Change = 100 × (80.1 − 61.8) / 61.8 = +29.61%, labelled YoY<br>
+Closed periods = 2 &nbsp;&nbsp; Metrics = 1 &nbsp;&nbsp; Tier = provisional
+  </div>
+  <p>The rise is the new year taking 53.7% of the average at 95.79, with FY22 still almost half the weight. Two periods and one metric remain provisional. Revenue’s evidence weight is 2, and with a single metric in the average that weight cancels in the same way confidence does. The company point equals the revenue average.</p>
+</div>
+
+<h1>5. 18 April 2024 — 60.8</h1>
+<div class="point">
+  <p>This is the only step down, and it is the point worth reading twice. Two scored rows share the date. Constant-currency revenue of 1.4% against the opening range of 4–7% scores 29.79. Operating margin of 20.7% inside 20–22% scores 100. The revenue row becomes the newest year and takes 38.4% of the average. The margin row is the first closed period of a second metric. Revenue already has three closed periods, so margin is shown as context and is left out of the division. A perfect margin row does not cushion the miss.</p>
+  <table>
+    <thead>
+      <tr><th>Year</th><th class="num">Rank</th><th class="num">Weight</th><th class="num">Period score</th><th class="num">Share</th><th class="num">Points</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>FY24 revenue</td><td class="num">1</td><td class="num">0.980000</td><td class="num miss">29.793757</td><td class="num">38.4%</td><td class="num">11.45</td></tr>
+      <tr><td>FY23</td><td class="num">2</td><td class="num">0.843494</td><td class="num">95.785461</td><td class="num">33.1%</td><td class="num">31.69</td></tr>
+      <tr><td>FY22</td><td class="num">3</td><td class="num">0.726002</td><td class="num">61.833676</td><td class="num">28.5%</td><td class="num">17.61</td></tr>
+      <tr><td>FY24 margin</td><td class="num">—</td><td class="num">0</td><td class="num">100</td><td class="num">context</td><td class="num">0</td></tr>
+      <tr><td colspan="4"><strong>Revenue average, which is the company point</strong></td><td class="num">100%</td><td class="num">60.75</td></tr>
+    </tbody>
+  </table>
+  <div class="formula">
+60.750717 → 60.8<br>
+Change = 100 × (60.8 − 80.1) / 80.1 = −24.09%, labelled YoY<br>
+Closed periods = 3 &nbsp;&nbsp; Metrics = 2 &nbsp;&nbsp; Tier = established
+  </div>
+  <p>FY23’s score is still 95.79. Its share falls from 53.7% to 33.1% because a newer year now sits in front of it. FY22’s share falls from 46.3% to 28.5%. The miss is large, and it is also the heaviest year in the file on this date. Those two facts together take the company from 80.1 to 60.8.</p>
+  <p>The tier changes on this mark even though the level falls. Three closed periods and two metrics is the established rule, so this is the first reconstructed date at which Infosys would be eligible for a public rank. The margin row is what supplies the second metric. It counts for the tier and does not count in the 60.8.</p>
+</div>
+
+<h1>6. 17 April 2025 — 68.5</h1>
+<div class="point">
+  <p>The FY25 release reports 4.2% against the opening range of 1–3%. The period score is 85.77, and it becomes rank 1. The FY24 miss steps from rank 1 to rank 2, so its share falls from 38.4% to 26.6% while its score stays 29.79. Part of the recovery is the new beat. Part of it is the miss losing the front of the queue.</p>
+  <table>
+    <thead>
+      <tr><th>Year</th><th class="num">Rank</th><th class="num">Weight</th><th class="num">Period score</th><th class="num">Share</th><th class="num">Points</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>FY25</td><td class="num">1</td><td class="num">0.980000</td><td class="num">85.772119</td><td class="num">30.87%</td><td class="num">26.48</td></tr>
+      <tr><td>FY24 revenue</td><td class="num">2</td><td class="num">0.843494</td><td class="num miss">29.793757</td><td class="num">26.57%</td><td class="num">7.92</td></tr>
+      <tr><td>FY23</td><td class="num">3</td><td class="num">0.726002</td><td class="num">95.785461</td><td class="num">22.87%</td><td class="num">21.91</td></tr>
+      <tr><td>FY22</td><td class="num">4</td><td class="num">0.624876</td><td class="num">61.833676</td><td class="num">19.69%</td><td class="num">12.17</td></tr>
+      <tr><td colspan="4"><strong>Sum, then divide</strong></td><td class="num">100%</td><td class="num">68.48</td></tr>
+    </tbody>
+  </table>
+  <div class="formula">
+68.475388 → 68.5<br>
+Change = 100 × (68.5 − 60.8) / 60.8 = +12.66%, labelled YoY<br>
+Closed periods = 4 &nbsp;&nbsp; Metrics = 2 &nbsp;&nbsp; Tier = established
+  </div>
+  <p>Three other rows carry this same results date and do not add a mark and do not move 68.5. FY25 operating margin has an actual of 21.1% and no cited promise, so it stays <span class="mono">pending_guidance_cite</span>. The FY26 margin sentence on the FY25 exit call has no actual, so it stays pending. A date already on the axis, with nothing new that scores, does not become a second point.</p>
+  <p>Four periods and two metrics is still established. Deep requires five closed periods. Margin remains context at 100, still one period, still outside the average. Its recency rank has fallen, and with only one margin year the metric score stays 100 anyway: a single term is its own average.</p>
+</div>
+
+<h1>7. 23 April 2026 — 76.5</h1>
+<div class="point">
+  <p>The FY26 release reports 3.1% against the opening range of 0–3%. The period score is 99.53. This row is stored at confidence 0.95, so its opening weight is 0.9500 rather than the 0.9800 the earlier newest years carried. Every older year steps down one rank again. FY22, which was the entire graph in April 2022, is now rank 5 and 14.6% of the average. Its score is still 61.83.</p>
+  <table>
+    <thead>
+      <tr><th>Year</th><th class="num">Rank</th><th class="num">Weight</th><th class="num">Period score</th><th class="num">Share</th><th class="num">Points</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>FY26</td><td class="num">1</td><td class="num">0.950000</td><td class="num">99.528544</td><td class="num">25.8%</td><td class="num">25.68</td></tr>
+      <tr><td>FY25</td><td class="num">2</td><td class="num">0.843494</td><td class="num">85.772119</td><td class="num">22.9%</td><td class="num">19.65</td></tr>
+      <tr><td>FY24 revenue</td><td class="num">3</td><td class="num">0.726002</td><td class="num miss">29.793757</td><td class="num">19.7%</td><td class="num">5.87</td></tr>
+      <tr><td>FY23</td><td class="num">4</td><td class="num">0.624876</td><td class="num">95.785461</td><td class="num">17.0%</td><td class="num">16.26</td></tr>
+      <tr><td>FY22</td><td class="num">5</td><td class="num">0.537835</td><td class="num">61.833676</td><td class="num">14.6%</td><td class="num">9.03</td></tr>
+      <tr><td colspan="4"><strong>Sum of the two-decimal points</strong></td><td class="num">100%</td><td class="num">76.49</td></tr>
+    </tbody>
+  </table>
+  <div class="formula">
+Weight sum = 3.682207<br>
+Weighted score sum = 281.6410<br>
+281.6410 / 3.682207 = 76.487 → 76.5<br>
+Change = 100 × (76.5 − 68.5) / 68.5 = +11.68%, labelled YoY<br>
+Closed periods = 5 &nbsp;&nbsp; Metrics = 2 &nbsp;&nbsp; Tier = deep
+  </div>
+  <p>The two-decimal parts sum to 76.49. The unrounded engine result is 76.487, which the scorer rounds to 76.5. This is the published company level, and it is the right-hand mark on the chart. Five closed periods and two metrics make the tier deep. Revenue’s evidence weight is at the cap of 5. Margin is still the context metric at 100. The full band-by-band derivation of this same 76.5 is the companion brief.</p>
+</div>
+
+<h2>How one year’s influence shrinks</h2>
+<p>FY22 is the cleanest way to see that a graph point is a reweighting. The period score stays 61.83 on all five dates. The share does not.</p>
+<table>
+  <thead>
+    <tr><th>Graph date</th><th class="num">FY22 rank</th><th class="num">FY22 weight</th><th class="num">FY22 share</th><th class="num">FY22 points in the level</th><th class="num">Company GCI</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>13 Apr 2022</td><td class="num">1</td><td class="num">0.980000</td><td class="num">100%</td><td class="num">61.83</td><td class="num">61.8</td></tr>
+    <tr><td>13 Apr 2023</td><td class="num">2</td><td class="num">0.843494</td><td class="num">46.3%</td><td class="num">28.60</td><td class="num">80.1</td></tr>
+    <tr><td>18 Apr 2024</td><td class="num">3</td><td class="num">0.726002</td><td class="num">28.5%</td><td class="num">17.61</td><td class="num">60.8</td></tr>
+    <tr><td>17 Apr 2025</td><td class="num">4</td><td class="num">0.624876</td><td class="num">19.7%</td><td class="num">12.17</td><td class="num">68.5</td></tr>
+    <tr><td>23 Apr 2026</td><td class="num">5</td><td class="num">0.537835</td><td class="num">14.6%</td><td class="num">9.03</td><td class="num">76.5</td></tr>
+  </tbody>
+</table>
+<p>Each new results date multiplies FY22’s weight by e<sup>−0.15</sup>. That continues on the last step, from 0.624876 to 0.537835. The new year’s confidence of 0.95, rather than 0.98, changes the shares around that decay. It leaves the older weight’s own decay untouched. The same walk applies to FY23, FY24 and FY25 from the date each one enters.</p>
+
+<h1>8. The change printed beside a point</h1>
+<p>The chart draws the level. The table under it also prints a change. The change uses the rounded one-decimal levels, not the unrounded averages.</p>
+<div class="formula">
+change = 100 × (this − previous) / |previous|<br>
+13 Apr 2023 &nbsp; 100 × (80.1 − 61.8) / 61.8 = +29.61<br>
+18 Apr 2024 &nbsp; 100 × (60.8 − 80.1) / 80.1 = −24.09<br>
+17 Apr 2025 &nbsp; 100 × (68.5 − 60.8) / 60.8 = +12.66<br>
+23 Apr 2026 &nbsp; 100 × (76.5 − 68.5) / 68.5 = +11.68
+</div>
+<p>The window label comes from the gap between the two dates. Both are daily dates twelve months apart, and a gap of eleven, twelve or thirteen months is labelled YoY. The first point has no previous level, so its change is empty. Infosys has five reviewed results dates, which is past the threshold of four, so these changes are numbers on the dossier. A company with fewer than four results dates still draws the levels it has, and the change cells stay empty.</p>
+<p>A change between graph points is the move in the reconstructed company level. It is not the period score of the year that just arrived. FY26’s own score is 99.5. The graph moves from 68.5 to 76.5, which is +11.68% of the previous company level.</p>
+
+<h2>What the five marks leave out</h2>
+<table>
+  <thead><tr><th>Left off the chart</th><th>Where it sits</th></tr></thead>
+  <tbody>
+    <tr><td>The January range in each year</td><td>Stored on the row. The score at every graph point uses the April range. The comparison that replaces April with January, on the full file, calculates to 74.5 and is not a point on this chart.</td></tr>
+    <tr><td>FY24 margin at 100</td><td>Context from 18 April 2024 onward. It makes the tier established, then deep, and adds nothing to the height of any mark.</td></tr>
+    <tr><td>FY25 margin, actual 21.1%, no cited promise</td><td>Same date as the 68.5 mark. Excluded. No extra point.</td></tr>
+    <tr><td>FY26 margin, range stated, no actual stored</td><td>Same date as the 68.5 mark. Pending. No extra point.</td></tr>
+    <tr><td>The guidance profile</td><td>Describes the six closed figures. It does not feed any of the five levels.</td></tr>
+  </tbody>
+</table>
+
+<h1>9. Reproducing the series</h1>
+<p>The history route calls <span class="mono">repository.pit_history</span>. For each distinct actual date it keeps the rows dated on or before that day and runs the same pure function as the published level. From <span class="mono">backend/</span>:</p>
+<div class="formula">
+from app.services.repository import pit_history<br><br>
+for point in pit_history("infy"):<br>
+&nbsp;&nbsp;print(point.as_of, point.gci_score, point.change_pct, point.change_horizon)<br><br>
+# 2022-04-13 &nbsp;61.8 &nbsp;None &nbsp;None<br>
+# 2023-04-13 &nbsp;80.1 &nbsp;29.61 &nbsp;YoY<br>
+# 2024-04-18 &nbsp;60.8 &nbsp;-24.09 &nbsp;YoY<br>
+# 2025-04-17 &nbsp;68.5 &nbsp;12.66 &nbsp;YoY<br>
+# 2026-04-23 &nbsp;76.5 &nbsp;11.68 &nbsp;YoY
+</div>
+<table>
+  <thead><tr><th>Piece</th><th>Where it lives</th></tr></thead>
+  <tbody>
+    <tr><td>The five marks and the change beside each</td><td><span class="mono">backend/app/services/repository.py</span>, <span class="mono">pit_history</span></td></tr>
+    <tr><td>The route the dossier chart calls</td><td><span class="mono">GET /api/companies/infy/gci/history</span></td></tr>
+    <tr><td>The chart and the table under it</td><td><span class="mono">frontend/src/pages/CompanyDetailPage.tsx</span>. The mark label is the year and month of <span class="mono">as_of</span>.</td></tr>
+    <tr><td>Recency, evidence weight, rounding to one decimal</td><td><span class="mono">backend/app/services/gci_scoring.py</span></td></tr>
+    <tr><td>When a change is allowed to be a number</td><td>Four or more reviewed results dates. Infosys has five. The gate is <span class="mono">MIN_CITEABLE_PIT_FOR_DELTAS</span> in <span class="mono">repository.py</span>.</td></tr>
+    <tr><td>The year-score derivation</td><td>Companion brief, <span class="mono">CiteAlpha-GCI-Infosys-Worked-Example.pdf</span></td></tr>
+  </tbody>
+</table>
+<div class="note">
+  Same engine at every mark. A point is the v4 company calculation on the rows whose actual date is on or before the mark. Older period scores stay put. Their ranks step down by one when a newer results release arrives. On this file the company point equals the constant-currency revenue average at all five dates, margin stays context from 18 April 2024, and the published level is the last mark, 76.5, tier deep.
+</div>
+<p class="small">Prepared for the CEO and the CTO of Ocotillo Innovation Private Limited. The five levels match <span class="mono">pit_history("infy")</span> on 25 October 2026. They are a reconstruction under algorithm gci_scoring_v4, revision v4.2, from the hand-labeled rows. The reviewer stamp on those rows is 29 September 2026.</p>
+
+</td></tr></tbody>
+</table>
+</body>
+</html>

@@ -25,6 +25,9 @@ _USERS: Optional[Dict[str, Any]] = None
 _SESSIONS: Optional[Dict[str, Any]] = None
 _TOKENS: Optional[Dict[str, Any]] = None
 
+#: Customer-configurable desk preview codes (prefs + topbar). Full ``GCI_METHODS`` catalogue.
+GCI_METHOD_CODES = frozenset({"integrity", "classic", "delivery", "core", "range", "draft"})
+
 DEFAULT_PREFS: Dict[str, Any] = {
     "language": "en",
     "default_market": "IN",
@@ -36,6 +39,10 @@ DEFAULT_PREFS: Dict[str, Any] = {
     "analytics_consent": None,
     "citations_copied": 0,
     "dossier_opens": 0,
+    # Desk preview preference — never promotes a published level.
+    "gci_method": "integrity",
+    # Customer signal: which method they would like CiteAlpha to use.
+    "preferred_gci_method": None,
 }
 
 ALLOWED_ROLES = frozenset(
@@ -555,6 +562,17 @@ def update_preferences(token: Optional[str], patch: Dict[str, Any]) -> Dict[str,
         raise HTTPException(status_code=401, detail="Session expired")
     prefs = {**DEFAULT_PREFS, **(user.get("preferences") or {})}
     patch = dict(patch)
+    for key in ("gci_method", "preferred_gci_method"):
+        if key not in patch:
+            continue
+        value = patch[key]
+        if value is None and key == "preferred_gci_method":
+            continue
+        if value not in GCI_METHOD_CODES:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{key} must be one of {sorted(GCI_METHOD_CODES)}",
+            )
     for key in DEFAULT_PREFS:
         if key in patch:
             prefs[key] = patch[key]

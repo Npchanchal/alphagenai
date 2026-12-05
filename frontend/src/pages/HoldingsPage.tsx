@@ -5,13 +5,15 @@ import PlanAccessGate from "../components/PlanAccessGate";
 import { NinjaNav } from "./NinjaPage";
 import { useI18n } from "../i18n";
 import {
+  fetchCompanies,
   fetchHoldingsLatest,
   postHoldingsLookthrough,
+  type CompanySummary,
   type HoldingsLine,
   type HoldingsReport,
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { metricDisplayName } from "../lib/score";
+import { formatScore, metricDisplayName } from "../lib/score";
 
 type EditorLine = { isin: string; weight: string; residual: string; name: string };
 type SchemePoint = { as_of: string; value: string };
@@ -116,12 +118,50 @@ function HoldingsDesk() {
   const [paste, setPaste] = useState("");
   const [schemePaste, setSchemePaste] = useState("");
   const [report, setReport] = useState<HoldingsReport | null>(null);
+  const [universe, setUniverse] = useState<CompanySummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const sectorGaps = useMemo(() => {
+    if (!report) return [];
+    const byId = new Map(universe.map((c) => [c.id, c]));
+    const held = [...(report.scored || []), ...(report.gaps || [])];
+    return held
+      .map((line) => {
+        const c = line.company_id ? byId.get(line.company_id) : undefined;
+        const gaps = c?.metric_gap_count ?? 0;
+        if (!c || gaps <= 0) return null;
+        return {
+          company_id: c.id,
+          name: line.name || c.name,
+          ticker: c.ticker,
+          weight: line.weight,
+          metric_gap_count: gaps,
+          primary_metric: c.primary_metric,
+          primary_metric_gci: c.primary_metric_gci,
+          gci_score: c.gci_score,
+        };
+      })
+      .filter(Boolean) as Array<{
+      company_id: string;
+      name: string;
+      ticker: string;
+      weight: number;
+      metric_gap_count: number;
+      primary_metric?: string | null;
+      primary_metric_gci?: number | null;
+      gci_score?: number | null;
+    }>;
+  }, [report, universe]);
 
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
+    void fetchCompanies({ limit: 100, scored: true })
+      .then((rows) => {
+        if (!cancelled) setUniverse(rows);
+      })
+      .catch(() => undefined);
     fetchHoldingsLatest(token)
       .then((view) => {
         if (cancelled) return;
@@ -225,6 +265,51 @@ function HoldingsDesk() {
               </div>
             ) : null}
             <WeightTable title={t("holdings.scored")} rows={report.scored} testId="holdings-scored" />
+            <div data-testid="holdings-sector-gaps">
+              <h2>Sector gaps in book</h2>
+              <p className="muted">
+                Held names where a sector-primary metric is still a coverage gap (not a delivery miss).
+              </p>
+              {sectorGaps.length === 0 ? (
+                <p className="muted">No sector-primary coverage gaps on scored holdings.</p>
+              ) : (
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Weight</th>
+                      <th>Company GCI</th>
+                      <th>Primary metric</th>
+                      <th>Gaps</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sectorGaps.map((row) => (
+                      <tr key={row.company_id}>
+                        <td>
+                          <Link to={`/companies/${row.company_id}`}>
+                            {row.name}
+                            {row.ticker ? ` · ${row.ticker}` : ""}
+                          </Link>
+                        </td>
+                        <td>{row.weight}</td>
+                        <td>{formatScore(row.gci_score ?? null)}</td>
+                        <td>
+                          {row.primary_metric
+                            ? `${metricDisplayName(row.primary_metric)}${
+                                row.primary_metric_gci != null
+                                  ? ` · ${formatScore(row.primary_metric_gci)}`
+                                  : ""
+                              }`
+                            : "—"}
+                        </td>
+                        <td>{row.metric_gap_count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
             <WeightTable title={t("holdings.gaps")} rows={report.gaps} testId="holdings-gaps" />
             <WeightTable title={t("holdings.residual")} rows={report.residual} testId="holdings-residual" />
             <h2>Since you last opened this</h2>

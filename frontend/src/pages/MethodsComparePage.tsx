@@ -1,0 +1,382 @@
+import { FormEvent, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import AbuseChallengeField from "../components/AbuseChallengeField";
+import Disclaimer from "../components/Disclaimer";
+import Skeleton from "../components/Skeleton";
+import { useI18n } from "../i18n";
+import {
+  fetchAbuseChallenge,
+  fetchMethodsCompare,
+  postMethodFeedback,
+  type MethodsCompareCatalogueItem,
+  type MethodsCompareLabMethod,
+  type MethodsComparePayload,
+} from "../lib/api";
+import { LEGAL_ENTITY } from "../lib/legal";
+
+type Target =
+  | { kind: "catalogue"; code: string; label: string }
+  | { kind: "lab"; code: string; label: string };
+
+function statusClass(status: string): string {
+  if (status === "published") return "quality-badge hand_labeled";
+  if (status === "retired") return "quality-badge scaffold";
+  return "quality-badge listing_provisional";
+}
+
+function MethodCommentForm({
+  target,
+  onDone,
+}: {
+  target: Target;
+  onDone: () => void;
+}) {
+  const { t } = useI18n();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [firm, setFirm] = useState("");
+  const [comment, setComment] = useState("");
+  const [challengeId, setChallengeId] = useState("");
+  const [challengePrompt, setChallengePrompt] = useState("");
+  const [challengeAnswer, setChallengeAnswer] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchAbuseChallenge()
+      .then((ch) => {
+        if (cancelled) return;
+        setChallengeId(ch.challenge_id);
+        setChallengePrompt(ch.prompt);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setChallengeId("");
+          setChallengePrompt("");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [target.code, target.kind]);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await postMethodFeedback({
+        name,
+        email,
+        firm: firm || undefined,
+        comment,
+        method_code: target.kind === "catalogue" ? target.code : undefined,
+        lab_code: target.kind === "lab" ? target.code : undefined,
+        challenge_id: challengeId,
+        challenge_answer: challengeAnswer,
+      });
+      setOk(true);
+      setComment("");
+      setChallengeAnswer("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("methods.form.error"));
+      try {
+        const ch = await fetchAbuseChallenge();
+        setChallengeId(ch.challenge_id);
+        setChallengePrompt(ch.prompt);
+      } catch {
+        /* keep prior challenge */
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (ok) {
+    return (
+      <div className="pilot-form-success" data-testid="method-feedback-success">
+        <p>
+          <strong>{t("methods.form.thanks")}</strong> {t("methods.form.thanksBody")}
+        </p>
+        <button type="button" className="btn" onClick={onDone}>
+          {t("methods.form.close")}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="pilot-form" onSubmit={onSubmit} data-testid="method-feedback-form">
+      <p className="muted">
+        {t("methods.form.about")} <strong>{target.label}</strong>
+      </p>
+      <label>
+        {t("methods.form.name")}
+        <input required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+      </label>
+      <label>
+        {t("methods.form.email")}
+        <input
+          required
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+        />
+      </label>
+      <label>
+        {t("methods.form.firm")}
+        <input value={firm} onChange={(e) => setFirm(e.target.value)} autoComplete="organization" />
+      </label>
+      <label>
+        {t("methods.form.comment")}
+        <textarea
+          required
+          rows={4}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          maxLength={2000}
+        />
+      </label>
+      <AbuseChallengeField
+        prompt={challengePrompt}
+        answer={challengeAnswer}
+        onAnswerChange={setChallengeAnswer}
+        id={`method-abuse-${target.kind}-${target.code}`}
+        testId="method-abuse-challenge"
+      />
+      {error && <p className="error">{error}</p>}
+      <p className="cta-line">
+        <button type="submit" className="btn primary" disabled={busy}>
+          {busy ? t("methods.form.sending") : t("methods.form.submit")}
+        </button>{" "}
+        <button type="button" className="btn-ghost" onClick={onDone}>
+          {t("methods.form.cancel")}
+        </button>
+      </p>
+    </form>
+  );
+}
+
+function CatalogueCard({
+  item,
+  publishedId,
+  open,
+  onToggle,
+}: {
+  item: MethodsCompareCatalogueItem;
+  publishedId: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useI18n();
+  const isPublished = item.algorithm_id === publishedId;
+  return (
+    <article className="panel" data-testid={`method-catalogue-${item.code}`}>
+      <header className="tier-feature-head">
+        <h3 style={{ marginTop: 0 }}>
+          {item.label || `${item.name} (${item.version})`}
+        </h3>
+        <span className={statusClass(item.status)} data-testid={`method-status-${item.code}`}>
+          {isPublished ? t("methods.badge.published") : item.status.replace(/_/g, " ")}
+        </span>
+      </header>
+      {item.when_to_use ? <p className="muted">{item.when_to_use}</p> : null}
+      <p>{item.summary}</p>
+      <p className="muted" style={{ fontSize: 13 }}>
+        <code>{item.algorithm_id}</code>
+      </p>
+      <button type="button" className="btn-ghost" onClick={onToggle} data-testid={`method-comment-open-${item.code}`}>
+        {open ? t("methods.form.hide") : t("methods.form.commentCta")}
+      </button>
+      {open ? (
+        <MethodCommentForm
+          target={{
+            kind: "catalogue",
+            code: item.code,
+            label: item.label || item.name,
+          }}
+          onDone={onToggle}
+        />
+      ) : null}
+    </article>
+  );
+}
+
+function LabCard({
+  item,
+  open,
+  onToggle,
+}: {
+  item: MethodsCompareLabMethod;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <article className="panel" data-testid={`method-lab-${item.code}`}>
+      <header className="tier-feature-head">
+        <h3 style={{ marginTop: 0 }}>
+          {item.name} ({item.version})
+        </h3>
+        <span className={statusClass(item.status)}>{item.status.replace(/_/g, " ")}</span>
+      </header>
+      <p>{item.summary}</p>
+      {item.formula ? (
+        <p className="muted" style={{ fontSize: 13 }}>
+          {item.formula}
+        </p>
+      ) : null}
+      {item.params && item.params.length > 0 ? (
+        <ul className="about-list">
+          {item.params.slice(0, 6).map((p) => (
+            <li key={p.key}>
+              <strong>{p.label}</strong>
+              {p.help ? ` — ${p.help}` : ""}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <button type="button" className="btn-ghost" onClick={onToggle} data-testid={`lab-comment-open-${item.code}`}>
+        {open ? t("methods.form.hide") : t("methods.form.commentCta")}
+      </button>
+      {open ? (
+        <MethodCommentForm
+          target={{ kind: "lab", code: item.code, label: `${item.name} (${item.version})` }}
+          onDone={onToggle}
+        />
+      ) : null}
+    </article>
+  );
+}
+
+/** Public Method compare: catalogue + Method Lab research rules + guest comments to admin. */
+export default function MethodsComparePage() {
+  const { t } = useI18n();
+  const [data, setData] = useState<MethodsComparePayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchMethodsCompare()
+      .then((payload) => {
+        if (!cancelled) setData(payload);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : t("methods.loadError"));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  function toggle(key: string) {
+    setOpenKey((prev) => (prev === key ? null : key));
+  }
+
+  const checks = data?.lab.checks;
+
+  return (
+    <section className="page methods-compare-page" data-testid="methods-compare-page">
+      <p className="page-kicker">{LEGAL_ENTITY}</p>
+      <h1>{t("methods.title")}</h1>
+      <p className="lede">{t("methods.lede")}</p>
+      {data?.note ? <aside className="disclaimer" role="note">{data.note}</aside> : null}
+
+      {error && <p className="error">{error}</p>}
+      {!data && !error && <Skeleton rows={6} label={t("methods.loading")} />}
+
+      {data && (
+        <>
+          <div className="panel" data-testid="methods-published">
+            <h2 style={{ marginTop: 0 }}>{t("methods.published.title")}</h2>
+            <p>
+              <strong>{data.published.method_label || data.published.algorithm_id}</strong>
+              {data.published.revision ? ` · ${data.published.revision}` : ""}
+            </p>
+            <p className="muted">{t("methods.published.hint")}</p>
+          </div>
+
+          <h2>{t("methods.catalogue.title")}</h2>
+          <p className="muted">{t("methods.catalogue.lede")}</p>
+          <div className="desk-guide-grid">
+            {data.catalogue.map((item) => (
+              <CatalogueCard
+                key={item.code}
+                item={item}
+                publishedId={data.published.algorithm_id}
+                open={openKey === `c:${item.code}`}
+                onToggle={() => toggle(`c:${item.code}`)}
+              />
+            ))}
+          </div>
+
+          <h2>{t("methods.lab.title")}</h2>
+          <aside className="disclaimer" role="note" data-testid="methods-lab-banner">
+            {t("methods.lab.banner")}
+          </aside>
+          <p className="muted">{t("methods.lab.lede")}</p>
+          <div className="desk-guide-grid">
+            {data.lab.methods.map((item) => (
+              <LabCard
+                key={item.code}
+                item={item}
+                open={openKey === `l:${item.code}`}
+                onToggle={() => toggle(`l:${item.code}`)}
+              />
+            ))}
+          </div>
+
+          {checks && (
+            <div className="panel" data-testid="methods-checks">
+              <h2 style={{ marginTop: 0 }}>{t("methods.checks.title")}</h2>
+              <p className="muted">{t("methods.checks.lede")}</p>
+              <ul className="about-list">
+                {checks.alternating_record != null && (
+                  <li>
+                    <strong>{t("methods.checks.alternating")}</strong> {String(checks.alternating_record)}
+                  </li>
+                )}
+                {checks.steady_record != null && (
+                  <li>
+                    <strong>{t("methods.checks.steady")}</strong> {String(checks.steady_record)}
+                  </li>
+                )}
+                {checks.low_growth_beat != null && (
+                  <li>
+                    <strong>{t("methods.checks.lowGrowth")}</strong> {String(checks.low_growth_beat)}
+                  </li>
+                )}
+                {checks.one_pp_miss != null && (
+                  <li>
+                    <strong>{t("methods.checks.onePp")}</strong> {String(checks.one_pp_miss)}
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+
+          <p className="cta-line">
+            <Link className="btn" to={data.lab_cta || "/desk?tab=lab"}>
+              {t("methods.labCta")}
+            </Link>{" "}
+            <Link to="/tracker">{t("methods.openScreener")}</Link>
+            {" · "}
+            <Link to="/desk">{t("methods.openWorkbench")}</Link>
+            {" · "}
+            <Link to="/labeling">{t("methods.openLabeling")}</Link>
+            {" · "}
+            <Link to="/methodology">{t("footer.methodology")}</Link>
+            {" · "}
+            <Link to="/pilot">{t("footer.pilot")}</Link>
+          </p>
+        </>
+      )}
+
+      <Disclaimer />
+    </section>
+  );
+}

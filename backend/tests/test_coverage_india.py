@@ -82,7 +82,7 @@ def test_every_listed_company_has_coverage_status():
 
 def test_dossier_coverage_status_matches_score():
     d = client.get("/api/companies/infy/gci").json()
-    assert d["gci_score"] == 76.5
+    assert d["gci_score"] == 80.0
     assert d["coverage_status"] == SCORED
     listing = client.get("/api/companies/nse_20microns/gci")
     if listing.status_code == 200:

@@ -343,6 +343,7 @@ COMPANION_IDS = (
     "guidance_setting",
     "growth_accuracy_pp",
     "guidance_bias",
+    "guidance_continuity",
 )
 
 
@@ -406,6 +407,13 @@ def revision_discipline(rows: Sequence[GuidanceOutcome]) -> Dict[str, Any]:
                 stronger += 1
             else:
                 unsigned += 1
+        left_prior = 0
+        for prev, cur in zip(vs, vs[1:]):
+            # Left the prior range: new band does not overlap the previous closed interval.
+            p_lo, p_hi = float(prev["low"]), float(prev["high"])
+            c_lo, c_hi = float(cur["low"]), float(cur["high"])
+            if c_hi < p_lo or c_lo > p_hi:
+                left_prior += 1
         items.append({
             "period": o.period,
             "parameter": o.metric,
@@ -413,17 +421,20 @@ def revision_discipline(rows: Sequence[GuidanceOutcome]) -> Dict[str, Any]:
             "toward_weaker": weaker,
             "toward_stronger": stronger,
             "mixed_or_two_sided": unsigned,
+            "left_prior_range": left_prior,
         })
     n = len(items)
     kept = sum(1 for i in items if not i["toward_weaker"])
     updates = sum(i["updates"] for i in items)
     weaker = sum(i["toward_weaker"] for i in items)
+    left_range = sum(i["left_prior_range"] for i in items)
     if not n:
         sentence = "No closed guidance figures yet."
     else:
         sentence = (
             f"In {kept} of {n} closed figure{'' if n == 1 else 's'} guidance was never revised toward a weaker figure before results "
-            f"({updates} in-year updates in all, {weaker} toward a weaker figure)."
+            f"({updates} in-year updates in all, {weaker} toward a weaker figure"
+            f"{f', {left_range} left the prior range' if left_range else ''})."
         )
     return _companion(
         "revision_discipline",
@@ -433,9 +444,10 @@ def revision_discipline(rows: Sequence[GuidanceOutcome]) -> Dict[str, Any]:
         round(100.0 * kept / n, 1) if n else None,
         n,
         sentence,
-        {"counts": "revisions dated on or before the result date"},
+        {"counts": "revisions dated on or before the result date", "left_prior_range": "new band does not overlap prior"},
         items,
         updates_per_figure=round(updates / n, 2) if n else None,
+        left_prior_range_count=left_range,
     )
 
 
@@ -729,6 +741,166 @@ def guidance_bias(rows: Sequence[GuidanceOutcome]) -> Dict[str, Any]:
     )
 
 
+def guidance_continuity(outcomes: Sequence[GuidanceOutcome]) -> Dict[str, Any]:
+    """Share of guided metrics that were re-guided in the next closed period (drops listed)."""
+    from app.services.changes import sort_periods
+
+    # All non-unmapped rows that carried a guide (including dropped) for continuity.
+    guided = [o for o in outcomes if not o.unmapped and (o.guided_low is not None or o.guided_value is not None)]
+    by_metric: Dict[str, List[GuidanceOutcome]] = defaultdict(list)
+    for o in guided:
+        by_metric[o.metric].append(o)
+    items: List[Dict[str, Any]] = []
+    drops: List[Dict[str, Any]] = []
+    pairs = re_guided = 0
+    for metric, rows in sorted(by_metric.items()):
+        order = {p: i for i, p in enumerate(sort_periods([o.period for o in rows]))}
+        rows = sorted(rows, key=lambda o: order[o.period])
+        for prev, cur in zip(rows, rows[1:]):
+            pairs += 1
+            if cur.dropped:
+                drops.append({"parameter": metric, "from_period": prev.period, "to_period": cur.period, "kind": "dropped"})
+                items.append({"parameter": metric, "from_period": prev.period, "to_period": cur.period, "re_guided": False})
+                continue
+            re_guided += 1
+            items.append({"parameter": metric, "from_period": prev.period, "to_period": cur.period, "re_guided": True})
+        # Last period with no successor among closed outcomes: if dropped, already counted; if prior year had guide
+        # and this metric vanishes from later periods of the company, flag as silent stop when periods exist after.
+        periods_all = sort_periods(list({o.period for o in outcomes if not o.unmapped}))
+        if rows and periods_all:
+            last = rows[-1]
+            last_i = order.get(last.period)
+            later = [p for p in periods_all if order.get(p, -1) > (last_i if last_i is not None else -1)]
+            # If other metrics have later periods but this metric stops: continuity break
+            if later and not last.dropped:
+                # metric absent in later periods
+                later_metrics = {o.metric for o in outcomes if o.period in later and not o.unmapped}
+                if metric not in later_metrics:
+                    drops.append({"parameter": metric, "from_period": last.period, "to_period": later[0], "kind": "silent_stop"})
+                    pairs += 1
+                    items.append({"parameter": metric, "from_period": last.period, "to_period": later[0], "re_guided": False})
+    n = pairs
+    value = round(100.0 * re_guided / n, 1) if n else None
+    if not n:
+        sentence = "Not enough consecutive guided periods to read continuity."
+    elif not drops:
+        sentence = f"Every guided metric that had a next period was re-guided ({re_guided} of {n})."
+    else:
+        sentence = (
+            f"{re_guided} of {n} guided metric-period steps were re-guided; "
+            f"{len(drops)} drop or silent stop{'' if len(drops) == 1 else 's'}."
+        )
+    return _companion(
+        "guidance_continuity",
+        "Guidance Continuity",
+        "Was guidance carried forward, or was a metric dropped?",
+        "Not in GCI: silence and withdrawals are coverage and flags, not a delivery miss",
+        value,
+        n,
+        sentence,
+        {"pair_rule": "same metric across consecutive guided periods; silent_stop when later periods exist without the metric"},
+        items,
+        drops=drops,
+        re_guided=re_guided,
+    )
+
+
+def integrity_diagnosis(
+    outcomes: Sequence[GuidanceOutcome],
+    *,
+    coverage_status: Optional[str] = None,
+    coverage_reason: Optional[str] = None,
+    audit_flags: Optional[Sequence[str]] = None,
+    commitments: Sequence[Dict[str, Any]] = (),
+    setting_ref: Optional[Dict[str, float]] = None,
+    market_id: str = "IN",
+    fy_end_mmdd: Optional[str] = None,
+    as_of: str = "",
+) -> Dict[str, Any]:
+    """Desk checklist: map Integrity stack fields to problem patterns (A1–F9). Never moves GCI."""
+    rows = closed_rows(outcomes)
+    flags = set(audit_flags or [])
+    if coverage_status and coverage_status != "scored":
+        return {
+            "status": "coverage",
+            "patterns": [
+                {
+                    "id": "F9" if coverage_status == "no_quantified_guidance" else "coverage",
+                    "label": "No scored delivery record",
+                    "detail": coverage_reason or coverage_status,
+                }
+            ],
+            "note": "Coverage is not a miss. Integrity level is null until dual-cited closed rows exist.",
+            "part_of_gci": False,
+        }
+
+    bias = guidance_bias(rows)
+    setting = guidance_setting(rows, reference=setting_ref or {})
+    rev = revision_discipline(rows)
+    cont = guidance_continuity(outcomes)
+    div = divergences(rows)
+    profile = guidance_profile(outcomes, market_id=market_id)
+    patterns: List[Dict[str, Any]] = []
+
+    bias_val = bias.get("value")
+    tags = (bias.get("tags") or {}) if isinstance(bias.get("tags"), dict) else {}
+    if bias_val is not None and bias_val >= 60 and (tags.get("beat") or 0) >= 2:
+        patterns.append({"id": "A1", "label": "Sandbag / reputation theatre pattern", "detail": bias.get("sentence")})
+    if bias_val is not None and bias_val <= 40 and (tags.get("miss") or 0) >= 2:
+        patterns.append({"id": "A2", "label": "Over-promise pattern", "detail": bias.get("sentence")})
+    if (setting.get("wide_ranges") or 0) > 0:
+        patterns.append({"id": "A3", "label": "Empty / wide ranges", "detail": setting.get("sentence")})
+    if (setting.get("beaten_by_wide_margin") or 0) > 0:
+        patterns.append({"id": "A1", "label": "Cleared by wide margin", "detail": setting.get("sentence")})
+    if (rev.get("left_prior_range_count") or 0) > 0 or (
+        profile.get("in_year_revisions", {}).get("label") == "walk_down"
+    ):
+        patterns.append({"id": "B1", "label": "Walk-down pattern", "detail": rev.get("sentence")})
+    if profile.get("in_year_revisions", {}).get("label") == "walk_up":
+        patterns.append({"id": "B2", "label": "Walk-up pattern", "detail": rev.get("sentence")})
+    if "guidance_withdrawal" in flags or (cont.get("drops") or []):
+        patterns.append({"id": "B3", "label": "Withdrawal / continuity break", "detail": cont.get("sentence")})
+    if "definition_shift" in flags:
+        patterns.append({"id": "C1", "label": "Definition shift (analyst flag)", "detail": "definition_shift flag set"})
+    if "restatement" in flags:
+        patterns.append({"id": "C4", "label": "Restatement (analyst flag)", "detail": "restatement flag set"})
+    if div:
+        patterns.append({"id": "F6", "label": "Cross-metric divergence", "detail": f"{len(div)} period(s)"})
+    metrics = {o.metric for o in rows}
+    if len(metrics) == 1 and len(rows) >= 2:
+        patterns.append({"id": "A5", "label": "Thin metric set (possible cherry-pick)", "detail": next(iter(metrics))})
+
+    return {
+        "status": "scored",
+        "patterns": patterns,
+        "companions": {
+            "guidance_bias": {"value": bias.get("value"), "sentence": bias.get("sentence")},
+            "guidance_setting": {
+                "value": setting.get("value"),
+                "wide_ranges": setting.get("wide_ranges"),
+                "beaten_by_wide_margin": setting.get("beaten_by_wide_margin"),
+                "sentence": setting.get("sentence"),
+            },
+            "revision_discipline": {
+                "value": rev.get("value"),
+                "left_prior_range_count": rev.get("left_prior_range_count"),
+                "sentence": rev.get("sentence"),
+            },
+            "guidance_continuity": {
+                "value": cont.get("value"),
+                "drops": cont.get("drops"),
+                "sentence": cont.get("sentence"),
+            },
+        },
+        "audit_flags": sorted(flags),
+        "divergences_n": len(div),
+        "as_of": as_of,
+        "fy_end_mmdd": fy_end_mmdd,
+        "part_of_gci": False,
+        "note": "Integrity diagnosis reads the stack beside GCI Integrity / Classic. It never moves the headline.",
+    }
+
+
 def companion_indexes(
     outcomes: Sequence[GuidanceOutcome],
     *,
@@ -746,6 +918,7 @@ def companion_indexes(
         guidance_setting(rows, reference=setting_ref),
         growth_accuracy_pp(rows),
         guidance_bias(rows),
+        guidance_continuity(outcomes),
     ]
     return {
         "as_of": as_of,
@@ -753,7 +926,7 @@ def companion_indexes(
         "indexes": indexes,
         "note": (
             "Companion indexes measure what the GCI should not blend into a delivery score. "
-            "Preview: not ranked and not part of any published GCI."
+            "Preview: not ranked and not part of any published GCI. Integrity Stack includes Continuity."
         ),
     }
 

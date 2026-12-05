@@ -17,6 +17,7 @@ export default function CompanyPicker({
   testId,
   allLabel,
 }: Props) {
+  const hasValue = !value || companies.some((c) => c.id === value);
   return (
     <label className="company-picker">
       <span className="field-label">{label}</span>
@@ -26,6 +27,9 @@ export default function CompanyPicker({
         data-testid={testId}
       >
         {allLabel && <option value="">{allLabel}</option>}
+        {!hasValue && value ? (
+          <option value={value}>{value.toUpperCase()} — {value}</option>
+        ) : null}
         {companies.map((c) => (
           <option key={c.id} value={c.id}>
             {c.ticker} — {c.name}

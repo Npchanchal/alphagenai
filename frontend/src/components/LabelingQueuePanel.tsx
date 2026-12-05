@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  fetchCompanies,
   fetchLabelingQueue,
   fetchNiftyMilestones,
   patchLabelingQueue,
   postLabelingQueue,
   postNiftyEnqueueLabeling,
+  type CompanySummary,
   type LabelingQueueItem,
 } from "../lib/api";
 import { metricDisplayName } from "../lib/score";
@@ -22,7 +24,9 @@ type Props = {
 export default function LabelingQueuePanel({ companyId, companyLabel }: Props) {
   const { t } = useI18n();
   const [labelQueue, setLabelQueue] = useState<LabelingQueueItem[]>([]);
+  const [universe, setUniverse] = useState<CompanySummary[]>([]);
   const [labelNiftyOnly, setLabelNiftyOnly] = useState(false);
+  const [sectorPrimaryFirst, setSectorPrimaryFirst] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
   const [niftyMs, setNiftyMs] = useState<{
     milestones: Array<{ id: string; title: string; target: string; status: string }>;
@@ -33,11 +37,13 @@ export default function LabelingQueuePanel({ companyId, companyLabel }: Props) {
   } | null>(null);
 
   const reload = useCallback(async () => {
-    const [q, ms] = await Promise.all([
+    const [q, ms, cos] = await Promise.all([
       fetchLabelingQueue().catch(() => ({ items: [] as LabelingQueueItem[] })),
       fetchNiftyMilestones().catch(() => null),
+      fetchCompanies({ limit: 100 }).catch(() => [] as CompanySummary[]),
     ]);
     setLabelQueue(q.items || []);
+    setUniverse(cos || []);
     if (ms) {
       setNiftyMs({
         milestones: ms.milestones,
@@ -53,12 +59,29 @@ export default function LabelingQueuePanel({ companyId, companyLabel }: Props) {
     void reload();
   }, [reload]);
 
-  const visible = (labelQueue || []).filter((item) => {
-    if (!labelNiftyOnly) return true;
-    const ids = new Set(niftyMs?.nifty_extra_ids || []);
-    if (ids.size && item.company_id && ids.has(String(item.company_id))) return true;
-    return `${item.note || ""}`.toLowerCase().includes("nifty");
-  });
+  const byCompany = useMemo(() => new Map(universe.map((c) => [c.id, c])), [universe]);
+
+  const visible = useMemo(() => {
+    const filtered = (labelQueue || []).filter((item) => {
+      if (!labelNiftyOnly) return true;
+      const ids = new Set(niftyMs?.nifty_extra_ids || []);
+      if (ids.size && item.company_id && ids.has(String(item.company_id))) return true;
+      return `${item.note || ""}`.toLowerCase().includes("nifty");
+    });
+    if (!sectorPrimaryFirst) return filtered;
+    return [...filtered].sort((a, b) => {
+      const ac = byCompany.get(a.company_id);
+      const bc = byCompany.get(b.company_id);
+      const aPrimary =
+        (ac?.metric_gap_count ?? 0) > 0 ||
+        (a.metric != null && ac?.primary_metric != null && a.metric === ac.primary_metric);
+      const bPrimary =
+        (bc?.metric_gap_count ?? 0) > 0 ||
+        (b.metric != null && bc?.primary_metric != null && b.metric === bc.primary_metric);
+      if (aPrimary !== bPrimary) return aPrimary ? -1 : 1;
+      return 0;
+    });
+  }, [labelQueue, labelNiftyOnly, niftyMs, sectorPrimaryFirst, byCompany]);
 
   return (
     <div className="panel desk-panel" data-testid="labeling-queue-panel">
@@ -92,6 +115,15 @@ export default function LabelingQueuePanel({ companyId, companyLabel }: Props) {
             company: companyLabel || companyId,
           })}
         </button>
+        <label className="label-queue__filter">
+          <input
+            type="checkbox"
+            checked={sectorPrimaryFirst}
+            onChange={(e) => setSectorPrimaryFirst(e.target.checked)}
+            data-testid="label-sector-primary-sort"
+          />{" "}
+          Sector-primary first
+        </label>
         <label className="label-queue__filter">
           <input
             type="checkbox"
@@ -152,7 +184,13 @@ export default function LabelingQueuePanel({ companyId, companyLabel }: Props) {
               ? t("ui.DeskPage.labeling.conflict")
               : item.kind === "guidance_drop_suggestion"
                 ? t("ui.DeskPage.labeling.drop")
-                : "";
+                : item.kind === "taxonomy_discovery"
+                  ? "Taxonomy discovery"
+                  : item.kind === "conditional_pending"
+                    ? "Conditional pending"
+                    : item.kind === "gril_track"
+                      ? "GRIL track review"
+                      : "";
           const statusNice =
             item.status === "in_progress"
               ? t("ui.DeskPage.labeling.statusInProgress")
@@ -164,6 +202,13 @@ export default function LabelingQueuePanel({ companyId, companyLabel }: Props) {
           return (
             <li key={item.id} className="label-queue__item" data-testid={`queue-item-${item.id}`}>
               <div className="label-queue__item-main">
+                {(byCompany.get(item.company_id)?.metric_gap_count ?? 0) > 0 ||
+                (item.metric &&
+                  byCompany.get(item.company_id)?.primary_metric === item.metric) ? (
+                  <span className="quality-badge" data-testid={`queue-sector-primary-${item.id}`}>
+                    Sector primary
+                  </span>
+                ) : null}
                 <div className="label-queue__item-title">
                   <strong>{item.company_name || item.company_id}</strong>
                   <span className="pill">{statusNice}</span>
@@ -180,6 +225,47 @@ export default function LabelingQueuePanel({ companyId, companyLabel }: Props) {
               </div>
               {item.status === "queued" || item.status === "in_progress" ? (
                 <div className="label-queue__item-actions">
+                  {(item.kind === "taxonomy_discovery" ||
+                    item.kind === "conditional_pending" ||
+                    item.kind === "gril_track") &&
+                  !item.h1_by ? (
+                    <button
+                      type="button"
+                      className="btn"
+                      data-testid={`queue-h1-${item.id}`}
+                      onClick={async () => {
+                        try {
+                          await patchLabelingQueue(item.id, undefined, { gril_stage: "h1" });
+                          await reload();
+                        } catch (e) {
+                          setMsg((e as Error).message);
+                        }
+                      }}
+                    >
+                      Confirm H1
+                    </button>
+                  ) : null}
+                  {(item.kind === "taxonomy_discovery" ||
+                    item.kind === "conditional_pending" ||
+                    item.kind === "gril_track") &&
+                  item.h1_by &&
+                  !item.h2_by ? (
+                    <button
+                      type="button"
+                      className="btn"
+                      data-testid={`queue-h2-${item.id}`}
+                      onClick={async () => {
+                        try {
+                          await patchLabelingQueue(item.id, undefined, { gril_stage: "h2" });
+                          await reload();
+                        } catch (e) {
+                          setMsg((e as Error).message);
+                        }
+                      }}
+                    >
+                      Confirm H2
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="btn-primary"

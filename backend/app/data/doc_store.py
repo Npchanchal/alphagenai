@@ -152,7 +152,14 @@ def _load() -> Dict[str, Any]:
             _DOCS = json.loads(path.read_text())
         else:
             _DOCS = {"documents": [], "versions": []}
-        if overlay is not None:
+        # Do not walk every doc on cold load — that blocked /api/meta for minutes
+        # on the EFS corpus. New upserts still call _externalise; a one-shot
+        # migrate can set INTELLENS_DOC_EXTERNALISE_ON_LOAD=1.
+        if overlay is not None and os.environ.get("INTELLENS_DOC_EXTERNALISE_ON_LOAD", "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+        ):
             moved = [_externalise(d) for d in _DOCS.get("documents") or []]
             if any(moved):
                 save()
@@ -372,6 +379,26 @@ def recent_filings(limit: int = 8) -> List[Dict[str, Any]]:
     rows = list(grouped.values())
     rows.sort(key=lambda d: str(d.get("date") or d.get("ingested_at") or ""), reverse=True)
     return [_meta(d) for d in rows[:cap]]
+
+
+def is_loaded() -> bool:
+    """True when documents.json is already in memory (safe for request-path counters)."""
+    return _DOCS is not None
+
+
+def document_count(*, include_rejected: bool = True) -> Optional[int]:
+    """Count without forcing a cold load of the corpus.
+
+    A first ``_load()`` on a large EFS store can take minutes and starve the API
+    worker. Homepage ``/api/meta`` must not trigger that; return ``None`` until
+    some other path has already loaded the store.
+    """
+    if _DOCS is None:
+        return None
+    rows = _DOCS.get("documents") or []
+    if include_rejected:
+        return len(rows)
+    return sum(1 for d in rows if d.get("review_status") != "rejected")
 
 
 def list_documents(

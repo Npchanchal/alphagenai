@@ -135,6 +135,7 @@ IR / filings / concalls
 
 - [`PRODUCT_DEFINITION.md`](PRODUCT_DEFINITION.md) — GCI MVP scope
 - [`BUSINESS_PLAN.md`](BUSINESS_PLAN.md) — GTM + monetization
+- [`SKU_SALES_SEQUENCE.md`](SKU_SALES_SEQUENCE.md) — 12-month land → expand → One-Stop + personas
 - [`customer/PRICING.md`](customer/PRICING.md) — seat + API tiers
 - [`customer/COMPLIANCE.md`](customer/COMPLIANCE.md) — SEBI posture
 - [`customer/skus/SIGHTS.md`](customer/skus/SIGHTS.md) — Sights one-pager

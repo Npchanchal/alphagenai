@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 from app.services import repository
 from app.services import research as research_svc
 from app.services.feature_flags import (
+    sights_advanced_enabled,
     sights_deep_dive_enabled,
     sights_enabled,
     sights_grid_enabled,
@@ -71,36 +72,48 @@ def expand_query_lexicon(query: str) -> str:
 
 
 def sights_meta() -> Dict[str, Any]:
-    return {
-        "product": "CiteAlpha Sights",
-        "sku_id": "sights",
-        "enabled": sights_enabled(),
-        "job": "Compare disclosures across Indian listed companies — themes, street context, field evidence, grids, deep dives",
-        "vertical": "India Equity Desk",
-        "ui": [
-            "/sights",
-            "/sights/themes",
-            "/sights/street",
-            "/sights/field",
-            "/sights/grid",
-            "/sights/deep-dive",
-            "/sights/fundamentals",
-            "/sights/settings",
-        ],
-        "flags": {
-            "SIGHTS": sights_enabled(),
-            "SIGHTS_DEEP_DIVE": sights_deep_dive_enabled(),
-            "SIGHTS_GRID": sights_grid_enabled(),
-            "SIGHTS_WEB_ASSIST": sights_web_assist_enabled(),
-        },
-        "brand_map": {
+    advanced = sights_advanced_enabled()
+    ui = ["/sights"]
+    brand_map: Dict[str, str] = {}
+    if advanced:
+        ui.extend(
+            [
+                "/sights/themes",
+                "/sights/street",
+                "/sights/field",
+                "/sights/grid",
+                "/sights/deep-dive",
+                "/sights/fundamentals",
+                "/sights/settings",
+            ]
+        )
+        brand_map = {
             "themes": "Delivery Themes",
             "deep_dive": "Deep Dive",
             "grid": "Compare Grid",
             "street": "Street Context",
             "field": "Field Evidence",
             "fundamentals": "Fundamentals Strip",
+        }
+    return {
+        "product": "CiteAlpha Sights",
+        "sku_id": "sights",
+        "enabled": sights_enabled(),
+        "job": (
+            "Compare disclosures across Indian listed companies — themes, street context, field evidence, grids, deep dives"
+            if advanced
+            else "Compare disclosures across Indian listed companies. Search and cite-only Ask live in Filing Search; cited workflows live in CiteAlpha Analyst."
+        ),
+        "vertical": "India Equity Desk",
+        "ui": ui,
+        "flags": {
+            "SIGHTS": sights_enabled(),
+            "SIGHTS_ADVANCED": advanced,
+            "SIGHTS_DEEP_DIVE": advanced and sights_deep_dive_enabled(),
+            "SIGHTS_GRID": advanced and sights_grid_enabled(),
+            "SIGHTS_WEB_ASSIST": sights_web_assist_enabled(),
         },
+        "brand_map": brand_map,
         "moved": {
             "search": "/research?scope=all",
             "ask": "/research?tab=chat&scope=all",
@@ -205,6 +218,8 @@ def delivery_themes(
     """Aggregate met/miss/drop/pending labels — not retail sentiment."""
     if not sights_enabled():
         return _refuse_disabled("Delivery Themes")
+    if not sights_advanced_enabled():
+        return _refuse_disabled("SIGHTS_ADVANCED")
     limit = max(1, min(int(limit), 200))
     by_label: Counter[str] = Counter()
     by_metric: Dict[str, Counter[str]] = defaultdict(Counter)
@@ -274,6 +289,8 @@ def street_context(company_id: str) -> Dict[str, Any]:
     """Street vs management guidance from public/licensed APIs — not broker notes."""
     if not sights_enabled():
         return _refuse_disabled("Street Context")
+    if not sights_advanced_enabled():
+        return _refuse_disabled("SIGHTS_ADVANCED")
     estimates = research_svc.consensus_estimates(company_id)
     search = research_svc.search_documents(
         "guidance outlook", company_id=company_id, limit=5
@@ -306,6 +323,8 @@ def field_evidence(company_id: str) -> Dict[str, Any]:
     """Hand-labeled outcomes + citation trail as primary-research substitute."""
     if not sights_enabled():
         return _refuse_disabled("Field Evidence")
+    if not sights_advanced_enabled():
+        return _refuse_disabled("SIGHTS_ADVANCED")
     from app.services.citations import list_company_citations
 
     detail = repository.get_company_gci(company_id)
@@ -356,6 +375,8 @@ def compare_grid(
 ) -> Dict[str, Any]:
     if not sights_enabled():
         return _refuse_disabled("Compare Grid")
+    if not sights_advanced_enabled():
+        return _refuse_disabled("SIGHTS_ADVANCED")
     if not sights_grid_enabled():
         return _refuse_disabled("SIGHTS_GRID")
     prompts = [p.strip() for p in prompts if p and p.strip()][:8]
@@ -397,6 +418,8 @@ def compare_grid(
 def deep_dive(topic: str, *, company_id: Optional[str] = None) -> Dict[str, Any]:
     if not sights_enabled():
         return _refuse_disabled("Deep Dive")
+    if not sights_advanced_enabled():
+        return _refuse_disabled("SIGHTS_ADVANCED")
     if not sights_deep_dive_enabled():
         return _refuse_disabled("SIGHTS_DEEP_DIVE")
     topic = (topic or "").strip()
@@ -478,6 +501,8 @@ def deep_dive(topic: str, *, company_id: Optional[str] = None) -> Dict[str, Any]
 def fundamentals_strip(company_id: str) -> Dict[str, Any]:
     if not sights_enabled():
         return _refuse_disabled("Fundamentals Strip")
+    if not sights_advanced_enabled():
+        return _refuse_disabled("SIGHTS_ADVANCED")
     snap = research_svc.company_snapshot(company_id)
     return {
         "product": "CiteAlpha Fundamentals Strip",

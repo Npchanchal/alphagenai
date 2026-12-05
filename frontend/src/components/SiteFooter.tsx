@@ -41,6 +41,7 @@ const WORKSPACE: FooterLink[] = [
 const LEARN: FooterLink[] = [
   { to: "/workflows", labelKey: "nav.workflows" },
   { to: "/methodology", labelKey: "footer.methodology" },
+  { to: "/methods", labelKey: "nav.methods" },
   { to: "/changelog", labelKey: "footer.changelog" },
   { to: "/blog", labelKey: "footer.blog" },
   { to: "/help", labelKey: "footer.help" },
