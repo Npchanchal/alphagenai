@@ -1125,6 +1125,42 @@ h3 {
   font-weight: 500;
 }
 
+.methods-matrix-scroll {
+  max-width: 100%;
+}
+
+.methods-matrix-table th.methods-matrix-method {
+  text-align: center;
+  border-bottom: 1px solid var(--border, #ddd);
+  white-space: nowrap;
+}
+
+.methods-matrix-table th.methods-matrix-year {
+  font-weight: 500;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.methods-matrix-table tr.row-selected td {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.multi-line-chart .compare-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.multi-line-chart .compare-legend .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
 .consent-banner {
   position: fixed;
   left: 50%;

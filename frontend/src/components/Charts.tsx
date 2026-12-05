@@ -413,3 +413,134 @@ export const FAMILY_COLORS: Record<string, string> = {
   volume: "#5c4d7a",
   sector: "#3d5a40",
 };
+
+/** Distinct strokes for method compare (up to six catalogue methods). */
+export const METHOD_LINE_COLORS = [
+  "#0b6b5f",
+  "#2a6f97",
+  "#8a5a12",
+  "#5c4d7a",
+  "#a33b2b",
+  "#3d5a40",
+];
+
+type MultiSeries = {
+  id: string;
+  name: string;
+  color?: string;
+  points: Point[];
+};
+
+type MultiLineChartProps = {
+  series: MultiSeries[];
+  height?: number;
+  yDomain?: [number, number];
+  ariaLabel?: string;
+};
+
+/** Several GCI series on one fiscal-year axis — used on Method compare. */
+export function MultiLineChart({
+  series,
+  height = 220,
+  yDomain = [0, 100],
+  ariaLabel,
+}: MultiLineChartProps) {
+  const { t } = useI18n();
+  const usable = series
+    .map((s) => ({
+      ...s,
+      pts: s.points.filter((p) => p.value != null) as { label: string; value: number }[],
+    }))
+    .filter((s) => s.pts.length >= 2);
+  if (usable.length === 0) {
+    return <p className="muted chart-empty">{t("ui.Charts.notEnoughPoints")}</p>;
+  }
+  const labels = usable[0].points.map((p) => p.label);
+  const n = Math.max(...usable.map((s) => s.pts.length), 2);
+  const padL = 36;
+  const padR = 12;
+  const padT = 12;
+  const padB = 28;
+  const w = 640;
+  const h = height;
+  const ymin = yDomain[0];
+  const ymax = yDomain[1];
+  const span = ymax - ymin || 1;
+  const innerW = w - padL - padR;
+  const innerH = h - padT - padB;
+  const xAt = (i: number, count: number) =>
+    padL + (count <= 1 ? innerW / 2 : (i / (count - 1)) * innerW);
+  const yAt = (v: number) => padT + (1 - (v - ymin) / span) * innerH;
+
+  return (
+    <div className="multi-line-chart" data-testid="methods-multi-chart">
+      <div className="compare-legend">
+        {usable.map((s, i) => (
+          <span key={s.id}>
+            <i
+              className="swatch"
+              style={{ background: s.color || METHOD_LINE_COLORS[i % METHOD_LINE_COLORS.length] }}
+            />{" "}
+            {s.name}
+          </span>
+        ))}
+      </div>
+      <svg
+        className="chart-svg"
+        viewBox={`0 0 ${w} ${h}`}
+        role="img"
+        aria-label={ariaLabel ?? t("ui.Charts.lineChart")}
+        preserveAspectRatio="xMidYMid meet"
+      >
+        {[0, 0.5, 1].map((tick) => {
+          const y = padT + tick * innerH;
+          const v = ymax - tick * span;
+          return (
+            <g key={tick}>
+              <line
+                x1={padL}
+                x2={w - padR}
+                y1={y}
+                y2={y}
+                stroke="var(--border, #ddd)"
+                strokeWidth="1"
+              />
+              <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="10" fill="var(--muted, #666)">
+                {Math.round(v)}
+              </text>
+            </g>
+          );
+        })}
+        {usable.map((s, si) => {
+          const color = s.color || METHOD_LINE_COLORS[si % METHOD_LINE_COLORS.length];
+          const coords = s.pts.map((p, i) => {
+            const labelIdx = labels.indexOf(p.label);
+            const x = xAt(labelIdx >= 0 ? labelIdx : i, labels.length || n);
+            return { ...p, x, y: yAt(p.value) };
+          });
+          const path = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x},${c.y}`).join(" ");
+          return (
+            <g key={s.id}>
+              <path d={path} fill="none" stroke={color} strokeWidth="2" />
+              {coords.map((c) => (
+                <circle key={`${s.id}-${c.label}`} cx={c.x} cy={c.y} r="3" fill={color} />
+              ))}
+            </g>
+          );
+        })}
+        {(labels.length ? labels : usable[0].pts.map((p) => p.label)).map((label, i, arr) => (
+          <text
+            key={label}
+            x={xAt(i, arr.length)}
+            y={h - 8}
+            textAnchor="middle"
+            fontSize="11"
+            fill="var(--muted, #666)"
+          >
+            {label}
+          </text>
+        ))}
+      </svg>
+    </div>
+  );
+}

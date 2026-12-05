@@ -5109,6 +5109,30 @@ export type MethodsCompareLabMethod = {
   params?: { key: string; label: string; help?: string }[];
 };
 
+export type MethodsCompareMatrixMethod = {
+  code: string;
+  name: string;
+  version: string;
+  label: string;
+  status: string;
+  algorithm_id: string;
+};
+
+export type MethodsCompareMatrixCompany = {
+  company_id: string;
+  ticker: string;
+  name: string;
+  sector?: string | null;
+  by_method: Record<string, Record<string, number | null>>;
+};
+
+export type MethodsCompareMatrix = {
+  years: string[];
+  methods: MethodsCompareMatrixMethod[];
+  companies: MethodsCompareMatrixCompany[];
+  note: string;
+};
+
 export type MethodsComparePayload = {
   catalogue: MethodsCompareCatalogueItem[];
   lab: {
@@ -5122,6 +5146,7 @@ export type MethodsComparePayload = {
     revision?: string;
     method_label: string | null;
   };
+  matrix?: MethodsCompareMatrix;
   note: string;
   lab_cta: string;
 };

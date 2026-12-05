@@ -3904,6 +3904,7 @@ def index_methods_compare() -> Dict[str, Any]:
         for m in g.GCI_METHODS
     ]
     lab = g.lab_catalogue()
+    matrix = g.methods_compare_matrix()
     return {
         "catalogue": catalogue,
         "lab": {
@@ -3917,6 +3918,7 @@ def index_methods_compare() -> Dict[str, Any]:
             "revision": g.ALGORITHM_REVISION,
             "method_label": g.method_label(g.algorithm_id()),
         },
+        "matrix": matrix,
         "note": (
             "Only the published method is the Guidance Credibility Index level. "
             "Catalogue alternatives and Method Lab rules are for comparison and research; "

@@ -1084,6 +1084,131 @@ def company_algorithm_options(
     }
 
 
+def method_headline_gci(
+    outcomes: Sequence[GuidanceOutcome],
+    method_code: str,
+    *,
+    audit_flags: Optional[Sequence[str]] = None,
+    core_kw: Optional[Dict[str, Any]] = None,
+) -> Optional[float]:
+    """One-shot company level for a catalogue method code (no storage)."""
+    code = str(method_code)
+    flags = list(audit_flags or [])
+    rows = list(outcomes)
+    if code == "classic":
+        return compute_company_gci(rows, version="v4", audit_flags=flags)
+    if code == "integrity":
+        return compute_integrity_detail(rows, audit_flags=flags).get("gci")
+    held = next((m for m in GCI_METHODS if m["code"] == code and m.get("ruleset")), None)
+    if held is None:
+        return None
+    kw = dict(core_kw or {})
+    kw["audit_flags"] = flags
+    detail = compute_core_detail(rows, ruleset=str(held["ruleset"]), **kw)
+    headline = detail.get("headline_gci")
+    if headline is None and detail.get("headline") == "quant":
+        headline = detail.get("quant_gci")
+    return headline
+
+
+def method_year_series(
+    outcomes: Sequence[GuidanceOutcome],
+    method_code: str,
+    years: Sequence[str],
+    *,
+    audit_flags: Optional[Sequence[str]] = None,
+    core_kw: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Optional[float]]:
+    """Cumulative GCI after each fiscal year for one method (comparison only)."""
+    year_set = set(years)
+    by_period: Dict[str, List[GuidanceOutcome]] = {}
+    for o in outcomes:
+        if o.period in year_set:
+            by_period.setdefault(o.period, []).append(o)
+    accumulated: List[GuidanceOutcome] = []
+    out: Dict[str, Optional[float]] = {}
+    for year in years:
+        accumulated.extend(by_period.get(year) or [])
+        if not accumulated:
+            out[year] = None
+            continue
+        out[year] = method_headline_gci(
+            accumulated, method_code, audit_flags=audit_flags, core_kw=core_kw
+        )
+    return out
+
+
+def methods_compare_matrix(
+    *,
+    max_years: int = 5,
+    min_years: int = 2,
+    company_limit: int = 20,
+) -> Dict[str, Any]:
+    """Stock × method × fiscal-year GCI for the public Method compare page.
+
+    Levels are research comparison only — never ranked or written to the ledger.
+    """
+    from app.data.seed import get_outcomes, list_companies
+    from app.jobs.validation_gates import core_inputs, _scored_companies
+    from app.services.changes import sort_periods
+
+    scored = _scored_companies()
+    names = {c["id"]: c for c in list_companies()}
+    candidates: List[Tuple[str, List[str]]] = []
+    for cid, rows in scored.items():
+        fy = sort_periods([p for p in {o.period for o in rows} if str(p).startswith("FY")])
+        if len(fy) >= min_years:
+            candidates.append((cid, fy[-max_years:]))
+    candidates.sort(key=lambda item: (-len(item[1]), (names.get(item[0]) or {}).get("ticker") or item[0]))
+    candidates = candidates[:company_limit]
+
+    # Anchor the five year columns to the deepest FY history (usually Infosys),
+    # so the table and chart show a real 5-year window rather than a sparse union.
+    deepest = candidates[0][1] if candidates else []
+    years = list(deepest)[-max_years:]
+    methods = [
+        {
+            "code": m["code"],
+            "name": m["name"],
+            "version": m["version"],
+            "label": method_label(str(m["algorithm_id"])),
+            "status": m["status"],
+            "algorithm_id": m["algorithm_id"],
+        }
+        for m in GCI_METHODS
+    ]
+    companies_out: List[Dict[str, Any]] = []
+    for cid, _fy in candidates:
+        meta = names.get(cid) or {}
+        rows = scored[cid]
+        kw = core_inputs(cid, rows)
+        outcomes = kw.pop("outcomes")
+        flags = kw.get("audit_flags") or []
+        by_method: Dict[str, Dict[str, Optional[float]]] = {}
+        for m in methods:
+            by_method[str(m["code"])] = method_year_series(
+                outcomes, str(m["code"]), years, audit_flags=flags, core_kw=kw
+            )
+        companies_out.append(
+            {
+                "company_id": cid,
+                "ticker": meta.get("ticker") or cid,
+                "name": meta.get("name") or cid,
+                "sector": meta.get("sector"),
+                "by_method": by_method,
+            }
+        )
+    return {
+        "years": years,
+        "methods": methods,
+        "companies": companies_out,
+        "note": (
+            "Comparison matrix only. Cumulative GCI after each fiscal year under each catalogue method. "
+            "Only the published method is the index level; nothing here is ranked or stored."
+        ),
+    }
+
+
 def integrity_row_score(
     metric: str,
     low: float,

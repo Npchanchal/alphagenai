@@ -35,6 +35,14 @@ def test_index_methods_catalogue_and_lab():
     assert body["lab"]["checks"]
     assert body["lab_cta"] == "/desk?tab=lab"
     assert "never stored" in body["note"].lower() or "never" in body["note"].lower()
+    matrix = body["matrix"]
+    assert len(matrix["years"]) == 5
+    assert matrix["years"][0].startswith("FY")
+    method_codes = [m["code"] for m in matrix["methods"]]
+    assert method_codes == ["integrity", "classic", "delivery", "core", "range", "draft"]
+    infy = next(c for c in matrix["companies"] if c["company_id"] == "infy")
+    assert infy["by_method"]["integrity"][matrix["years"][-1]] is not None
+    assert "comparison" in matrix["note"].lower()
 
 
 def test_method_feedback_catalogue_and_admin_list(monkeypatch):

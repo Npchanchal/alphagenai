@@ -1,6 +1,7 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import AbuseChallengeField from "../components/AbuseChallengeField";
+import { METHOD_LINE_COLORS, MultiLineChart } from "../components/Charts";
 import Disclaimer from "../components/Disclaimer";
 import Skeleton from "../components/Skeleton";
 import { useI18n } from "../i18n";
@@ -10,9 +11,11 @@ import {
   postMethodFeedback,
   type MethodsCompareCatalogueItem,
   type MethodsCompareLabMethod,
+  type MethodsCompareMatrix,
   type MethodsComparePayload,
 } from "../lib/api";
 import { LEGAL_ENTITY } from "../lib/legal";
+import { formatScore } from "../lib/score";
 
 type Target =
   | { kind: "catalogue"; code: string; label: string }
@@ -252,18 +255,141 @@ function LabCard({
   );
 }
 
+function MethodMatrix({
+  matrix,
+  chartCompanyId,
+  onChartCompany,
+}: {
+  matrix: MethodsCompareMatrix;
+  chartCompanyId: string;
+  onChartCompany: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const chartCompany =
+    matrix.companies.find((c) => c.company_id === chartCompanyId) || matrix.companies[0] || null;
+  const chartSeries = useMemo(() => {
+    if (!chartCompany) return [];
+    return matrix.methods.map((m, i) => ({
+      id: m.code,
+      name: m.label || `${m.name} (${m.version})`,
+      color: METHOD_LINE_COLORS[i % METHOD_LINE_COLORS.length],
+      points: matrix.years.map((year) => ({
+        label: year,
+        value: chartCompany.by_method[m.code]?.[year] ?? null,
+      })),
+    }));
+  }, [chartCompany, matrix.methods, matrix.years]);
+
+  if (matrix.companies.length === 0) {
+    return <p className="muted">{t("methods.matrix.empty")}</p>;
+  }
+
+  return (
+    <>
+      <div className="table-scroll methods-matrix-scroll" data-testid="methods-matrix-table">
+        <table className="table methods-matrix-table">
+          <thead>
+            <tr>
+              <th rowSpan={2}>{t("methods.matrix.company")}</th>
+              {matrix.methods.map((m) => (
+                <th key={m.code} colSpan={matrix.years.length} className="methods-matrix-method">
+                  {m.name}
+                  <span className="muted" style={{ fontWeight: 400 }}>
+                    {" "}
+                    ({m.version})
+                  </span>
+                </th>
+              ))}
+            </tr>
+            <tr>
+              {matrix.methods.map((m) =>
+                matrix.years.map((year) => (
+                  <th key={`${m.code}-${year}`} className="num methods-matrix-year">
+                    {year}
+                  </th>
+                )),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.companies.map((c) => (
+              <tr
+                key={c.company_id}
+                className={c.company_id === chartCompany?.company_id ? "row-selected" : undefined}
+              >
+                <td>
+                  <button
+                    type="button"
+                    className="linkish"
+                    data-testid={`methods-matrix-row-${c.company_id}`}
+                    onClick={() => onChartCompany(c.company_id)}
+                  >
+                    <strong>{c.ticker}</strong>
+                    <span className="muted"> · {c.name}</span>
+                  </button>
+                </td>
+                {matrix.methods.map((m) =>
+                  matrix.years.map((year) => (
+                    <td key={`${c.company_id}-${m.code}-${year}`} className="num mono">
+                      {formatScore(c.by_method[m.code]?.[year] ?? null)}
+                    </td>
+                  )),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="panel" data-testid="methods-matrix-chart" style={{ marginTop: 16 }}>
+        <div className="panel-head" style={{ alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <h3 style={{ margin: 0 }}>{t("methods.matrix.chartTitle")}</h3>
+          <label className="muted" style={{ fontSize: 13 }}>
+            Stock{" "}
+            <select
+              value={chartCompany?.company_id || ""}
+              onChange={(e) => onChartCompany(e.target.value)}
+              data-testid="methods-matrix-chart-company"
+            >
+              {matrix.companies.map((c) => (
+                <option key={c.company_id} value={c.company_id}>
+                  {c.ticker} — {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="muted" style={{ marginTop: 0 }}>
+          {t("methods.matrix.chartLede")}
+        </p>
+        <MultiLineChart
+          series={chartSeries}
+          ariaLabel={`GCI by method for ${chartCompany?.ticker || "selected stock"}`}
+        />
+      </div>
+    </>
+  );
+}
+
 /** Public Method compare: catalogue + Method Lab research rules + guest comments to admin. */
 export default function MethodsComparePage() {
   const { t } = useI18n();
   const [data, setData] = useState<MethodsComparePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [chartCompanyId, setChartCompanyId] = useState("infy");
 
   useEffect(() => {
     let cancelled = false;
     void fetchMethodsCompare()
       .then((payload) => {
-        if (!cancelled) setData(payload);
+        if (!cancelled) {
+          setData(payload);
+          const ids = payload.matrix?.companies.map((c) => c.company_id) || [];
+          if (ids.length && !ids.includes(chartCompanyId)) {
+            setChartCompanyId(ids.includes("infy") ? "infy" : ids[0]);
+          }
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : t("methods.loadError"));
@@ -271,6 +397,7 @@ export default function MethodsComparePage() {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
 
   function toggle(key: string) {
@@ -299,6 +426,23 @@ export default function MethodsComparePage() {
             </p>
             <p className="muted">{t("methods.published.hint")}</p>
           </div>
+
+          {data.matrix ? (
+            <div className="panel" data-testid="methods-matrix">
+              <h2 style={{ marginTop: 0 }}>{t("methods.matrix.title")}</h2>
+              <p className="muted">{t("methods.matrix.lede")}</p>
+              {data.matrix.note ? (
+                <aside className="disclaimer" role="note">
+                  {data.matrix.note}
+                </aside>
+              ) : null}
+              <MethodMatrix
+                matrix={data.matrix}
+                chartCompanyId={chartCompanyId}
+                onChartCompany={setChartCompanyId}
+              />
+            </div>
+          ) : null}
 
           <h2>{t("methods.catalogue.title")}</h2>
           <p className="muted">{t("methods.catalogue.lede")}</p>
