@@ -1129,16 +1129,39 @@ h3 {
   max-width: 100%;
 }
 
-.methods-matrix-table th.methods-matrix-method {
-  text-align: center;
-  border-bottom: 1px solid var(--border, #ddd);
-  white-space: nowrap;
-}
-
-.methods-matrix-table th.methods-matrix-year {
+.methods-matrix-table th.methods-matrix-year,
+.methods-matrix-table th.methods-matrix-path {
   font-weight: 500;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.methods-matrix-table td.methods-matrix-company {
+  vertical-align: top;
+  white-space: nowrap;
+  border-right: 1px solid var(--border, #e6e6e6);
+}
+
+.methods-matrix-table .methods-matrix-company-name {
+  display: inline;
+}
+
+.methods-matrix-table td.methods-matrix-method-cell {
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.methods-matrix-table .methods-matrix-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.methods-matrix-table td.methods-matrix-path-cell {
+  min-width: 104px;
+  vertical-align: middle;
 }
 
 .methods-matrix-table tr.row-selected td {

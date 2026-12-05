@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import AbuseChallengeField from "../components/AbuseChallengeField";
-import { METHOD_LINE_COLORS, MultiLineChart } from "../components/Charts";
+import { METHOD_LINE_COLORS, MultiLineChart, Sparkline } from "../components/Charts";
 import Disclaimer from "../components/Disclaimer";
 import Skeleton from "../components/Skeleton";
 import { useI18n } from "../i18n";
@@ -290,53 +290,57 @@ function MethodMatrix({
         <table className="table methods-matrix-table">
           <thead>
             <tr>
-              <th rowSpan={2}>{t("methods.matrix.company")}</th>
-              {matrix.methods.map((m) => (
-                <th key={m.code} colSpan={matrix.years.length} className="methods-matrix-method">
-                  {m.name}
-                  <span className="muted" style={{ fontWeight: 400 }}>
-                    {" "}
-                    ({m.version})
-                  </span>
+              <th>{t("methods.matrix.company")}</th>
+              <th>{t("methods.matrix.method")}</th>
+              {matrix.years.map((year) => (
+                <th key={year} className="num methods-matrix-year">
+                  {year}
                 </th>
               ))}
-            </tr>
-            <tr>
-              {matrix.methods.map((m) =>
-                matrix.years.map((year) => (
-                  <th key={`${m.code}-${year}`} className="num methods-matrix-year">
-                    {year}
-                  </th>
-                )),
-              )}
+              <th className="methods-matrix-path">{t("methods.matrix.path")}</th>
             </tr>
           </thead>
           <tbody>
-            {matrix.companies.map((c) => (
-              <tr
-                key={c.company_id}
-                className={c.company_id === chartCompany?.company_id ? "row-selected" : undefined}
-              >
-                <td>
-                  <button
-                    type="button"
-                    className="linkish"
-                    data-testid={`methods-matrix-row-${c.company_id}`}
-                    onClick={() => onChartCompany(c.company_id)}
+            {matrix.companies.map((c) =>
+              matrix.methods.map((m, mi) => {
+                const yearValues = matrix.years.map((year) => c.by_method[m.code]?.[year] ?? null);
+                const color = METHOD_LINE_COLORS[mi % METHOD_LINE_COLORS.length];
+                const selected = c.company_id === chartCompany?.company_id;
+                return (
+                  <tr
+                    key={`${c.company_id}-${m.code}`}
+                    className={selected ? "row-selected" : undefined}
+                    data-testid={mi === 0 ? `methods-matrix-row-${c.company_id}` : undefined}
                   >
-                    <strong>{c.ticker}</strong>
-                    <span className="muted"> · {c.name}</span>
-                  </button>
-                </td>
-                {matrix.methods.map((m) =>
-                  matrix.years.map((year) => (
-                    <td key={`${c.company_id}-${m.code}-${year}`} className="num mono">
-                      {formatScore(c.by_method[m.code]?.[year] ?? null)}
+                    {mi === 0 ? (
+                      <td rowSpan={matrix.methods.length} className="methods-matrix-company">
+                        <button
+                          type="button"
+                          className="linkish"
+                          onClick={() => onChartCompany(c.company_id)}
+                        >
+                          <strong>{c.ticker}</strong>
+                          <span className="muted methods-matrix-company-name"> · {c.name}</span>
+                        </button>
+                      </td>
+                    ) : null}
+                    <td className="methods-matrix-method-cell">
+                      <span className="methods-matrix-swatch" style={{ background: color }} aria-hidden />
+                      {m.name}
+                      <span className="muted"> ({m.version})</span>
                     </td>
-                  )),
-                )}
-              </tr>
-            ))}
+                    {matrix.years.map((year, yi) => (
+                      <td key={`${c.company_id}-${m.code}-${year}`} className="num mono">
+                        {formatScore(yearValues[yi])}
+                      </td>
+                    ))}
+                    <td className="methods-matrix-path-cell">
+                      <Sparkline values={yearValues} color={color} width={96} height={28} />
+                    </td>
+                  </tr>
+                );
+              }),
+            )}
           </tbody>
         </table>
       </div>
