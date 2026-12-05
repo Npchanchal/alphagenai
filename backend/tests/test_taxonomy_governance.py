@@ -64,8 +64,9 @@ def test_formalisation_payload_on_catalog_row():
     assert row["formalisation"]["reconciliation"]
 
 
-def test_qual_composite_approved_integrity_still_published():
+def test_qual_composite_approved_integrity_still_published(monkeypatch):
     assert QUAL_COMPOSITE_PUBLISH_APPROVED is True
+    monkeypatch.delenv("INTELLENS_GRIL_EXTENDED", raising=False)
     assert gril_extended_enabled() is False
     guard = tg.publish_path_gril_safe()
     assert guard["ok"] is True
@@ -73,6 +74,11 @@ def test_qual_composite_approved_integrity_still_published():
     assert guard["qual_composite_is_shadow"] is False
     # Published customer headline stays Integrity until CORE_ENGINE_APPROVED.
     assert algorithm_id() == "gci_integrity_v1"
+
+    monkeypatch.setenv("INTELLENS_GRIL_EXTENDED", "1")
+    guard_on = tg.publish_path_gril_safe()
+    assert guard_on["ok"] is True
+    assert guard_on["gril_extended_on_publish_path"] is True
 
 
 def test_formula_signoff_and_quarterly_review(tmp_path):

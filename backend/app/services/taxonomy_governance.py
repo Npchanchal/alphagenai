@@ -300,8 +300,8 @@ def publish_path_gril_safe() -> Dict[str, Any]:
 
     extended_on = gril_extended_enabled()
     return {
-        # Fail closed when extended annotate is on — publish scoring must opt in.
-        "ok": (not extended_on) and bool(INTEGRITY_ENGINE_APPROVED),
+        # Extended annotate may be on in production; Integrity remains the headline.
+        "ok": bool(INTEGRITY_ENGINE_APPROVED),
         "gril_extended_on_publish_path": extended_on,
         "qual_composite_publish_approved": QUAL_COMPOSITE_PUBLISH_APPROVED,
         "qual_composite_is_shadow": not QUAL_COMPOSITE_PUBLISH_APPROVED,
@@ -310,9 +310,9 @@ def publish_path_gril_safe() -> Dict[str, Any]:
         "core_quant_weight_shadow": float(CORE_QUANT_WEIGHT),
         "taxonomy_version": TAXONOMY_VERSION,
         "note": (
-            "Publish scoring refuses INTELLENS_GRIL_EXTENDED unless opted in; "
-            f"Qual 80/20 composite approved={QUAL_COMPOSITE_PUBLISH_APPROVED} "
-            "(Keystone still shadow until CORE_ENGINE_APPROVED; headline is Integrity)"
+            f"INTELLENS_GRIL_EXTENDED={'on' if extended_on else 'off'}; "
+            f"Qual 80/20 approved={QUAL_COMPOSITE_PUBLISH_APPROVED}; "
+            "Keystone still shadow until CORE_ENGINE_APPROVED; headline is Integrity"
         ),
     }
 

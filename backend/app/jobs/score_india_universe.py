@@ -20,21 +20,20 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument(
         "--allow-gril-extended",
         action="store_true",
-        help="Refuse by default when INTELLENS_GRIL_EXTENDED=1 on the publish path",
+        help="Deprecated: GRIL extended may run with scoring; Integrity stays the headline",
     )
     args = p.parse_args(argv)
     from app.services.taxonomy_governance import publish_path_gril_safe
 
     guard = publish_path_gril_safe()
-    if not guard.get("ok") and not args.allow_gril_extended:
+    if not guard.get("ok"):
         print(
             json.dumps(
                 {
                     "ok": False,
                     "error": "publish_path_gril_unsafe",
                     "guard": guard,
-                    "hint": "Unset INTELLENS_GRIL_EXTENDED for production scoring, "
-                    "or pass --allow-gril-extended after methodology review",
+                    "hint": "Published Integrity engine must be approved before scoring",
                 },
                 indent=2,
             )

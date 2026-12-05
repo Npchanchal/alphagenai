@@ -98,6 +98,7 @@ Partners are **not** on this path except optional Bedrock ops help (below).
 | N19 | Bedrock compare readiness (`extract_model_compare ready`) | **Done** (run still owner quota) |
 | N20 | Admin System UI links + Run for the five GRIL CLI jobs (`/admin?section=system#gril-ops`) | **Done** |
 | N21 | Organisation GRIL page (`/org/gril`) — taxonomy, queue, formalisation, ops | **Done** |
+| N22 | Production `INTELLENS_GRIL_EXTENDED=1` on ECS task (AWS `main.tf`) | **Done** |
 
 ### Bedrock (CloudThat optional — only if blocked)
 
@@ -119,6 +120,7 @@ Partners are **not** on this path except optional Bedrock ops help (below).
 
 | Date | Change |
 |---|---|
+| 2026-12-05 | **N22:** Production ECS sets `INTELLENS_GRIL_EXTENDED=1` (and `INTELLENS_GRIL=1`). Publish-path guard no longer blocks scoring when extended is on; Integrity stays headline. |
 | 2026-12-05 | **N21:** Organisation GRIL page at `/org/gril` (taxonomy, formalisation, discovery queue, ops). Linked from Organisation menu, Workspace nav, Labeling, org summary. |
 | 2026-12-05 | **N14 flip:** `QUAL_COMPOSITE_PUBLISH_APPROVED = True` (local + production). Changelog recorded; **published Integrity levels unchanged**; Keystone remains shadow. |
 | 2026-12-05 | **N12–N19:** Section 5 catalog fill (flag-gated) + formalisation fields; taxonomy governance (sign-off, quarterly review, retirement, retro-identify); publish-path guard; Qual 80/20 lock; golden `gril_eval`; `gril_ops` sweep/baseline; `extract_model_compare ready`. **Published levels unchanged; extended off; Qual composite shadow.** |

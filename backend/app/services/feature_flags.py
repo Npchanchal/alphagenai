@@ -116,12 +116,11 @@ def gril_core_enabled() -> bool:
 
 
 def gril_extended_enabled() -> bool:
-    """Optional GRIL for customers who want the full layer: Direct/Indirect classes, formula
-    links on every row, Narrative Only capture on extract, and extended catalog metrics.
+    """Optional GRIL full layer: Direct/Indirect, formula links, Narrative Only, extended metrics.
 
-    Off by default for the **publish / extract job path**. Set ``INTELLENS_GRIL_EXTENDED=1``
-    only on pilot/desk deploys after review — never flip production Snapshot without
-    methodology review (PLAN_GRIL N10). Org entitlement ``gril_extended`` gates UI only.
+    Default off in code. Production ECS sets ``INTELLENS_GRIL_EXTENDED=1`` (PLAN_GRIL N22).
+    Annotates extracts and outcomes; does not flip the published Integrity headline.
+    Org entitlement ``gril_extended`` gates UI-only fields when the env flag is off.
     """
     return gril_core_enabled() and _flag("INTELLENS_GRIL_EXTENDED", False)
 

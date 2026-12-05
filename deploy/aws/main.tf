@@ -728,7 +728,11 @@ resource "aws_ecs_task_definition" "app" {
           # overnight (CPU pegged). Re-enable on a separate worker task.
           { name = "INTELLENS_GUIDANCE_REVIEW", value = "0" },
           # Homepage meta rebuild scores every company; keep it warm longer.
-          { name = "META_CACHE_SECONDS", value = "300" }
+          { name = "META_CACHE_SECONDS", value = "300" },
+          # GRIL: needed gate on; extended layer on (Direct/Indirect, formula links,
+          # §5 metrics, Discovery). Annotate only — does not flip published Integrity.
+          { name = "INTELLENS_GRIL", value = "1" },
+          { name = "INTELLENS_GRIL_EXTENDED", value = "1" }
         ],
         var.enable_auth_efs && var.use_db_auth ? [
           { name = "INTELLENS_DATA_DIR", value = "/data/citealpha" },
