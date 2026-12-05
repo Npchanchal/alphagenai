@@ -331,6 +331,46 @@ export const GLOSSARY: Record<string, GlossaryTerm> = {
     term: "Trust Center",
     tip: "Security, legal and citation practices for procurement teams, with live configuration status rather than marketing claims.",
   },
+  stack_bias: {
+    id: "stack_bias",
+    term: "Guidance Bias",
+    tip: "Average signed miss versus the guided band. High readings lean toward beats; low toward misses. Preview companion — never part of a published GCI.",
+  },
+  stack_setting: {
+    id: "stack_setting",
+    term: "Guidance Setting",
+    tip: "How wide the guided ranges are and how often results clear them by a wide margin versus peers. Preview companion — not blended into GCI.",
+  },
+  stack_rev_disc: {
+    id: "stack_rev_disc",
+    term: "Revision Discipline",
+    tip: "Share of closed figures that were never revised toward a weaker figure before results. Walk-downs show up here. Preview companion.",
+  },
+  stack_visibility: {
+    id: "stack_visibility",
+    term: "Guidance Visibility",
+    tip: "When guidance was given relative to results — timing and presence of quantified guidance. Preview companion — not a delivery score.",
+  },
+  stack_qual: {
+    id: "stack_qual",
+    term: "Commitment Delivery (Qual)",
+    tip: "Whether qualitative commitments were delivered on time. Shown beside GCI; not blended into the published level on Method compare.",
+  },
+  stack_diagnosis: {
+    id: "stack_diagnosis",
+    term: "Integrity diagnosis",
+    tip: "Pattern ids (A1 sandbag, A2 over-promise, A3 empty ranges, B1 walk-down, and so on) read from the Integrity Stack. They never move the headline GCI.",
+  },
+  stack_flags: {
+    id: "stack_flags",
+    term: "Audit flags W / R / D",
+    tip: "Analyst-set deductions on GCI Verity: Withdrawal −15, Restatement −15, Definition shift −10. A dash means that flag is not set.",
+  },
+  stack_coverage: {
+    id: "stack_coverage",
+    term: "Silence / Coverage",
+    tip: "Why there is no published GCI, or a continuity/silence note when scored. Coverage is not a miss and is not scored as delivery.",
+  },
 };
 
 export const HELP_SECTIONS: { title: string; ids: string[] }[] = [
@@ -373,6 +413,19 @@ export const HELP_SECTIONS: { title: string; ids: string[] }[] = [
       "thread",
       "gci_parameter",
       "source_policy",
+    ],
+  },
+  {
+    title: "Integrity Stack (Method compare)",
+    ids: [
+      "stack_bias",
+      "stack_setting",
+      "stack_rev_disc",
+      "stack_visibility",
+      "stack_qual",
+      "stack_diagnosis",
+      "stack_flags",
+      "stack_coverage",
     ],
   },
   {

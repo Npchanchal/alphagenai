@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import AbuseChallengeField from "../components/AbuseChallengeField";
 import { METHOD_LINE_COLORS, MultiLineChart, Sparkline } from "../components/Charts";
 import Disclaimer from "../components/Disclaimer";
+import InfoTip from "../components/InfoTip";
 import Skeleton from "../components/Skeleton";
 import { useI18n } from "../i18n";
 import {
@@ -23,12 +24,13 @@ const STACK_COMPANION_COLS: Array<{
   key: keyof Pick<MethodsStackReading, "bias" | "setting" | "rev_disc" | "visibility" | "qual">;
   labelKey: string;
   titleKey: string;
+  tipId: string;
 }> = [
-  { key: "bias", labelKey: "methods.matrix.stack.bias", titleKey: "methods.matrix.stack.biasTitle" },
-  { key: "setting", labelKey: "methods.matrix.stack.setting", titleKey: "methods.matrix.stack.settingTitle" },
-  { key: "rev_disc", labelKey: "methods.matrix.stack.revDisc", titleKey: "methods.matrix.stack.revDiscTitle" },
-  { key: "visibility", labelKey: "methods.matrix.stack.visibility", titleKey: "methods.matrix.stack.visibilityTitle" },
-  { key: "qual", labelKey: "methods.matrix.stack.qual", titleKey: "methods.matrix.stack.qualTitle" },
+  { key: "bias", labelKey: "methods.matrix.stack.bias", titleKey: "methods.matrix.stack.biasTitle", tipId: "stack_bias" },
+  { key: "setting", labelKey: "methods.matrix.stack.setting", titleKey: "methods.matrix.stack.settingTitle", tipId: "stack_setting" },
+  { key: "rev_disc", labelKey: "methods.matrix.stack.revDisc", titleKey: "methods.matrix.stack.revDiscTitle", tipId: "stack_rev_disc" },
+  { key: "visibility", labelKey: "methods.matrix.stack.visibility", titleKey: "methods.matrix.stack.visibilityTitle", tipId: "stack_visibility" },
+  { key: "qual", labelKey: "methods.matrix.stack.qual", titleKey: "methods.matrix.stack.qualTitle", tipId: "stack_qual" },
 ];
 
 function formatCompanionCell(cell: MethodsStackCompanionCell | undefined): string {
@@ -382,17 +384,25 @@ function MethodMatrix({
               <th className="methods-matrix-path">{t("methods.matrix.path")}</th>
               {STACK_COMPANION_COLS.map((col) => (
                 <th key={col.key} className="num methods-matrix-stack-head" title={t(col.titleKey)}>
-                  {t(col.labelKey)}
+                  <span className="methods-matrix-stack-label">
+                    {t(col.labelKey)} <InfoTip termId={col.tipId} />
+                  </span>
                 </th>
               ))}
               <th className="methods-matrix-stack-head" title={t("methods.matrix.stack.diagnosisTitle")}>
-                {t("methods.matrix.stack.diagnosis")}
+                <span className="methods-matrix-stack-label">
+                  {t("methods.matrix.stack.diagnosis")} <InfoTip termId="stack_diagnosis" />
+                </span>
               </th>
               <th className="methods-matrix-stack-head" title={t("methods.matrix.stack.flagsTitle")}>
-                {t("methods.matrix.stack.flags")}
+                <span className="methods-matrix-stack-label">
+                  {t("methods.matrix.stack.flags")} <InfoTip termId="stack_flags" />
+                </span>
               </th>
               <th className="methods-matrix-stack-head" title={t("methods.matrix.stack.coverageTitle")}>
-                {t("methods.matrix.stack.coverage")}
+                <span className="methods-matrix-stack-label">
+                  {t("methods.matrix.stack.coverage")} <InfoTip termId="stack_coverage" />
+                </span>
               </th>
             </tr>
           </thead>

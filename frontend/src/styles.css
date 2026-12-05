@@ -1176,6 +1176,20 @@ h3 {
   vertical-align: bottom;
 }
 
+.methods-matrix-table .methods-matrix-stack-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  white-space: nowrap;
+}
+
+.methods-matrix-table .methods-matrix-stack-label .info-tip-btn {
+  font-size: 0.7em;
+  width: 1.1em;
+  height: 1.1em;
+  line-height: 1;
+}
+
 .methods-matrix-table td.methods-matrix-stack-cell {
   vertical-align: middle;
   max-width: 9rem;
