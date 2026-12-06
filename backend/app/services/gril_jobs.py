@@ -66,6 +66,8 @@ def _run_gril_eval() -> Dict[str, Any]:
     from app.jobs import gril_eval
 
     cases = Path(gril_eval.DEFAULT_CASES)
+    if not cases.is_file():
+        raise FileNotFoundError(f"GRIL golden cases missing at {cases}")
     report = gril_eval.evaluate_cases(gril_eval._load_cases(cases))
     report["command"] = "python -m app.jobs.gril_eval"
     return report

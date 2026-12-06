@@ -16,7 +16,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-DEFAULT_CASES = Path(__file__).resolve().parents[2] / "tests" / "golden" / "gril_cases.json"
+# Shipped under app/ so production images (COPY app only; tests/ dockerignored) can run.
+DEFAULT_CASES = Path(__file__).resolve().parents[1] / "data" / "golden" / "gril_cases.json"
 
 
 def _load_cases(path: Path) -> List[Dict[str, Any]]:

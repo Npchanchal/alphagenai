@@ -93,7 +93,7 @@ Partners are **not** on this path except optional Bedrock ops help (below).
 | N14 | Qual 80/20 composite weights — `QUAL_COMPOSITE_PUBLISH_APPROVED = True` (local + production); published headline remains Integrity; Keystone still shadow until `CORE_ENGINE_APPROVED` | **Done** 2026-12-05 (changelog; no level moves) |
 | N15 | Publish-path guard: `score_india_universe` refuses `INTELLENS_GRIL_EXTENDED=1` unless `--allow-gril-extended` | **Done** |
 | N16 | Ops governance: formula sign-off, quarterly review, 8q retirement scan, retro-identify (`taxonomy_governance`) | **Done** |
-| N17 | Golden eval job (`gril_eval`) — 95/90/98 targets on `tests/golden/gril_cases.json` | **Done** |
+| N17 | Golden eval job (`gril_eval`) — 95/90/98 targets on `app/data/golden/gril_cases.json` | **Done** |
 | N18 | Weekly no-detection sweep + cost/latency baseline (`gril_ops`) | **Done** |
 | N19 | Bedrock compare readiness (`extract_model_compare ready`) | **Done** (run still owner quota) |
 | N20 | Admin System UI links + Run for the five GRIL CLI jobs (`/admin?section=system#gril-ops`) | **Done** |

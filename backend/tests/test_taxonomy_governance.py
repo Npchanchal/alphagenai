@@ -123,7 +123,7 @@ def test_classify_new_section5_levels():
 
 
 def test_gril_eval_golden_meets_targets():
-    cases_path = Path(__file__).parent / "golden" / "gril_cases.json"
+    cases_path = Path(gril_eval.DEFAULT_CASES)
     report = gril_eval.evaluate_cases(json.loads(cases_path.read_text())["cases"])
     assert report["pass"]["recall"] is True
     assert report["pass"]["precision"] is True

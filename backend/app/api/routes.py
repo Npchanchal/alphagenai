@@ -4799,6 +4799,8 @@ def admin_portal_gril_run(
         return gril_jobs.run_job(job_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @router.get("/api/admin/portal/filings")
