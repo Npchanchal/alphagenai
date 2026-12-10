@@ -4300,6 +4300,69 @@ h2 .info-tip {
   font-size: 0.85rem;
 }
 
+
+.mgmt-group-score {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  padding: 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+
+@media (max-width: 719px) {
+  .mgmt-group-score {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mgmt-group-score .score-large {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.mgmt-director-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.mgmt-position-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent-soft) 70%, transparent);
+}
+
+.mgmt-param-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.mgmt-param-chip {
+  font-size: 0.75rem;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted, #666);
+}
+
+.mgmt-director-empty {
+  opacity: 0.72;
+}
+
+.score-inline {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
 .help-search {
   margin: 0 0 16px;
   max-width: 320px;

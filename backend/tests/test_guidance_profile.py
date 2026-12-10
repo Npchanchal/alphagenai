@@ -281,7 +281,20 @@ def test_companions_do_not_move_gci():
     assert compute_gci_v3_detail(rows, version="v4").gci == before
 
 
-from app.services.guidance_profile import management_dossier, speaker_records  # noqa: E402
+from app.services.guidance_profile import (  # noqa: E402
+    director_group_score,
+    key_director_roster,
+    management_dossier,
+    parse_speaker,
+    speaker_records,
+)
+
+
+def test_parse_speaker_extracts_position_and_name():
+    assert parse_speaker("CFO")["position_id"] == "cfo" and parse_speaker("CFO")["name"] is None
+    assert parse_speaker("Salil Parekh, CEO")["name"] == "Salil Parekh"
+    assert parse_speaker("Salil Parekh, CEO")["position_id"] == "ceo"
+    assert parse_speaker("Nandan Nilekani, Chairman")["position_id"] == "chair"
 
 
 def test_speaker_records_group_roles():
@@ -291,10 +304,16 @@ def test_speaker_records_group_roles():
         _replace(_row("FY24", "revenue_growth_pct", 5.0, 7.0, 2.0), speaker="CEO"),
     ]
     speakers = speaker_records(rows)
-    by_key = {s["speaker"]: s for s in speakers}
-    assert by_key["CFO"]["closed_figures"] == 2 and by_key["CFO"]["exceeded"] == 2
-    assert by_key["CEO"]["missed"] == 1
+    by_pos = {s["position_id"]: s for s in speakers}
+    assert by_pos["cfo"]["closed_figures"] == 2 and by_pos["cfo"]["exceeded"] == 2
+    assert by_pos["ceo"]["missed"] == 1
+    assert by_pos["cfo"]["member_score"] is not None
+    assert by_pos["cfo"]["parameters"]["sets_guidance"] is True
     assert all(s["part_of_gci"] is False for s in speakers)
+    roster = key_director_roster(speakers)
+    assert {m["position_id"] for m in roster} >= {"ceo", "cfo", "md", "chair"}
+    group = director_group_score(speakers)
+    assert group["group_score"] is not None and group["part_of_gci"] is False
 
 
 def test_management_dossier_does_not_move_gci():
@@ -306,6 +325,8 @@ def test_management_dossier_does_not_move_gci():
     body = management_dossier(rows, as_of="2026-01-01", gci=before)
     assert body["part_of_gci"] is False
     assert body["charts"]["delivery_timeline"]
+    assert body["directors_group"]["part_of_gci"] is False
+    assert any(d["position_id"] == "cfo" for d in body["directors"])
     assert len(body["companions"]["indexes"]) == len(COMPANION_IDS)
     assert compute_gci_v3_detail(rows, version="v4").gci == before
 
@@ -316,11 +337,17 @@ def test_management_dossier_api():
     assert body["company_id"] == "infy"
     assert body["part_of_gci"] is False
     assert "speakers" in body and "charts" in body
+    assert "directors" in body and "directors_group" in body
+    assert body["directors_group"]["part_of_gci"] is False
+    cfo = next(d for d in body["directors"] if d["position_id"] == "cfo")
+    assert cfo["parameters"]["group_weight"] == 0.9
+    assert cfo["member_score"] is not None
     assert set(body["charts"]) >= {
         "delivery_timeline",
         "surprise_series",
         "metric_delivery",
         "companion_bars",
+        "member_scores",
         "revision_direction",
         "results_vs_range",
     }

@@ -1373,8 +1373,25 @@ export function fetchCompanionIndexes(companyId: string): Promise<CompanionIndex
   return getJson(`/api/v1/index/companions/${encodeURIComponent(companyId)}`, { headers: authHeaders() });
 }
 
+export type DirectorPositionParameters = {
+  position_id: string;
+  position: string;
+  position_label: string;
+  group_weight: number;
+  guidance_authority: number;
+  sets_guidance: boolean;
+  board_role: boolean;
+  kmp: boolean;
+};
+
 export type ManagementSpeaker = {
   speaker: string;
+  name?: string | null;
+  position_id?: string;
+  position?: string;
+  position_label?: string;
+  parameters?: DirectorPositionParameters;
+  member_score?: number | null;
   closed_figures: number;
   exceeded: number;
   met: number;
@@ -1383,7 +1400,17 @@ export type ManagementSpeaker = {
   periods: string[];
   metrics: string[];
   sentence: string;
+  attributed?: boolean;
   part_of_gci: boolean;
+};
+
+export type DirectorsGroup = {
+  group_score: number | null;
+  members_scored: number;
+  weight_sum: number;
+  sentence: string;
+  part_of_gci: boolean;
+  note: string;
 };
 
 export type ManagementDossier = {
@@ -1402,6 +1429,8 @@ export type ManagementDossier = {
   part_of_gci: boolean;
   note: string;
   speakers: ManagementSpeaker[];
+  directors?: ManagementSpeaker[];
+  directors_group?: DirectorsGroup;
   delivery_mix: {
     exceeded: number;
     met: number;
@@ -1445,6 +1474,12 @@ export type ManagementDossier = {
       name: string;
       value: number | null;
       rows?: number;
+    }>;
+    member_scores?: Array<{
+      label: string;
+      value: number | null;
+      position?: string;
+      group_weight?: number;
     }>;
     revision_direction: {
       toward_weaker: number;

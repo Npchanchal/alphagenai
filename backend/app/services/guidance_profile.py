@@ -1121,33 +1121,253 @@ def guidance_profile(outcomes: Sequence[GuidanceOutcome], *, market_id: str = "I
 
 # ── Management dossier (descriptive; never feeds GCI) ───────────────────────
 
+#: Key board / KMP seats shown even when no attributed figures yet.
+KEY_DIRECTOR_POSITIONS = ("ceo", "cfo", "md", "chair")
 
-def _speaker_key(raw: Optional[str]) -> str:
+#: Position → parameters used for member weight and group blend. Never feeds GCI.
+POSITION_CATALOG: Dict[str, Dict[str, Any]] = {
+    "ceo": {
+        "label": "Chief Executive Officer",
+        "short": "CEO",
+        "group_weight": 1.0,
+        "guidance_authority": 1.0,
+        "sets_guidance": True,
+        "board_role": True,
+        "kmp": True,
+    },
+    "md": {
+        "label": "Managing Director",
+        "short": "MD",
+        "group_weight": 1.0,
+        "guidance_authority": 1.0,
+        "sets_guidance": True,
+        "board_role": True,
+        "kmp": True,
+    },
+    "cfo": {
+        "label": "Chief Financial Officer",
+        "short": "CFO",
+        "group_weight": 0.9,
+        "guidance_authority": 0.95,
+        "sets_guidance": True,
+        "board_role": False,
+        "kmp": True,
+    },
+    "coo": {
+        "label": "Chief Operating Officer",
+        "short": "COO",
+        "group_weight": 0.7,
+        "guidance_authority": 0.7,
+        "sets_guidance": True,
+        "board_role": False,
+        "kmp": True,
+    },
+    "cto": {
+        "label": "Chief Technology Officer",
+        "short": "CTO",
+        "group_weight": 0.5,
+        "guidance_authority": 0.5,
+        "sets_guidance": True,
+        "board_role": False,
+        "kmp": True,
+    },
+    "chair": {
+        "label": "Chairperson",
+        "short": "Chair",
+        "group_weight": 0.6,
+        "guidance_authority": 0.4,
+        "sets_guidance": False,
+        "board_role": True,
+        "kmp": False,
+    },
+    "wtd": {
+        "label": "Whole-time Director",
+        "short": "WTD",
+        "group_weight": 0.55,
+        "guidance_authority": 0.55,
+        "sets_guidance": True,
+        "board_role": True,
+        "kmp": True,
+    },
+    "independent_director": {
+        "label": "Independent Director",
+        "short": "ID",
+        "group_weight": 0.25,
+        "guidance_authority": 0.15,
+        "sets_guidance": False,
+        "board_role": True,
+        "kmp": False,
+    },
+    "management": {
+        "label": "Management (unspecified)",
+        "short": "Management",
+        "group_weight": 0.4,
+        "guidance_authority": 0.5,
+        "sets_guidance": True,
+        "board_role": False,
+        "kmp": False,
+    },
+    "other": {
+        "label": "Other officer",
+        "short": "Other",
+        "group_weight": 0.35,
+        "guidance_authority": 0.35,
+        "sets_guidance": True,
+        "board_role": False,
+        "kmp": False,
+    },
+}
+
+_POSITION_ALIASES: Tuple[Tuple[str, str], ...] = (
+    ("CHIEF EXECUTIVE OFFICER", "ceo"),
+    ("CHIEF EXECUTIVE", "ceo"),
+    ("MANAGING DIRECTOR", "md"),
+    ("CHIEF FINANCIAL OFFICER", "cfo"),
+    ("CHIEF FINANCIAL", "cfo"),
+    ("CHIEF OPERATING OFFICER", "coo"),
+    ("CHIEF OPERATING", "coo"),
+    ("CHIEF TECHNOLOGY OFFICER", "cto"),
+    ("CHIEF TECHNOLOGY", "cto"),
+    ("WHOLE-TIME DIRECTOR", "wtd"),
+    ("WHOLE TIME DIRECTOR", "wtd"),
+    ("INDEPENDENT DIRECTOR", "independent_director"),
+    ("NON-EXECUTIVE CHAIRMAN", "chair"),
+    ("NON EXECUTIVE CHAIRMAN", "chair"),
+    ("CHAIRPERSON", "chair"),
+    ("CHAIRMAN", "chair"),
+    ("CHAIR", "chair"),
+    ("CEO", "ceo"),
+    ("CFO", "cfo"),
+    ("COO", "coo"),
+    ("CTO", "cto"),
+    ("WTD", "wtd"),
+    ("MD", "md"),
+)
+
+
+def _match_position_id(upper: str) -> Optional[str]:
+    for alias, pid in _POSITION_ALIASES:
+        if alias == upper or alias in upper:
+            return pid
+    if upper in ("MANAGEMENT", "MGMT", "IR", "SPOKEPERSON", "SPOKESPERSON"):
+        return "management"
+    return None
+
+
+def parse_speaker(raw: Optional[str]) -> Dict[str, Any]:
+    """Split a transcript speaker string into name + catalogued position."""
     text = (raw or "").strip()
     if not text:
-        return "Management"
+        cat = POSITION_CATALOG["management"]
+        return {
+            "raw": "",
+            "name": None,
+            "position_id": "management",
+            "position": cat["short"],
+            "position_label": cat["label"],
+        }
+
     upper = text.upper()
-    if upper in ("CEO", "CFO", "COO", "CTO", "MD", "CHAIRMAN", "CHAIR"):
-        return upper if upper != "CHAIR" else "Chair"
-    if "CHIEF EXECUTIVE" in upper or upper == "MANAGING DIRECTOR":
-        return "CEO"
-    if "CHIEF FINANCIAL" in upper:
-        return "CFO"
-    if upper in ("MANAGEMENT", "MGMT", "IR", "SPOKEPERSON", "SPOKESPERSON"):
-        return "Management"
-    return text
+    pid = _match_position_id(upper)
+    name: Optional[str] = None
+
+    if pid:
+        # "Salil Parekh, CEO" / "CEO: Salil Parekh" / "Salil Parekh - Chief Executive Officer"
+        stripped = text
+        for alias, alias_pid in _POSITION_ALIASES:
+            if alias_pid != pid:
+                continue
+            for sep in (",", " - ", " – ", ":", "|"):
+                pattern = re.compile(
+                    rf"^\s*{re.escape(alias)}\s*{re.escape(sep)}\s*(.+)$",
+                    re.IGNORECASE,
+                )
+                m = pattern.match(text)
+                if m:
+                    stripped = m.group(1).strip()
+                    break
+                pattern = re.compile(
+                    rf"^(.+?)\s*{re.escape(sep)}\s*{re.escape(alias)}\s*$",
+                    re.IGNORECASE,
+                )
+                m = pattern.match(text)
+                if m:
+                    stripped = m.group(1).strip()
+                    break
+            else:
+                continue
+            break
+        if stripped.upper() != upper and stripped.upper() not in {a for a, _ in _POSITION_ALIASES}:
+            # Drop leftover role tokens from the name side.
+            cleaned = stripped
+            for alias, alias_pid in _POSITION_ALIASES:
+                if alias_pid == pid:
+                    cleaned = re.sub(re.escape(alias), "", cleaned, flags=re.IGNORECASE).strip(" ,:-|")
+            name = cleaned or None
+        elif pid and upper in {a for a, p in _POSITION_ALIASES if p == pid}:
+            name = None
+        elif not any(a == upper for a, _ in _POSITION_ALIASES) and pid == "other":
+            name = text
+    else:
+        pid = "other"
+        name = text
+
+    cat = POSITION_CATALOG[pid]
+    return {
+        "raw": text,
+        "name": name,
+        "position_id": pid,
+        "position": cat["short"],
+        "position_label": cat["label"],
+    }
+
+
+def _speaker_key(raw: Optional[str]) -> str:
+    parsed = parse_speaker(raw)
+    if parsed["name"]:
+        return f"{parsed['name']} ({parsed['position']})"
+    return str(parsed["position"])
+
+
+def _position_parameters(position_id: str) -> Dict[str, Any]:
+    cat = POSITION_CATALOG.get(position_id) or POSITION_CATALOG["other"]
+    return {
+        "position_id": position_id,
+        "position": cat["short"],
+        "position_label": cat["label"],
+        "group_weight": cat["group_weight"],
+        "guidance_authority": cat["guidance_authority"],
+        "sets_guidance": cat["sets_guidance"],
+        "board_role": cat["board_role"],
+        "kmp": cat["kmp"],
+    }
+
+
+def _member_delivery_score(rows: Sequence[GuidanceOutcome]) -> Optional[float]:
+    """Mean single-period delivery score for attributed closed figures. Not a published GCI."""
+    from app.services.gci_scoring import outcome_score
+
+    scores = [outcome_score(o) for o in rows]
+    usable = [s for s in scores if s is not None]
+    if not usable:
+        return None
+    return round(sum(usable) / len(usable), 1)
 
 
 def speaker_records(outcomes: Sequence[GuidanceOutcome]) -> List[Dict[str, Any]]:
-    """Closed dual-cited figures grouped by speaker role or name. Descriptive only."""
+    """Closed dual-cited figures grouped by director name + position. Descriptive only."""
     from app.services.changes import sort_periods
 
-    buckets: Dict[str, List[GuidanceOutcome]] = defaultdict(list)
+    buckets: Dict[Tuple[str, str, Optional[str]], List[GuidanceOutcome]] = defaultdict(list)
     for o in closed_rows(outcomes):
-        buckets[_speaker_key(o.speaker)].append(o)
+        parsed = parse_speaker(o.speaker)
+        key = (parsed["position_id"], parsed["position"], parsed["name"])
+        buckets[key].append(o)
 
     records: List[Dict[str, Any]] = []
-    for key, rows in sorted(buckets.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+    for (position_id, position, name), rows in sorted(
+        buckets.items(), key=lambda kv: (-len(kv[1]), kv[0][1], kv[0][2] or "")
+    ):
         labels = [classify_outcome(o) for o in rows]
         exceeded = labels.count(OutcomeLabel.EXCEEDED)
         met = labels.count(OutcomeLabel.MET)
@@ -1156,19 +1376,30 @@ def speaker_records(outcomes: Sequence[GuidanceOutcome]) -> List[Dict[str, Any]]
         metrics = sorted({o.metric for o in rows})
         n = len(rows)
         delivered = exceeded + met
+        params = _position_parameters(position_id)
+        member_score = _member_delivery_score(rows)
+        display = f"{name} ({position})" if name else position
         if n == 1:
             side = "met or beat" if delivered else "missed"
-            sentence = f"Under {key}: the one closed figure {side} guidance."
+            sentence = f"Under {display}: the one closed figure {side} guidance."
         else:
             sentence = (
-                f"Under {key}: met or beat in {delivered} of {n} closed figures"
+                f"Under {display}: met or beat in {delivered} of {n} closed figures"
                 f"{f'; missed {missed}' if missed else ''}."
             )
             if periods:
                 sentence += f" Coverage spans {periods[0]}–{periods[-1]}."
+        if member_score is not None:
+            sentence += f" Member delivery reading {member_score}."
         records.append(
             {
-                "speaker": key,
+                "speaker": display,
+                "name": name,
+                "position_id": position_id,
+                "position": position,
+                "position_label": params["position_label"],
+                "parameters": params,
+                "member_score": member_score,
                 "closed_figures": n,
                 "exceeded": exceeded,
                 "met": met,
@@ -1177,10 +1408,99 @@ def speaker_records(outcomes: Sequence[GuidanceOutcome]) -> List[Dict[str, Any]]
                 "periods": periods,
                 "metrics": metrics,
                 "sentence": sentence,
+                "attributed": True,
                 "part_of_gci": False,
             }
         )
     return records
+
+
+def director_group_score(members: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Weighted blend of member delivery readings by position group_weight × evidence count."""
+    scored = [m for m in members if m.get("member_score") is not None and m.get("attributed")]
+    if not scored:
+        return {
+            "group_score": None,
+            "members_scored": 0,
+            "weight_sum": 0.0,
+            "sentence": "No attributed closed figures yet to form a directors group reading.",
+            "part_of_gci": False,
+            "note": "Directors group reading describes attributed delivery. It never moves the published GCI.",
+        }
+    weight_sum = 0.0
+    accum = 0.0
+    for m in scored:
+        w = float((m.get("parameters") or {}).get("group_weight") or 0.35) * max(
+            1, int(m.get("closed_figures") or 1)
+        )
+        weight_sum += w
+        accum += w * float(m["member_score"])
+    value = round(accum / weight_sum, 1) if weight_sum else None
+    return {
+        "group_score": value,
+        "members_scored": len(scored),
+        "weight_sum": round(weight_sum, 2),
+        "sentence": (
+            f"Directors group delivery reading {value} across {len(scored)} attributed "
+            f"seat{'' if len(scored) == 1 else 's'}, weighted by position and closed figures."
+            if value is not None
+            else "No directors group reading yet."
+        ),
+        "part_of_gci": False,
+        "note": "Directors group reading describes attributed delivery. It never moves the published GCI.",
+    }
+
+
+def key_director_roster(members: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Full key-seat roster: attributed members plus empty CEO/CFO/MD/Chair slots."""
+    by_position: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for m in members:
+        by_position[str(m.get("position_id") or "other")].append(m)
+
+    roster: List[Dict[str, Any]] = list(members)
+
+    for pid in KEY_DIRECTOR_POSITIONS:
+        if by_position.get(pid):
+            continue
+        params = _position_parameters(pid)
+        roster.append(
+            {
+                "speaker": params["position"],
+                "name": None,
+                "position_id": pid,
+                "position": params["position"],
+                "position_label": params["position_label"],
+                "parameters": params,
+                "member_score": None,
+                "closed_figures": 0,
+                "exceeded": 0,
+                "met": 0,
+                "missed": 0,
+                "met_or_beat_share": None,
+                "periods": [],
+                "metrics": [],
+                "sentence": (
+                    f"No closed guidance figures are attributed to the {params['position_label']} yet."
+                ),
+                "attributed": False,
+                "part_of_gci": False,
+            }
+        )
+
+    def _roster_sort(m: Dict[str, Any]) -> Tuple[Any, ...]:
+        pid = str(m.get("position_id") or "other")
+        try:
+            seat_rank = list(KEY_DIRECTOR_POSITIONS).index(pid)
+        except ValueError:
+            seat_rank = 99
+        return (
+            0 if m.get("attributed") else 1,
+            seat_rank,
+            -float((m.get("parameters") or {}).get("group_weight") or 0),
+            str(m.get("speaker") or ""),
+        )
+
+    return sorted(roster, key=_roster_sort)
 
 
 def _delivery_timeline(rows: Sequence[GuidanceOutcome]) -> List[Dict[str, Any]]:
@@ -1295,6 +1615,9 @@ def management_dossier(
         "missed": labels.count(OutcomeLabel.MISSED),
         "closed": len(labels),
     }
+    members = speaker_records(outcomes)
+    directors = key_director_roster(members)
+    group = director_group_score(members)
     return {
         "as_of": as_of,
         "closed_figures": len(rows),
@@ -1302,9 +1625,12 @@ def management_dossier(
         "part_of_gci": False,
         "note": (
             "Management dossier describes who set guidance and how the record reads "
-            "beside the published GCI. Companion indexes and patterns never move the headline."
+            "beside the published GCI. Director member and group readings, companion indexes, "
+            "and patterns never move the headline."
         ),
-        "speakers": speaker_records(outcomes),
+        "speakers": members,
+        "directors": directors,
+        "directors_group": group,
         "delivery_mix": delivery_mix,
         "profile": profile,
         "companions": companions,
@@ -1322,6 +1648,16 @@ def management_dossier(
                     "rows": ix.get("rows"),
                 }
                 for ix in companions.get("indexes") or []
+            ],
+            "member_scores": [
+                {
+                    "label": m["speaker"],
+                    "value": m.get("member_score"),
+                    "position": m.get("position"),
+                    "group_weight": (m.get("parameters") or {}).get("group_weight"),
+                }
+                for m in directors
+                if m.get("member_score") is not None
             ],
             "revision_direction": {
                 "toward_weaker": (profile.get("in_year_revisions") or {}).get("toward_weaker") or 0,

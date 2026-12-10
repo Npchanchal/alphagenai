@@ -21,6 +21,27 @@ const SECTIONS = [
   { id: "diagnostics", labelKey: "mgmt.toc.diagnostics" },
 ] as const;
 
+function paramChips(m: {
+  parameters?: {
+    group_weight: number;
+    guidance_authority: number;
+    sets_guidance: boolean;
+    board_role: boolean;
+    kmp: boolean;
+  };
+}): string[] {
+  const p = m.parameters;
+  if (!p) return [];
+  const chips = [
+    `Weight ${p.group_weight.toFixed(2)}`,
+    `Authority ${p.guidance_authority.toFixed(2)}`,
+  ];
+  if (p.sets_guidance) chips.push("Sets guidance");
+  if (p.board_role) chips.push("Board");
+  if (p.kmp) chips.push("KMP");
+  return chips;
+}
+
 export default function ManagementDossierPage() {
   const { id = "" } = useParams();
   const { t } = useI18n();
@@ -112,10 +133,29 @@ export default function ManagementDossierPage() {
       value: row.value as number,
       color: "var(--accent)",
     }));
-  const speakerBars = data.speakers
+  const directors = data.directors?.length ? data.directors : data.speakers;
+  const group = data.directors_group;
+  const memberScoreBars = (
+    charts.member_scores?.length
+      ? charts.member_scores
+          .filter((s) => s.value != null)
+          .map((s) => ({
+            label: s.label,
+            value: s.value as number,
+            color: "var(--accent)",
+          }))
+      : directors
+          .filter((s) => s.member_score != null)
+          .map((s) => ({
+            label: s.speaker,
+            value: s.member_score as number,
+            color: "var(--accent)",
+          }))
+  );
+  const speakerBars = directors
     .filter((s) => s.met_or_beat_share != null)
     .map((s) => ({
-      label: s.speaker,
+      label: s.position || s.speaker,
       value: s.met_or_beat_share as number,
       color: "var(--good)",
     }));
@@ -216,10 +256,34 @@ export default function ManagementDossierPage() {
             <h2>{t("mgmt.speakers.title")}</h2>
           </div>
           <p className="muted">{t("mgmt.speakers.lede")}</p>
-          {data.speakers.length === 0 ? (
+
+          <div className="mgmt-group-score" data-testid="mgmt-group-score">
+            <div>
+              <p className="page-kicker">{t("mgmt.group.kicker")}</p>
+              <div
+                className={`score-large ${scoreClass(group?.group_score ?? null)}`}
+                data-testid="mgmt-group-value"
+              >
+                {group?.group_score != null ? formatScore(group.group_score) : "—"}
+              </div>
+              <p className="muted">{t("mgmt.group.caption")}</p>
+            </div>
+            <p data-testid="mgmt-group-sentence">
+              {group?.sentence || t("mgmt.group.empty")}
+            </p>
+          </div>
+
+          {directors.length === 0 ? (
             <p className="muted">{t("mgmt.speakers.empty")}</p>
           ) : (
             <>
+              <h3 className="mgmt-subhead">{t("mgmt.speakers.memberScores")}</h3>
+              <BarChart
+                rows={memberScoreBars}
+                max={100}
+                ariaLabel={t("mgmt.speakers.memberChartAria")}
+              />
+              <h3 className="mgmt-subhead">{t("mgmt.speakers.metShare")}</h3>
               <BarChart
                 rows={speakerBars}
                 max={100}
@@ -227,12 +291,33 @@ export default function ManagementDossierPage() {
                 ariaLabel={t("mgmt.speakers.chartAria")}
               />
               <ul className="mgmt-speaker-list">
-                {data.speakers.map((s) => (
-                  <li key={s.speaker}>
-                    <strong>{s.speaker}</strong>
+                {directors.map((s) => (
+                  <li
+                    key={`${s.position_id || s.position || "x"}-${s.name || s.speaker}`}
+                    data-testid={`mgmt-director-${s.position_id || "other"}`}
+                    className={s.attributed === false ? "mgmt-director-empty" : undefined}
+                  >
+                    <div className="mgmt-director-head">
+                      <strong>{s.name || t("mgmt.speakers.unnamed")}</strong>
+                      <span className="mgmt-position-chip">
+                        {s.position_label || s.position || s.speaker}
+                      </span>
+                      <span
+                        className={`score-inline ${scoreClass(s.member_score ?? null)}`}
+                        data-testid="mgmt-member-score"
+                      >
+                        {s.member_score != null ? formatScore(s.member_score) : "—"}
+                      </span>
+                    </div>
+                    <div className="mgmt-param-chips" aria-label={t("mgmt.speakers.paramsAria")}>
+                      {paramChips(s).map((chip) => (
+                        <span key={chip} className="mgmt-param-chip">
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
                     <span className="muted">
-                      {" "}
-                      · {s.closed_figures} {t("mgmt.speakers.figures")}
+                      {s.closed_figures} {t("mgmt.speakers.figures")}
                       {s.met_or_beat_share != null
                         ? ` · ${s.met_or_beat_share}% ${t("mgmt.speakers.metOrBeat")}`
                         : ""}
