@@ -83,6 +83,7 @@ def record_label_accept(
     org: str = "demo",
     actor: str = "system",
     role: str = "analyst",
+    notify: bool = True,
 ) -> Optional[Dict[str, Any]]:
     """Idempotent ``label_accept`` row keyed by company/period/metric."""
     if has_label_accept(company_id=company_id, period=period, metric=metric) and not draft_id:
@@ -91,7 +92,7 @@ def record_label_accept(
         for r in list_by_action("label_accept"):
             if (r.get("detail") or {}).get("draft_id") == draft_id:
                 return None
-    return record(
+    row = record(
         "label_accept",
         org=org,
         actor=actor,
@@ -105,6 +106,16 @@ def record_label_accept(
             "draft_id": draft_id,
         },
     )
+    if notify and row:
+        from app.services.notifications import note_guidance
+
+        note_guidance(
+            company_id=company_id,
+            period=period,
+            metric=metric,
+            source_id=str(row.get("ts") or "") + "|" + company_id + "|" + period + "|" + metric,
+        )
+    return row
 
 
 def seed_hand_labeled_label_accepts() -> int:
@@ -127,6 +138,7 @@ def seed_hand_labeled_label_accepts() -> int:
                 org="citealpha",
                 actor=str(r.get("reviewed_by")),
                 role="analyst",
+                notify=False,
             )
             if wrote:
                 n += 1

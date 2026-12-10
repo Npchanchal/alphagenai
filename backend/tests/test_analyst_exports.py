@@ -67,7 +67,8 @@ def test_peer_grid_xlsx_every_sourced_cell_has_quote_and_citation_link():
 
 
 def test_xlsx_receipt_matches_saved_run_log():
-    run = _run("results_prep")
+    """Non–results_prep Skills keep Evidence receipt sheet = run log."""
+    run = _run("company_ramp")
     saved = client.get(f"/api/analyst/runs/{run['run_id']}", headers=DEMO).json()
     wb = load_workbook(io.BytesIO(_export(run["run_id"], "xlsx").content))
     ws = wb["Evidence receipt"]
@@ -81,6 +82,50 @@ def test_xlsx_receipt_matches_saved_run_log():
 
     src = wb["Sources"]
     assert src.max_row - 1 == len(saved["citations"])
+
+
+def test_results_prep_xlsx_export_standard_v15_sheets():
+    """Export Standard v1.5 required sheets for results_prep (PLAN_EXPORT_STANDARD WS0/WS2)."""
+    from app.services.agent.export_standard import V15_REQUIRED_SHEETS, build_pack
+
+    run = _run("results_prep")
+    r = _export(run["run_id"], "xlsx")
+    assert r.status_code == 200
+    assert f'filename="citealpha_results_prep_INFY_{run["as_of"]}_v1.5.xlsx"' in r.headers["content-disposition"] or (
+        "citealpha_results_prep_INFY_" in r.headers["content-disposition"] and "_v1.5.xlsx" in r.headers["content-disposition"]
+    )
+    wb = load_workbook(io.BytesIO(r.content))
+    for name in V15_REQUIRED_SHEETS:
+        assert name in wb.sheetnames, f"missing sheet {name}; have {wb.sheetnames}"
+    facts = wb["Facts"]
+    headers = [c.value for c in facts[1]]
+    assert headers[0] == "fact_id"
+    assert "value" in headers
+    ids = [facts.cell(row=i, column=1).value for i in range(2, facts.max_row + 1) if facts.cell(row=i, column=1).value]
+    assert ids and len(ids) == len(set(ids)), "fact_id must be unique"
+    # Delivery_Record values are Facts lookups (formulas), not hard-coded ratios.
+    dr = wb["Delivery_Record"]
+    formulas = [c.value for row in dr.iter_rows(min_row=5, max_col=5) for c in row if isinstance(c.value, str) and "Facts!" in c.value]
+    assert formulas, "Delivery_Record must look up Facts"
+    src = wb["Sources"]
+    assert "link_check" in [c.value for c in src[1]]
+    assert "quote_in_doc_check" in [c.value for c in src[1]]
+    assert wb["Gaps"].max_row >= 2
+    assert wb["README"]["A1"].value
+
+    pack = build_pack(run, "https://citealpha.example")
+    gap_ids = {g["gap_id"] for g in pack["gaps"]}
+    assert "G-04" not in gap_ids and "G-06" not in gap_ids
+    q_labels = {f["period_label"] for f in pack["facts"] if f.get("period_type") == "Q" and f.get("metric_code") == "REVENUE"}
+    assert len(q_labels) >= 8
+    assert any(f["metric_code"] == "CASH" for f in pack["facts"])
+    assert any(f["metric_code"] == "LIQUIDITY" for f in pack["facts"])
+    assert any(
+        f["metric_code"] == "OP_MARGIN" and f["period_label"] == "FY26" and f["value_type"] == "actual"
+        for f in pack["facts"]
+    )
+    # Borrowings / rating still absent from exhibits — residual credit gaps stay listed.
+    assert "G-07" in gap_ids and "TOTAL_DEBT" in (next(g for g in pack["gaps"] if g["gap_id"] == "G-07")["why_missing"])
 
 
 def test_pptx_has_source_footers_and_receipt():

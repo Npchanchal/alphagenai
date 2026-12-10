@@ -98,3 +98,18 @@ def test_trend_series():
     series = gci_trend_series(outcomes, ["FY24", "FY25"], version=_V2)
     assert series[0]["gci_score"] == 100.0
     assert series[1]["gci_score"] == 50.0
+
+
+def test_trend_series_matches_integrity_headline_when_approved():
+    """Dossier trend must use Integrity when it is the published headline (no version override)."""
+    from app.data.seed import get_outcomes, reset_data
+    from app.services.gci_scoring import INTEGRITY_ENGINE_APPROVED, compute_integrity_detail
+    from app.services.guidance_flags import audited_company_gci
+
+    if not INTEGRITY_ENGINE_APPROVED:
+        return
+    reset_data()
+    outs = get_outcomes("infy")
+    headline = audited_company_gci(outs, company_id="infy")
+    series = gci_trend_series(outs)
+    assert series[-1]["gci_score"] == headline == compute_integrity_detail(outs).get("gci")

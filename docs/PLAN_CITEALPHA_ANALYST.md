@@ -334,3 +334,5 @@ Exports carry only the stored quote spans (≤ 400 characters) and links, never 
 | Duplicates merged: Desk Agents, Cite Export, Notify Hooks and the Radar digest/webhook stub into Analyst; Disclosure Explorer Search/Ask/Boards into Filing Search; one sector leaderboard (Screener) | Done; old paths redirect or return `410` with `moved_to` | see `docs/kb/14-sights.md`, `docs/kb/17-analyst-agent.md` |
 
 **Still not done:** Postgres + pgvector; A1 exit gate (10 Sensex companies' commitments reviewed); Commitment panel on the public dossier (W3); a named human approver on the sign-off record. The Office add-in is built for Excel; PowerPoint is not.
+
+**2026-12-10 — Export Standard v1.5 (A4 extension).** Programme: [`docs/PLAN_EXPORT_STANDARD.md`](PLAN_EXPORT_STANDARD.md). `results_prep` moves to Facts-first layout 1.5 (README, Delivery_Record, Guidance_History, Quarterly, Score_History, Commentary, Facts, Gaps, Flags, Sources). INFY G-01–G-14 is the acceptance fixture. Other Skills keep layout 1.1 Brief until migrated. Do not open a parallel export stack.

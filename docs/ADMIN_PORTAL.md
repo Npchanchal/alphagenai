@@ -86,7 +86,7 @@ Route: `/admin?section=<id>`
 | `commitments` | Commitments | `audit.read`. Unreviewed rows. No accept |
 | `reports` | Reports | Index, coverage, filing-to-score, and auth events (`audit.read`); seat and agent use (`billing.read`); trust (`legal.read`) |
 | `pilot-requests` | Pilot requests | `pilot.manage` |
-| `system` | System | `system.ops` (super only). Job status, flags, test-tenant cleanup. Demo reset stays off this page |
+| `system` | Pipeline / cron | `system.ops` (super only). Live cron cards, finished-run history, coverage/archive/refresh, flags, test-tenant cleanup. Demo reset stays off this page |
 
 Non-admins see an access-denied screen with a link back to Desk.
 

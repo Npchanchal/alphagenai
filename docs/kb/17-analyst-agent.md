@@ -19,7 +19,7 @@ Skill spec → read-only tools (`profile`, `guidance_record`, `open_guidance`, `
 | Delivery destinations (webhook, Slack, Teams) | `services/agent/delivery.py` (`analyst_destinations.json`) |
 | House style for exports | `services/agent/house_style.py` (`analyst_house_style.json` + `analyst_house_style/`) |
 | Projects + memory | `backend/app/services/agent/projects.py` (`analyst_projects.json`) |
-| Exports (Excel, PowerPoint, PDF, Markdown) | `backend/app/services/agent/exports.py` |
+| Exports (Excel, PowerPoint, PDF, Markdown) | `backend/app/services/agent/exports.py` · Facts pack `export_standard.py` (results_prep layout **1.5**; see `docs/kb/22-export-standard.md`) |
 | Uploads (parse, store, search) | `backend/app/services/agent/uploads.py` (`analyst_uploads/<org hash>/`) |
 | Run history (org-scoped) | `backend/app/services/agent/run_store.py` |
 | Monitors + new-filing processor | `backend/app/services/agent/monitors.py` · job `python -m app.jobs.analyst_monitors [--status] [--no-email]` |
@@ -66,7 +66,8 @@ Owners/admins set firm name, two colours, font, footer, classification, a logo (
 
 Rendered from the saved run (`run_store`), so the Evidence Receipt in each file is the run log. Links are absolute via `INTELLENS_PUBLIC_URL`.
 
-- **Excel:** Brief (section, statement, sources), one sheet per section whose claims carry a `row` (Peer Delivery Grid, delivery record), Sources, Evidence receipt (fields, quote SHA-256 per source, tool calls). Every sourced cell has a comment with the quote(s) and a hyperlink to `/c/{id}`, else the public source. Strings starting with `=` are written as text.
+- **Excel (`results_prep`, layout 1.5):** README, Delivery_Record, Guidance_History, Quarterly, Score_History, Commentary, Facts, Gaps, Flags, Sources — Facts is the only source of truth; views look up by `fact_id`. Programme: `docs/PLAN_EXPORT_STANDARD.md`.
+- **Excel (other Skills):** Brief (section, statement, sources), one sheet per section whose claims carry a `row` (Peer Delivery Grid, delivery record), Sources, Evidence receipt (fields, quote SHA-256 per source, tool calls). Every sourced cell has a comment with the quote(s) and a hyperlink to `/c/{id}`, else the public source. Strings starting with `=` are written as text.
 - **PowerPoint:** 16:9, six bullets per slide, a "Sources:" footer with linked titles on every content slide, then Sources and receipt slides.
 - **PDF memo / Markdown:** same content as text; PDF is ASCII-only (`pdf_minimal`).
 - Quotes are the stored spans only (≤ 400 characters); upload cites read "your upload" and carry no link.

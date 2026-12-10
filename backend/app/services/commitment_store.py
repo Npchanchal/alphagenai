@@ -158,8 +158,16 @@ def review(
             r.clear()
             r.update(candidate)
             _save(data)
-            return r
-    raise KeyError("commitment_not_found")
+            saved = dict(r)
+            break
+        else:
+            saved = None
+    if not saved:
+        raise KeyError("commitment_not_found")
+    from app.services.notifications import note_commitment
+
+    note_commitment(saved)
+    return saved
 
 
 def transition(
@@ -174,8 +182,16 @@ def transition(
                     r, new_state, proof, reviewer=reviewer, reviewed_at=_now()
                 )
                 _save(data)
-                return rows[i]
-    raise KeyError("commitment_not_found")
+                saved = dict(rows[i])
+                break
+        else:
+            saved = None
+    if not saved:
+        raise KeyError("commitment_not_found")
+    from app.services.notifications import note_commitment
+
+    note_commitment(saved)
+    return saved
 
 
 def company_view(company_id: str, *, include_unreviewed: bool, as_of: Optional[str] = None) -> Dict[str, Any]:

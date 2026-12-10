@@ -92,8 +92,16 @@ def quote_in_text(quote: Optional[str], text: str) -> bool:
     return bool(q2 and len(q2) >= 12 and q2 in b2)
 
 
-def verify_source_binding(source_url: Optional[str], quote_span: Optional[str]) -> Optional[bool]:
-    """Return True/False when quote presence is known; None if fetch/extract failed."""
+def verify_source_binding(
+    source_url: Optional[str],
+    quote_span: Optional[str],
+    *,
+    allow_network: bool = True,
+) -> Optional[bool]:
+    """Return True/False when quote presence is known; None if fetch/extract failed.
+
+    ``allow_network=False`` stays store-only (export path / source-once).
+    """
     url = (source_url or "").strip()
     quote = (quote_span or "").strip()
     if not url or not quote:
@@ -104,6 +112,8 @@ def verify_source_binding(source_url: Optional[str], quote_span: Optional[str]) 
     if stored is not None and normalize_text(stored.get("text") or ""):
         # Stored text can be truncated (80k PDF cap, annual-report extract): absence is unknown.
         return True if quote_in_text(quote, stored["text"]) else None
+    if not allow_network:
+        return None
     try:
         text = fetch_source_text(url)
     except Exception:

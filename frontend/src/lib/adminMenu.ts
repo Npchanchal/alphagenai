@@ -92,7 +92,7 @@ const PLATFORM_LAYOUT: PlatformRow[] = [
     report: "audit-events",
     permission: "audit.read",
   },
-  { groupId: "system", group: "System", id: "system", label: "Jobs and cleanup" },
+  { groupId: "system", group: "System", id: "system", label: "Pipeline / cron" },
 ];
 
 export function platformMenu(

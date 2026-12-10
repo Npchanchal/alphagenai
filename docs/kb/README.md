@@ -24,6 +24,7 @@ Canonical project memory for humans and Cursor agents. Prefer these pages over r
 | Filing walk (India + US, FY22 →) | [18-filing-walk](18-filing-walk.md) |
 | Reuse owners; read a source once | [19-reuse-and-source-once](19-reuse-and-source-once.md) |
 | Guidance problems → GCI / companions / flags | [20-guidance-problems](20-guidance-problems.md) · plan `docs/PLAN_GCI_INTEGRITY.md` · pack `docs/review/Guidance_Problems_GCI_Algorithms_Taxonomy_05_Dec_2026.md` |
+| Analyst Export Standard v1.5 | [22-export-standard](22-export-standard.md) · plan `docs/PLAN_EXPORT_STANDARD.md` · canon `docs/CiteAlpha_Export_Standard_v1.5.md` |
 
 ## Source-of-truth docs (outside kb/)
 

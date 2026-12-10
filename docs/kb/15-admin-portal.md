@@ -46,7 +46,7 @@ Base: `/api/admin/portal/*` · Auth: session Bearer **or** `X-API-Key` with `pla
 | GET | `/board` | portal. Counts only for sections the role can open |
 | GET | `/labeling` | `audit.read` |
 | GET | `/commitments` | `audit.read` |
-| GET | `/system` | `system.ops`. Guidance review stamp, monitors, coverage roll, flags |
+| GET | `/system` | `system.ops` (super). Pipeline / cron observability: live progress + recent runs, guidance review, India/US coverage, filing archive, GCI refresh, monitors, flags |
 | GET | `/reports` | catalog filtered by permission |
 | GET | `/reports/{id}` | `index` `coverage` `sla` `audit-events` need `audit.read`. `usage` needs `billing.read`. `trust` needs `legal.read`. `audit-events?format=csv` is the same page |
 | POST | `/billing/invoices` | `billing.write`. MSA invoice. Optional `signer_email` records the signature |

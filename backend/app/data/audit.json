@@ -10259,5 +10259,762 @@
       "company_id": "infy",
       "media_type": "audio"
     }
+  },
+  {
+    "ts": "2026-12-07T18:54:47.443762+00:00",
+    "action": "ingest_crawl",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "live": false,
+      "targets": 2,
+      "pending_new": 2,
+      "failed": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:47:47.746430+00:00",
+    "action": "extract",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "extract_id": "f9b4b8fe-565f-416c-9256-e33cb555df71",
+      "count": 3,
+      "engines": [
+        "heuristic_v1"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:47:47.774043+00:00",
+    "action": "review_accept",
+    "org": "demo",
+    "actor": "api_key:f032f085e7",
+    "role": "reviewer",
+    "detail": {
+      "company_id": "infy",
+      "outcome_index": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:47:58.672126+00:00",
+    "action": "ingest_crawl",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "live": false,
+      "targets": 2,
+      "pending_new": 2,
+      "failed": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:47:59.329453+00:00",
+    "action": "doc_dated",
+    "org": "onestop-demo",
+    "actor": "intellens-onestop",
+    "role": "admin",
+    "detail": {
+      "doc_id": "0931217a-8cce-44cb-b936-34a07aff731b",
+      "date": "2026-07-16",
+      "previous_date": "",
+      "rows_dated": 0,
+      "basis": "call_or_meeting_date",
+      "evidence": "July 16, 2026",
+      "reviewer": "navin"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:47:59.470813+00:00",
+    "action": "extract",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "extract_id": "6048cf7f-ae4f-432e-8f44-74125aa06bac",
+      "count": 3,
+      "engines": [
+        "heuristic_v1"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:14.231189+00:00",
+    "action": "consensus_import",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "count": 4,
+      "demo": true
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:14.342006+00:00",
+    "action": "extract",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "extract_id": "dc3fe01f-47eb-47ed-9339-36afb81b8c63",
+      "count": 3,
+      "engines": [
+        "heuristic_v1"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:14.594687+00:00",
+    "action": "review_accept",
+    "org": "demo",
+    "actor": "api_key:f032f085e7",
+    "role": "reviewer",
+    "detail": {
+      "company_id": "infy",
+      "outcome_index": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:17.797966+00:00",
+    "action": "auth_logout",
+    "org": "demo",
+    "actor": "desk@intellens.test",
+    "role": "owner",
+    "detail": {
+      "user_id": "93682156-604e-4ec2-9d98-22af6dba5411"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:17.850959+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "desk@intellens.test",
+    "role": "owner",
+    "detail": {
+      "user_id": "93682156-604e-4ec2-9d98-22af6dba5411"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:17.901573+00:00",
+    "action": "auth_login_fail",
+    "org": "demo",
+    "actor": "desk@intellens.test",
+    "role": "owner",
+    "detail": {
+      "reason": "bad_password"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:48.991323+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "methodology"
+      ],
+      "companies": [
+        "x"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:49.007198+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "data_correction"
+      ],
+      "companies": [
+        "axisbank"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:50.538048+00:00",
+    "action": "ingest_media_stub",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "company_id": "infy",
+      "media_type": "audio"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:51.122784+00:00",
+    "action": "seat_change",
+    "org": "hierarchy-desk-1cd12e56",
+    "actor": "owner-08c4452a@isolation.test",
+    "role": "owner",
+    "detail": {
+      "member": "seat-c6fc1be7@isolation.test",
+      "from": "analyst",
+      "to": "admin",
+      "company_scope": []
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:51.208342+00:00",
+    "action": "seat_change",
+    "org": "hierarchy-desk-1cd12e56",
+    "actor": "seat-c6fc1be7@isolation.test",
+    "role": "admin",
+    "detail": {
+      "member": "peer-b1731415@isolation.test",
+      "from": "viewer",
+      "to": "analyst",
+      "company_scope": []
+    }
+  },
+  {
+    "ts": "2026-12-08T03:48:52.039406+00:00",
+    "action": "extract",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "extract_id": "99dd5ef0-f585-4b95-aa40-0a0ad8e67421",
+      "count": 2,
+      "engines": [
+        "heuristic_v1"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:01.527171+00:00",
+    "action": "auth_login_fail",
+    "org": "demo",
+    "actor": "verify@ocotillo.test",
+    "role": "owner",
+    "detail": {
+      "reason": "bad_password"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:01.567028+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "verify@ocotillo.test",
+    "role": "owner",
+    "detail": {
+      "user_id": "c7fd86c0-d3b9-476e-b07a-174cac5e2af0"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:02.040416+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "ttl@desk.test",
+    "role": "owner",
+    "detail": {
+      "user_id": "a5182261-35f8-48ed-97cd-fe9040fa38b5"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:02.109824+00:00",
+    "action": "auth_mfa_enroll_start",
+    "org": "demo",
+    "actor": "mfa@desk.test",
+    "role": "owner",
+    "detail": {}
+  },
+  {
+    "ts": "2026-12-08T03:49:02.119476+00:00",
+    "action": "auth_mfa_enable",
+    "org": "demo",
+    "actor": "mfa@desk.test",
+    "role": "owner",
+    "detail": {}
+  },
+  {
+    "ts": "2026-12-08T03:49:02.192900+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "mfa@desk.test",
+    "role": "owner",
+    "detail": {
+      "user_id": "d46b7e70-2dbc-4150-b908-ab61fda97980"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:02.384440+00:00",
+    "action": "seat_change",
+    "org": "ladder-desk-a2dc785e",
+    "actor": "owner.ladder@desk.test",
+    "role": "owner",
+    "detail": {
+      "member": "analyst.ladder@desk.test",
+      "from": "analyst",
+      "to": "admin",
+      "company_scope": []
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:02.611123+00:00",
+    "action": "review_accept",
+    "org": "demo",
+    "actor": "api_key:f032f085e7",
+    "role": "reviewer",
+    "detail": {
+      "company_id": "infy",
+      "outcome_index": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.452114+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "owner.team@citealpha.com",
+    "role": "owner",
+    "detail": {
+      "user_id": "9eee2338-e758-4576-a79c-05bc2b7df22f"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.494484+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "admin.team@citealpha.com",
+    "role": "admin",
+    "detail": {
+      "user_id": "73dfbbdd-7b4d-491c-b7c2-8d340dc5d6a7"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.535719+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "reviewer.team@citealpha.com",
+    "role": "reviewer",
+    "detail": {
+      "user_id": "b0ef0a93-a086-4c92-85b2-589d3c705ead"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.576994+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "analyst.team@citealpha.com",
+    "role": "analyst",
+    "detail": {
+      "user_id": "971c7b02-bb18-4b17-9601-3923ae4abc8c"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.623961+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "labeler.team@citealpha.com",
+    "role": "labeler",
+    "detail": {
+      "user_id": "a772d415-bce7-4fe2-836a-82698554de13"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.666115+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "viewer.team@citealpha.com",
+    "role": "viewer",
+    "detail": {
+      "user_id": "f77d15cb-37f1-43f5-a176-8d55bdd04b9d"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.708718+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "dk@citealpha.com",
+    "role": "admin",
+    "detail": {
+      "user_id": "b575187c-8577-4e35-ac8e-0d5c63f8d676"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.874625+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "analyst.team@citealpha.com",
+    "role": "analyst",
+    "detail": {
+      "user_id": "4e0e360d-d47b-4451-8a92-e1d78f6cd0f0"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:03.913352+00:00",
+    "action": "auth_login_fail",
+    "org": "demo",
+    "actor": "analyst.team@citealpha.com",
+    "role": "analyst",
+    "detail": {
+      "reason": "bad_password"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:04.003563+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "reviewer.team@citealpha.com",
+    "role": "reviewer",
+    "detail": {
+      "user_id": "b8bb4068-7276-4264-b494-b554f0c74be8"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:04.058664+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "owner.team@citealpha.com",
+    "role": "owner",
+    "detail": {
+      "user_id": "69bc155a-2234-492e-93ad-5061271c5ce6"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:04.104756+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "viewer.team@citealpha.com",
+    "role": "viewer",
+    "detail": {
+      "user_id": "b52e8949-f072-4b11-9457-e3a4484a07d2"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:04.207238+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "labeler.team@citealpha.com",
+    "role": "owner",
+    "detail": {
+      "user_id": "fdd8aed3-75f2-40ca-b9e0-1c06d5c552f1"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:04.271153+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "owner.team@citealpha.com",
+    "role": "owner",
+    "detail": {
+      "user_id": "7a4311f2-a137-4588-b17c-8c24415a406a"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:04.393745+00:00",
+    "action": "auth_login",
+    "org": "demo",
+    "actor": "admin.team@citealpha.com",
+    "role": "admin",
+    "detail": {
+      "user_id": "ba8159de-00d5-42a9-861c-31f2374b7bb4"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:04.959750+00:00",
+    "action": "ingest_refresh",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "live": false,
+      "pending_new": 2,
+      "extract_batches": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:05.742378+00:00",
+    "action": "review_accept",
+    "org": "accept-desk-11310807",
+    "actor": "reviewer.accept@desk.test",
+    "role": "reviewer",
+    "detail": {
+      "company_id": "infy",
+      "outcome_index": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:06.040913+00:00",
+    "action": "seat_change",
+    "org": "ir-desk-e4741c91",
+    "actor": "owner.ir@desk.test",
+    "role": "owner",
+    "detail": {
+      "member": "ir.pack@desk.test",
+      "from": "ir",
+      "to": "ir",
+      "company_scope": [
+        "infy"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:06.136648+00:00",
+    "action": "pack_export",
+    "org": "ir-desk-e4741c91",
+    "actor": "ir.pack@desk.test",
+    "role": "ir",
+    "detail": {
+      "company_id": "infy",
+      "run_id": "run_0ca7d00a7af3",
+      "format": "md"
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:06.288650+00:00",
+    "action": "seat_change",
+    "org": "ir-empty-desk-46171d3c",
+    "actor": "owner.irempty@desk.test",
+    "role": "owner",
+    "detail": {
+      "member": "ir.empty@desk.test",
+      "from": "ir",
+      "to": "ir",
+      "company_scope": []
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:06.435683+00:00",
+    "action": "seat_change",
+    "org": "scope-desk-3ce8f6a3",
+    "actor": "owner.scope@desk.test",
+    "role": "owner",
+    "detail": {
+      "member": "pm.scope@desk.test",
+      "from": "pm",
+      "to": "pm",
+      "company_scope": []
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:06.591063+00:00",
+    "action": "seat_change",
+    "org": "ir-project-desk-362a8c0d",
+    "actor": "owner.irproj@desk.test",
+    "role": "owner",
+    "detail": {
+      "member": "ir.proj@desk.test",
+      "from": "ir",
+      "to": "ir",
+      "company_scope": [
+        "infy"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:07.526341+00:00",
+    "action": "review_accept",
+    "org": "audit-accept-desk-3619749e",
+    "actor": "reviewer.audit@desk.test",
+    "role": "reviewer",
+    "detail": {
+      "company_id": "infy",
+      "outcome_index": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:07.807695+00:00",
+    "action": "seat_change",
+    "org": "seat-trail-desk-2bfe4f88",
+    "actor": "owner.seat@desk.test",
+    "role": "owner",
+    "detail": {
+      "member": "ir.seat@desk.test",
+      "from": "ir",
+      "to": "ir",
+      "company_scope": [
+        "infy"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:12.635366+00:00",
+    "action": "review_accept",
+    "org": "demo",
+    "actor": "api_key:f032f085e7",
+    "role": "reviewer",
+    "detail": {
+      "company_id": "infy",
+      "outcome_index": 0
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:40.517050+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "methodology"
+      ],
+      "companies": [
+        "x"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T03:49:40.535726+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "data_correction"
+      ],
+      "companies": [
+        "axisbank"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T20:22:13.668759+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "methodology"
+      ],
+      "companies": [
+        "x"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-08T20:22:13.684254+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "data_correction"
+      ],
+      "companies": [
+        "axisbank"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-10T16:02:45.715278+00:00",
+    "action": "ingest_refresh",
+    "org": "demo",
+    "actor": "intellens-demo",
+    "role": "reviewer",
+    "detail": {
+      "live": false,
+      "pending_new": 2,
+      "extract_batches": 0
+    }
+  },
+  {
+    "ts": "2026-12-10T17:49:49.453471+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "analyst:nv",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "new_filing"
+      ],
+      "companies": [
+        "infy"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-10T17:49:49.458598+00:00",
+    "action": "score_recalculation",
+    "org": "demo",
+    "actor": "analyst:nv",
+    "role": "system",
+    "detail": {
+      "reason": "new_filing",
+      "changed": 1,
+      "appended": 1,
+      "as_of": null
+    }
+  },
+  {
+    "ts": "2026-12-10T17:52:23.781272+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "methodology"
+      ],
+      "companies": [
+        "x"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-10T17:52:23.797252+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "data_correction"
+      ],
+      "companies": [
+        "axisbank"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-10T17:52:36.307155+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "methodology"
+      ],
+      "companies": [
+        "x"
+      ]
+    }
+  },
+  {
+    "ts": "2026-12-10T17:52:36.323489+00:00",
+    "action": "ledger_publish",
+    "org": "demo",
+    "actor": "job:methodology_release",
+    "role": "system",
+    "detail": {
+      "rows": 1,
+      "reasons": [
+        "data_correction"
+      ],
+      "companies": [
+        "axisbank"
+      ]
+    }
   }
 ]

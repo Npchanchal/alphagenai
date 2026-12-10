@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Disclaimer from "../components/Disclaimer";
 import InfoTip from "../components/InfoTip";
 import LandingProofPanel from "../components/LandingProofPanel";
@@ -40,15 +40,10 @@ const SURFACES = [
 /** Public marketing home — citealpha.com apex. */
 export default function LandingPage() {
   const { t } = useI18n();
-  const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   const [meta, setMeta] = useState<ProductMeta | null>(null);
-
-  useEffect(() => {
-    if (!loading && user && user.kind !== "guest") {
-      navigate(seatLanding(user.role, user.company_scope), { replace: true });
-    }
-  }, [loading, user, navigate]);
+  const signedIn = Boolean(user && user.kind !== "guest");
+  const deskHome = seatLanding(user?.role, user?.company_scope);
 
   useEffect(() => {
     fetchProductMeta()
@@ -68,14 +63,25 @@ export default function LandingPage() {
           {t("landing.hero.lede", { product: PRODUCT_NAME })}
         </p>
         <div className="landing-cta">
-          <a
-            href="#pilot-request"
-            className="btn primary"
-            data-testid="landing-cta-pilot"
-            onClick={() => trackEvent("pilot_cta", { source: "landing-hero", type: "form" })}
-          >
-            {t("landing.ctaPilot")}
-          </a>
+          {signedIn ? (
+            <Link
+              to={deskHome}
+              className="btn primary"
+              data-testid="landing-cta-desk"
+              onClick={() => trackEvent("desk_cta", { source: "landing-hero", role: user?.role || "" })}
+            >
+              {t("landing.ctaDesk")}
+            </Link>
+          ) : (
+            <a
+              href="#pilot-request"
+              className="btn primary"
+              data-testid="landing-cta-pilot"
+              onClick={() => trackEvent("pilot_cta", { source: "landing-hero", type: "form" })}
+            >
+              {t("landing.ctaPilot")}
+            </a>
+          )}
           <Link
             to={`/companies/${EXAMPLE_COMPANY_ID}`}
             className="landing-text-link"
@@ -85,19 +91,19 @@ export default function LandingPage() {
             {t("landing.hero.ctaExample")}
           </Link>
         </div>
-        <p className="muted landing-personas" data-testid="landing-personas">
-          {t("landing.persona.lead")}:{" "}
-          {PERSONAS.map((p, i) => (
-            <span key={p.to}>
-              {i > 0 ? " · " : null}
-              <Link to={p.to}>{t(p.labelKey)}</Link>
-            </span>
-          ))}
-        </p>
       </div>
 
       <LandingWorkedExample />
       <LandingProof />
+      <p className="muted landing-personas" data-testid="landing-personas">
+        {t("landing.persona.lead")}:{" "}
+        {PERSONAS.map((p, i) => (
+          <span key={p.to}>
+            {i > 0 ? " · " : null}
+            <Link to={p.to}>{t(p.labelKey)}</Link>
+          </span>
+        ))}
+      </p>
       <nav className="landing-workflows" aria-label={t("workflows.toc")} data-testid="landing-workflows">
         <Link to="/workflows#earnings-season">{t("workflows.earnings.title")}</Link>
         <Link to="/workflows#management-delivery">{t("workflows.delivery.title")}</Link>

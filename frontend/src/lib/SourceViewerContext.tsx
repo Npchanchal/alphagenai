@@ -53,10 +53,16 @@ export function SourceViewerProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => setTarget(null), []);
   const value = useMemo(() => ({ openSource }), [openSource]);
 
+  const viewerKey = target
+    ? [target.citation_id, target.doc_id, target.source_url, target.quote, target.document_text?.slice(0, 64)]
+        .filter(Boolean)
+        .join("|")
+    : "";
+
   return (
     <SourceViewerContext.Provider value={value}>
       {children}
-      {target && <SourceViewer target={target} onClose={close} />}
+      {target && <SourceViewer key={viewerKey} target={target} onClose={close} />}
     </SourceViewerContext.Provider>
   );
 }

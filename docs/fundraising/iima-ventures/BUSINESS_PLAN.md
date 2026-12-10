@@ -301,7 +301,7 @@ Running the full history again in development and again in testing multiplies th
 
 ### 8.5 Other tools, licenses, and subscriptions
 
-The product sends email. It does not send SMS, voice, or WhatsApp, so Twilio’s messaging products are not a line in this plan. Slack and Teams delivery posts to the customer’s own webhook. SSO uses the customer’s identity provider. The database, the web framework, and the certificate are open source or included with AWS. None of those is a separate license.
+The product sends email. A Desk seat can also opt in to SMS and browser push when a followed company or item changes. Voice and WhatsApp are not channels. SMS is off until Twilio credentials are set, so it is not a required line in this plan. Slack and Teams delivery posts to the customer’s own webhook. SSO uses the customer’s identity provider. The database, the web framework, and the certificate are open source or included with AWS. None of those is a separate license.
 
 Two email products are different jobs. Hostinger is the company mailbox: citealpha.com mail already points there, and `sales@citealpha.com` is the address on this application. SendGrid is the application mailer: verify, password reset, invite, weekly digest, and monitor notes. The mailer speaks SMTP. It is not pointed at a host in production today, so these are list prices for the tool we would turn on, not an invoice we have paid.
 
@@ -311,7 +311,7 @@ A year of twenty desks, with a few digest recipients each, password mail, and mo
 |---|---|---|---:|---:|
 | Hostinger Business Email, Starter, 1 mailbox | `sales@citealpha.com` and company mail. Renewal rate, not the introductory sale. | Yes. DNS already points at Hostinger. | $1.59 / month | $19.08 · ₹1,812 |
 | Twilio SendGrid Email API, Essentials, 50,000 messages | Product mail over SMTP | Yes, once the 60-day trial of 100 messages a day ends | $19.95 / month | $239.40 · ₹22,729 |
-| Twilio SMS, voice, WhatsApp | Not a feature | No | US SMS list starts at $0.0083 a message. India is a different card. | $0 |
+| Twilio SMS | Optional Desk delivery alert when a seat opts in. Voice and WhatsApp are not a feature. | Optional | US SMS list starts at $0.0083 a message. India is a different card. | $0 until turned on |
 | Google Analytics 4 | Site measurement, named in the privacy notice | Optional. Free if turned on. | $0 | $0 |
 | Plausible | Privacy-friendly measurement, also named in the notice | Optional. Not required to run the product. | From $9 / month | $108 · ₹10,254 if we turn it on |
 | **Required, mailbox plus product mail** | | | **$21.54 / month** | **$258.48 · ₹24,541** |

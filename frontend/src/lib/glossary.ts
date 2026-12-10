@@ -134,7 +134,7 @@ export const GLOSSARY: Record<string, GlossaryTerm> = {
   alerts: {
     id: "alerts",
     term: "Alerts",
-    tip: "Flagged events such as repeated misses or dropped guidance that need analyst attention.",
+    tip: "Flagged events such as repeated misses or dropped guidance that need analyst attention. On Account, a signed-in seat registers an email, a mobile number, or a phone token and chooses companies for a daily or weekly note. A Desk seat can also receive a note as soon as a followed name or item changes.",
   },
   data_quality: {
     id: "data_quality",

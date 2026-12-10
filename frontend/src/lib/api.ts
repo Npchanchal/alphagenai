@@ -4073,12 +4073,90 @@ export type AdminGrilJob = {
   description: string;
 };
 
+export type AdminPipelineLiveJob = {
+  job_id?: string;
+  label?: string;
+  running?: boolean;
+  started_at?: string;
+  updated_at?: string;
+  done?: number;
+  total?: number;
+  current?: string;
+  cohort?: string;
+  extract?: boolean;
+  uploaded?: number;
+  failed?: number;
+  pending?: number;
+  new_filings?: number;
+  recent?: Record<string, unknown>[];
+};
+
+export type AdminPipelineRun = {
+  job_id: string;
+  label?: string;
+  finished_at?: string;
+  started_at?: string;
+  ok?: boolean;
+  processed?: number;
+  new_filings?: number;
+  bound_rows?: number;
+  uploaded?: number;
+  failed?: number;
+  stopped?: string;
+  market_id?: string;
+  pending_new?: number;
+  extract_batches?: number;
+  [key: string]: unknown;
+};
+
 export type AdminSystemStatus = {
   as_of: string;
   guidance_review: { ran: boolean; market_id?: string | null; date?: string | null; at?: string | null; bound_rows?: number | null };
   monitors: { monitors: number; orgs: number; last_triggered_at?: string | null; seen_documents: number; baselined_at?: string | null };
-  india_coverage: Record<string, unknown>;
-  us_coverage: Record<string, unknown>;
+  india_coverage: Record<string, unknown> & {
+    running?: boolean;
+    done?: number;
+    total?: number;
+    current?: string;
+    searched_today?: number;
+    cohort_size?: number;
+    lookback_reached?: number;
+    lookback_remaining?: number;
+    finished_at?: string;
+    stopped?: string;
+    budgets_today?: Record<string, { used?: number; cap?: number }>;
+  };
+  us_coverage: Record<string, unknown> & {
+    running?: boolean;
+    done?: number;
+    total?: number;
+    cohort_size?: number;
+    finished_at?: string;
+    stopped?: string;
+  };
+  filing_archive?: {
+    configured?: boolean;
+    running?: boolean;
+    pending?: number;
+    archived?: number;
+    progress?: { started_at?: string; uploaded?: number; failed?: number } | null;
+    last_run?: { started_at: string; finished_at: string; uploaded: number; failed: number; no_bucket?: number } | null;
+    cron_interval_sec?: number;
+  };
+  gci_refresh?: {
+    as_of?: string;
+    live?: boolean;
+    pending_new?: number;
+    extract_batches?: number;
+    interval_hours?: number;
+  };
+  pipeline?: {
+    as_of?: string;
+    live?: Record<string, AdminPipelineLiveJob>;
+    live_as_of?: string | null;
+    recent_runs?: AdminPipelineRun[];
+    job_ids?: string[];
+  };
   source_verification: { as_of?: string | null; checked: number; verified: number; failed: number; fetch_failed: number; note?: string };
   flags: AdminFlag[];
   gril_jobs?: { jobs: AdminGrilJob[]; note?: string };

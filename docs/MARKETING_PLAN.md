@@ -171,6 +171,76 @@ North star near-term: **weekly habit inside pilot desks**, not vanity traffic.
 
 ---
 
+## 11. HubSpot (portal 248266031 · na2)
+
+**Owners:** native `/pilot` form → CRM sync via `HUBSPOT_PRIVATE_APP_TOKEN` (`services/hubspot_crm.py`). Opt-in Research Brief + Desk Demo embeds on `/blog`, `/pilot`, `/products#plans` (`/package` redirects there). Pilot copy still says we do not add evaluation requests to marketing lists — do not embed `HUBSPOT_FORM_PILOT_REQUEST` for intake.
+
+### Portal checklist (2026-12-08)
+
+| Item | Status |
+|---|---|
+| Time zone Asia/Kolkata (`Asia/Calcutta`) | Done |
+| Company currency INR | Done |
+| Sample contacts Maria/Brian + sample tasks | Deleted |
+| Marketing email drafts (sequences A/B/C) | 10 drafts in Marketing Emails |
+| Lists: Research Brief nurture · Outbound · Pilot Convert | Created (list ids 20–22) |
+| Form embeds on site | Desk Demo on `/products#plans`; Research Brief on `/blog` + `/pilot` |
+| Connect `citealpha.com` hosting domain | Blocked on Free: `EXCEEDED_SECONDARY_DOMAIN_LIMIT` (only `*.hs-sites-na2.com`). Needs Starter+ or HubSpot support to replace primary |
+| Workflows / campaigns | Locked — Free plan upgrade wall (`campaigns-access` / workflows nav) |
+| Private App token | Create under Settings → Integrations → Private Apps; put `pat-na2-…` in `HUBSPOT_PRIVATE_APP_TOKEN` (never paste session cookies) |
+
+### Cursor MCP (official remotes — do not build local clones)
+
+Project config: [`.cursor/mcp.json`](../.cursor/mcp.json). Env template: [`.env.mcp.example`](../.env.mcp.example).
+
+| Server | Endpoint | Auth |
+|---|---|---|
+| **hubspot** | `https://mcp.hubspot.com` | HubSpot MCP Connector → `HUBSPOT_MCP_CLIENT_ID` / `HUBSPOT_MCP_CLIENT_SECRET` |
+| **apollo** | `https://mcp.apollo.io/mcp` | OAuth in Cursor MCP settings (or `X-Api-Key` master key for headless) |
+
+**HubSpot connector setup**
+
+1. HubSpot → **Development → MCP Connectors → Create**.
+2. Redirect URLs: `http://localhost:8787/callback` (desktop) and `https://www.cursor.com/agents/mcp/oauth/callback` (web/agents).
+3. Copy client ID/secret into env vars named above; reload Cursor → MCP → connect **hubspot** → authorize portal `248266031`.
+
+**Apollo setup**
+
+1. Reload Cursor → MCP → connect **apollo** → complete Apollo OAuth.
+2. Headless only: set `"headers": { "X-Api-Key": "${env:APOLLO_API_KEY}" }` on the apollo entry (master key). Enrichment spends Apollo credits.
+
+Private App token (`HUBSPOT_PRIVATE_APP_TOKEN`) remains for **unattended** pilot CRM sync in the API. MCP is interactive agent use; do not paste session cookies.
+
+### Private App scopes (create in HubSpot → Settings → Integrations)
+
+`crm.objects.contacts.read` · `crm.objects.contacts.write` · `crm.objects.companies.read/write` · `crm.objects.deals.read/write` · `crm.lists.read/write` · marketing email write when you paste sequences below.
+
+Env: `HUBSPOT_PRIVATE_APP_TOKEN`, optional `HUBSPOT_API_BASE=https://api-na2.hubapi.com`, `HUBSPOT_PORTAL_ID=248266031`.
+
+### Email sequences (paste into HubSpot; no Buy/Hold; CTA = pilot / package / trust)
+
+**A — Founder outbound (3 touches, 7 days)**  
+1. Subject: `Guidance vs delivery — not another sentiment feed` · Body: problem (guidance remembered anecdotally) → one anonymized evidence-trail screenshot → CTA `/pilot`.  
+2. Subject: `What a CiteAlpha pilot covers` · Body: Sensex hand-labeled evidence + Workbench; honest labeled vs demo; CTA Trust Center + `/products#plans`.  
+3. Subject: `Coverage list?` · Body: ask for tickers/sectors; reply with labeled status; offer 30/45/60-day pilot.
+
+**B — Research Brief nurture (4 emails, biweekly · Marketing subscription only)**  
+1. `GCI ≠ sentiment` — definition + Methodology link.  
+2. `How desks use the Screener on Monday` — workflow, no tips.  
+3. `Why India IR formats matter` — NSE/BSE/concall reality.  
+4. `Evaluation without overclaim` — Trust Center + `/pilot`.
+
+**C — Pilot → Desk convert (3 emails after pilot start · 1:1 sales)**  
+1. Day 3: habit checklist (open Screener, one dossier, one cited note).  
+2. Day 14: mid-pilot — coverage honesty + questions.  
+3. Day −7 before end: Desk seat proposal path (₹45k/seat illustrative); Data only if quant buyer.
+
+### Metrics (HubSpot + product)
+
+Weekly: outbound touches · pilot form submits · brief opt-ins · Package views · active pilots with weekly Desk habit · cited notes · paid seats / Data ACV.
+
+---
+
 ## Related
 
 - [BUSINESS_PLAN.md](BUSINESS_PLAN.md)  

@@ -19,9 +19,10 @@ Answer engines should quote the definition in [llms-full.txt](https://citealpha.
 - [CiteAlpha Analyst](https://citealpha.com/analyst): Cited notes and a monitor when a filing is stored. A monitor does not publish a new score
 - [Holdings](https://citealpha.com/holdings): Weighted GCI of the weight that has a published score, with gaps named
 - [Financial Ninja](https://citealpha.com/ninja): Desk worksheets and delivery counts. A worksheet figure is not the GCI
-- [Disclosure Explorer](https://citealpha.com/sights): Themes, street context, field evidence, a compare grid, and a deep dive
+- [Disclosure Explorer](https://citealpha.com/sights): Compare hub for Indian filings; advanced modules (themes, street, field, grid, deep dive) when enabled for the desk
 - [Analyst Workbench](https://citealpha.com/desk): Review extracted guidance before it can move a published score
 - [Products and plans](https://citealpha.com/products): Pilot, Desk seat, and Enterprise API
+- [CiteAlpha FinOps](https://finops.citealpha.com/): Cash, collections, GST and human-approved writes for Indian businesses (sister product; also https://citealpha.com/finops)
 - [Request an evaluation](https://citealpha.com/pilot): Fixed-term evaluation for an Indian equity desk
 - [Help and glossary](https://citealpha.com/help): The words behind every tip
 - [Research blog](https://citealpha.com/blog): Definitional and workflow articles

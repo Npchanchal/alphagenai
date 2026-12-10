@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import DeliveryAlertsPanel from "../components/DeliveryAlertsPanel";
 import LanguageSelect from "../components/LanguageSelect";
 import {
   fetchCompanies,
@@ -434,6 +435,8 @@ export default function AccountSettingsPage() {
             </button>
           )}
         </div>
+
+        <DeliveryAlertsPanel companies={companies} />
 
         {analyticsConfigured() && (
           <div className="panel settings-panel">

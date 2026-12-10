@@ -3,6 +3,12 @@
   "entries": [
     {
       "date": "2026-12-10",
+      "reason": "new_filing",
+      "companies": ["infy"],
+      "change": "Infosys FY25 operating-margin promise verified on the 18 Apr 2024 SEC Form 6-K Ex. 99.1 (Operating margin of 20%-22%); FY26 reported IFRS operating margin actual 20.3% from the 23 Apr 2026 SEC Form 6-K Ex. 99.1. Infosys Integrity 80.0 → 87.5 (deep). Ledger 2026-12-10.1."
+    },
+    {
+      "date": "2026-12-10",
       "reason": "display_fix",
       "companies": [],
       "change": "A machine-verified extract is no longer shown as a public GCI. The figure stays provisional and unranked until a reviewer accepts the row. Hand-labeled levels are unchanged."

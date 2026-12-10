@@ -146,7 +146,7 @@ def test_metric_relevance_infosys_it():
     assert rel["primary_metric"] == "revenue_growth_cc_pct"
     assert rel["primary_metric_gci"] == pytest.approx(80.0, abs=0.1)
     assert any(g["metric"] == "rd_spend_pct_of_revenue" for g in rel["gaps"])
-    assert any(c["metric"] == "operating_margin_pct" for c in rel["context"])
+    assert "operating_margin_pct" in (meta.get("by_metric") or {})
     # Gaps are coverage, not invented misses — no score attached.
     for g in rel["gaps"]:
         if g["metric"] == "rd_spend_pct_of_revenue":

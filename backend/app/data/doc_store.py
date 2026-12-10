@@ -278,7 +278,20 @@ def upsert_document(
         _TEXT_CACHE[doc["text_file"]] = text
     if persist:
         save()
-    return _hydrate(doc)
+    hydrated = _hydrate(doc)
+    from app.services.notifications import note_filing
+
+    note_filing(
+        {
+            "doc_id": hydrated.get("doc_id"),
+            "company_id": hydrated.get("company_id"),
+            "title": hydrated.get("title"),
+            "doc_type": hydrated.get("doc_type"),
+            "date": hydrated.get("date"),
+            "review_status": hydrated.get("review_status"),
+        }
+    )
+    return hydrated
 
 
 def get_document(doc_id: str) -> Optional[Dict[str, Any]]:
@@ -423,6 +436,19 @@ def list_documents(
     return out
 
 
+def company_document_counts(*, include_rejected: bool = False) -> Dict[str, int]:
+    """How many stored filings each company has. Metadata only — no text read."""
+    counts: Dict[str, int] = {}
+    for d in _load()["documents"]:
+        if not include_rejected and d.get("review_status") == "rejected":
+            continue
+        cid = d.get("company_id")
+        if not cid:
+            continue
+        counts[cid] = counts.get(cid, 0) + 1
+    return counts
+
+
 @locked
 def set_review_status(doc_id: str, status: str) -> Dict[str, Any]:
     store = _load()
@@ -448,6 +474,50 @@ def patch_document(doc_id: str, **fields: Any) -> Dict[str, Any]:
             save()
             return _hydrate(d)
     raise KeyError(doc_id)
+
+
+@locked
+def replace_text_for_url(
+    url: str,
+    text: str,
+    *,
+    first_only: bool = True,
+    doc_type: Optional[str] = None,
+    source: Optional[str] = None,
+    title: Optional[str] = None,
+) -> int:
+    """Data correction: replace stored body for ``url_key`` (stub → real filing text).
+
+    Updates the indexed document (first match) by default so ``find_by_url`` /
+    store-only quote checks see the exhibit. Returns how many rows changed.
+    """
+    key = url_key(url)
+    if not key or not (text or "").strip():
+        return 0
+    store = _load()
+    h = content_hash(text)
+    n = 0
+    for d in store["documents"]:
+        if url_key(d.get("url")) != key:
+            continue
+        d["text"] = text
+        d["content_hash"] = h
+        d.pop("text_file", None)
+        d["text_chars"] = len(text)
+        if doc_type:
+            d["doc_type"] = doc_type
+        if source:
+            d["source"] = source
+        if title:
+            d["title"] = title
+        _externalise(d)
+        n += 1
+        if first_only:
+            break
+    if n:
+        _drop_index()
+        save()
+    return n
 
 
 def seed_from_outcomes_and_transcripts() -> int:

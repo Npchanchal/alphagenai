@@ -9,6 +9,7 @@ import {
   breadcrumbJsonLd,
   SITE,
 } from "./seoJsonLd";
+import { FINOPS_SITE } from "./finops";
 import { formatDossierDate, formatScore } from "./score";
 
 export type SeoConfig = {
@@ -194,6 +195,19 @@ export function resolveSeo(pathname: string): SeoConfig {
       seo.jsonLd = blogIndexJsonLd();
     } else if (path === "/") {
       seo.jsonLd = websiteJsonLd();
+    } else if (path === "/finops" || path.startsWith("/finops/")) {
+      seo.jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "CiteAlpha FinOps",
+        url: FINOPS_SITE,
+        publisher: {
+          "@type": "Organization",
+          name: "CiteAlpha",
+          legalName: "Ocotillo Innovation Private Limited",
+          url: SITE,
+        },
+      };
     }
     seo.extraJsonLd = extraJsonLdForPath(path, staticHit.title);
     return seo;

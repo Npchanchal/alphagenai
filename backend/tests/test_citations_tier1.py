@@ -185,3 +185,32 @@ def test_search_facet_filter():
     hits = search_entities("INFY", limit=5, data_quality="hand_labeled")
     assert hits
     assert all(h.get("data_quality") == "hand_labeled" for h in hits)
+
+
+def test_search_exchange_includes_dual_listed():
+    hits = search_entities("INFY", limit=5, exchange="NSE")
+    assert hits
+    assert any(h["ticker"] == "INFY" for h in hits)
+    assert all("NSE" in (h.get("exchange") or "") for h in hits)
+
+
+def test_search_not_scored_facet():
+    hits = search_entities("", limit=12, data_quality="not_scored")
+    assert hits
+    assert all(h.get("gci_score") is None for h in hits)
+
+
+def test_search_exchange_and_corpus_facets_return():
+    """BSE + in-corpus with an empty query must answer from listing metadata.
+
+    A per-company filing read walks the whole NSE/BSE master and never returns.
+    """
+    import time
+
+    started = time.monotonic()
+    hits = search_entities("", limit=20, exchange="BSE", corpus_status="gci_available")
+    assert time.monotonic() - started < 3
+    assert hits
+    assert all("BSE" in (h.get("exchange") or "") for h in hits)
+    assert all(h.get("corpus_status") == "gci_available" for h in hits)
+    assert all("coverage_status" in h for h in hits)

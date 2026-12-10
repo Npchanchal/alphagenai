@@ -123,6 +123,10 @@ export default function DevelopersPage() {
       <p className="page-kicker">{t("developers.kicker")}</p>
       <h1>{t("developers.title")}</h1>
       <p className="muted lede">{t("developers.lede")}</p>
+      <p className="muted">
+        UI reference: <Link to="/design-system">design system</Link> (tokens and components for
+        citealpha.com).
+      </p>
       <div className="panel" data-testid="developers-fields">
         <h2 style={{ marginTop: 0 }}>One published outcome</h2>
         <p className="muted">

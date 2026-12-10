@@ -124,6 +124,7 @@ export default function ResearchPage() {
   );
   const [q, setQ] = useState(searchParams.get("q") || "guidance margin");
   const [expand, setExpand] = useState(true);
+  const [includeLowRelevance, setIncludeLowRelevance] = useState(false);
   const [expandedQuery, setExpandedQuery] = useState<string | null>(null);
   const [saved, setSaved] = useState<string[]>(() => loadSaved(preferences?.saved_queries));
   const [docType, setDocType] = useState<(typeof DOC_TYPES)[number]>("all");
@@ -248,7 +249,10 @@ export default function ResearchPage() {
   }, [readingRoom, companyId, visibleCompanies]);
   const readingRemaining = Math.max(0, roomCap - roomUsed);
 
-  const runSearch = async (query = q) => {
+  const runSearch = async (
+    query = q,
+    opts?: { includeLowRelevance?: boolean },
+  ) => {
     if (readingRoom && !companyId) {
       setError(t("research.readingRoom.pick"));
       return;
@@ -263,6 +267,7 @@ export default function ResearchPage() {
       const res = await fetchResearchSearch(query, companyId || undefined, {
         expand,
         readingRoom,
+        includeLowRelevance: opts?.includeLowRelevance ?? includeLowRelevance,
       });
       setResults(res.results);
       setExpandedQuery(
@@ -417,6 +422,21 @@ export default function ResearchPage() {
             />
             {t("ui.ResearchPage.expand.label")}
           </label>
+          <label className="row gap" style={{ fontSize: 13, marginTop: 4 }}>
+            <input
+              type="checkbox"
+              checked={includeLowRelevance}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setIncludeLowRelevance(next);
+                if (results.length > 0) {
+                  void runSearch(q, { includeLowRelevance: next });
+                }
+              }}
+              data-testid="research-include-notices"
+            />
+            {t("ui.ResearchPage.relevance.includeNotices")}
+          </label>
           {expandedQuery && (
             <p className="muted" style={{ fontSize: 13 }} data-testid="research-expanded">
               {t("ui.ResearchPage.expand.searched", { query: expandedQuery })}
@@ -453,7 +473,10 @@ export default function ResearchPage() {
             {filteredResults.map((r) => (
               <li key={r.id}>
                 <div className="doc-meta">
-                  <span className={`pill ${r.doc_type}`}>{r.doc_type}</span>
+                  <span className={`pill ${r.doc_type}`}>{r.doc_type.replace(/_/g, " ")}</span>
+                  {r.relevance_class === "low" ? (
+                    <span className="pill warn">{t("ui.ResearchPage.relevance.low")}</span>
+                  ) : null}
                   <strong>{r.ticker}</strong>
                   <span className="muted">{r.date}</span>
                   {r.source && <span className="muted">{r.source}</span>}
@@ -550,7 +573,6 @@ export default function ResearchPage() {
               <div className="dossier-meta">
                 <span>{snapshot.sector}</span>
                 <QualityBadge quality={snapshot.gci.data_quality} />
-                <span className="pill warn">{t("ui.ResearchPage.desk.demoTape")}</span>
               </div>
             </div>
             <div className="dossier-score-block">
@@ -581,31 +603,42 @@ export default function ResearchPage() {
               />
             </div>
           )}
-          <div className="metrics">
-            <div className="metric">
-              <div className="label">{t("ui.ResearchPage.desk.last")}</div>
-              <div className="value">{snapshot.market.last}</div>
-              <ChangeTriple
-                mom={snapshot.market.mom_pct}
-                qoq={snapshot.market.qoq_pct}
-                yoy={snapshot.market.yoy_pct}
-                pop={snapshot.market.change_pct}
-              />
-            </div>
-            <div className="metric">
-              <div className="label">{t("ui.ResearchPage.desk.mktCap")}</div>
-              <div className="value" style={{ fontSize: 22 }}>
-                {snapshot.market.mkt_cap_cr}
+          {preferences?.show_demo_tape ? (
+            <>
+              <div className="metrics">
+                <div className="metric">
+                  <div className="label">{t("ui.ResearchPage.desk.last")}</div>
+                  <div className="value">{snapshot.market.last}</div>
+                  <ChangeTriple
+                    mom={snapshot.market.mom_pct}
+                    qoq={snapshot.market.qoq_pct}
+                    yoy={snapshot.market.yoy_pct}
+                    pop={snapshot.market.change_pct}
+                  />
+                </div>
+                <div className="metric">
+                  <div className="label">{t("ui.ResearchPage.desk.mktCap")}</div>
+                  <div className="value" style={{ fontSize: 22 }}>
+                    {snapshot.market.mkt_cap_cr}
+                  </div>
+                </div>
+                <div className="metric">
+                  <div className="label">{t("ui.ResearchPage.desk.volume")}</div>
+                  <div className="value" style={{ fontSize: 22 }}>
+                    {snapshot.market.volume.toLocaleString()}
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="metric">
-              <div className="label">{t("ui.ResearchPage.desk.volume")}</div>
-              <div className="value" style={{ fontSize: 22 }}>
-                {snapshot.market.volume.toLocaleString()}
-              </div>
-            </div>
-          </div>
-          <p className="muted">{snapshot.market.note}</p>
+              <p className="muted">
+                <span className="pill warn">{t("ui.ResearchPage.desk.demoTape")}</span>{" "}
+                {snapshot.market.note}
+              </p>
+            </>
+          ) : (
+            <p className="muted" data-testid="desk-gci-only">
+              {t("ui.ResearchPage.desk.gciOnlyNote")}
+            </p>
+          )}
 
           {brief && (
             <div className="brief-card" data-testid="promise-brief">
@@ -677,44 +710,48 @@ export default function ResearchPage() {
             </div>
           )}
 
-          <h2>{t("ui.ResearchPage.fundamentals.title")}</h2>
-          <p className="muted">
-            {t("ui.ResearchPage.fundamentals.before")}{" "}
-            <strong>{t("ui.ResearchPage.fundamentals.strong")}</strong>
-            {t("ui.ResearchPage.fundamentals.after")}
-          </p>
-          <div className="metrics">
-            {Object.entries(snapshot.fundamentals_demo).map(([k, v]) => {
-              const bundle =
-                typeof v === "number"
-                  ? {
-                      value: v,
-                      mom_pct: null,
-                      qoq_pct: null,
-                      yoy_pct: null,
-                      pop_pct: null,
-                    }
-                  : v;
-              return (
-                <div className="metric" key={k}>
-                  <div className="label">{k.replaceAll("_", " ")}</div>
-                  <div className="value" style={{ fontSize: 22 }}>
-                    {bundle.value ?? "—"}
-                  </div>
-                  {typeof v !== "number" && v.history && v.history.length >= 2 && (
-                    <Sparkline values={v.history.map((h) => h.value)} />
-                  )}
-                  <ChangeTriple
-                    mom={bundle.mom_pct}
-                    qoq={bundle.qoq_pct}
-                    yoy={bundle.yoy_pct}
-                    pop={bundle.pop_pct}
-                    popHorizon={typeof v === "object" ? v.pop_horizon : null}
-                  />
-                </div>
-              );
-            })}
-          </div>
+          {preferences?.show_demo_tape ? (
+            <>
+              <h2>{t("ui.ResearchPage.fundamentals.title")}</h2>
+              <p className="muted">
+                {t("ui.ResearchPage.fundamentals.before")}{" "}
+                <strong>{t("ui.ResearchPage.fundamentals.strong")}</strong>
+                {t("ui.ResearchPage.fundamentals.after")}
+              </p>
+              <div className="metrics">
+                {Object.entries(snapshot.fundamentals_demo).map(([k, v]) => {
+                  const bundle =
+                    typeof v === "number"
+                      ? {
+                          value: v,
+                          mom_pct: null,
+                          qoq_pct: null,
+                          yoy_pct: null,
+                          pop_pct: null,
+                        }
+                      : v;
+                  return (
+                    <div className="metric" key={k}>
+                      <div className="label">{k.replaceAll("_", " ")}</div>
+                      <div className="value" style={{ fontSize: 22 }}>
+                        {bundle.value ?? "—"}
+                      </div>
+                      {typeof v !== "number" && v.history && v.history.length >= 2 && (
+                        <Sparkline values={v.history.map((h) => h.value)} />
+                      )}
+                      <ChangeTriple
+                        mom={bundle.mom_pct}
+                        qoq={bundle.qoq_pct}
+                        yoy={bundle.yoy_pct}
+                        pop={bundle.pop_pct}
+                        popHorizon={typeof v === "object" ? v.pop_horizon : null}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : null}
 
           <h2>{t("ui.ResearchPage.estimates.title")}</h2>
           <div className="table-scroll">

@@ -12,6 +12,8 @@ os.environ.setdefault("INTELLENS_LLM_RATE_PER_MIN", "0")
 os.environ.setdefault("META_CACHE_SECONDS", "0")
 # Refresh tests must not baseline Monitors into packaged data; Monitor tests call the processor directly.
 os.environ.setdefault("ANALYST_MONITORS", "0")
+# Delivery alerts must not open SMTP, SMS, or push during the suite.
+os.environ.setdefault("INTELLENS_NOTIFY_ASYNC", "0")
 # Startup must not seed team accounts into the shared test auth DB; tests call the function directly.
 os.environ.setdefault("CITEALPHA_PROTECTED_USERS", "0")
 # Exercise SQL auth backend (SQLite) in CI without requiring Postgres.

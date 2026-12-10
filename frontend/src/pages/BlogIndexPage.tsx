@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
 import Disclaimer from "../components/Disclaimer";
+import HubSpotFormEmbed from "../components/HubSpotFormEmbed";
 import { useI18n } from "../i18n";
 import { listBlogPosts } from "../lib/blogPosts";
+import { HUBSPOT_FORM_RESEARCH_BRIEF } from "../lib/hubspotForms";
 import { PRODUCT_NAME } from "../lib/legal";
 
 export default function BlogIndexPage() {
@@ -16,6 +18,11 @@ export default function BlogIndexPage() {
         {t("ui.BlogIndexPage.lede", { product: PRODUCT_NAME })}
       </p>
       <Disclaimer />
+      <div className="panel" data-testid="blog-research-brief" style={{ marginBottom: "1.5rem" }}>
+        <h2 style={{ marginTop: 0 }}>{t("ui.HubSpotBrief.title")}</h2>
+        <p className="muted">{t("ui.HubSpotBrief.lede")}</p>
+        <HubSpotFormEmbed formId={HUBSPOT_FORM_RESEARCH_BRIEF} source="blog-brief" />
+      </div>
       <ul className="blog-list">
         {posts.map((post) => (
           <li key={post.slug} className="blog-list-item">

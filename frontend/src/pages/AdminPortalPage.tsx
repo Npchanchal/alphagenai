@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AdminFilingArchive from "../components/AdminFilingArchive";
+import AdminPipelineStatus from "../components/AdminPipelineStatus";
 import CoverageEditor from "../components/CoverageEditor";
 import Skeleton from "../components/Skeleton";
 import { PLATFORM_SUPER_EMAILS } from "../lib/platformRole";
@@ -1420,33 +1421,18 @@ export default function AdminPortalPage() {
 
           {section === "system" && can("system.ops") && (
             <div data-testid="admin-section-system">
-              <h2 style={{ marginTop: 0 }}>System</h2>
-              <p className="muted">Demo reset is not available on this page.</p>
+              <h2 style={{ marginTop: 0 }}>System · pipeline</h2>
+              <p className="muted">Visible to platform super (`system.ops`) only. Demo reset is not available on this page.</p>
               {system && (
                 <>
                   <p className="muted">{system.note}</p>
-                  <h3>Guidance review</h3>
-                  <p>
-                    {system.guidance_review.ran
-                      ? `Last ran ${system.guidance_review.date} for ${system.guidance_review.market_id}. Bound ${system.guidance_review.bound_rows ?? 0} rows.`
-                      : "Guidance review has not recorded a run."}
-                  </p>
+                  <AdminPipelineStatus system={system} onRefresh={() => void loadSection()} />
                   <h3>Analyst monitors</h3>
                   <p>
                     {system.monitors.monitors} monitors across {system.monitors.orgs} desks.
                     {system.monitors.last_triggered_at
                       ? ` Last trigger ${system.monitors.last_triggered_at}.`
                       : " No trigger recorded."}
-                  </p>
-                  <h3>Coverage roll</h3>
-                  <p className="muted">
-                    India searched today {String(system.india_coverage.searched_today ?? "—")} of{" "}
-                    {String(system.india_coverage.cohort_size ?? "—")}.
-                    {system.india_coverage.running ? " In progress." : ""}
-                  </p>
-                  <p className="muted">
-                    US cohort {String(system.us_coverage.cohort_size ?? "—")}.
-                    {system.us_coverage.running ? " In progress." : ""}
                   </p>
                   <h3>Source verification</h3>
                   <p className="muted">

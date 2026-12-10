@@ -21,6 +21,18 @@ curl -sf https://citealpha.com/health
 curl -sf https://citealpha.com/api/meta | head
 ```
 
+## CiteAlpha FinOps (`finops.citealpha.com`)
+
+Terraform adds ACM SAN `finops.${domain}` and a Route53 A alias to the same ALB. Web image must ship `nginx.finops-host.conf`. After apply + web deploy:
+
+```bash
+curl -sfI https://finops.citealpha.com/ | head
+curl -sf https://finops.citealpha.com/ | grep -o "CiteAlpha FinOps" | head -1
+curl -sf https://citealpha.com/finops | grep -o "CiteAlpha FinOps" | head -1
+```
+
+FinOps is a sister product (cash / GST / approvals). Nginx selects its shell by `Host`. PRD: `docs/prd/PRD_FINOPS.md`.
+
 The exposed IAM key was deactivated/deleted; profile `ocotillo` uses a new key.
 
 Do not commit `terraform.tfvars`, state, or credentials.

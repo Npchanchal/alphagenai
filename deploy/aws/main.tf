@@ -336,7 +336,10 @@ resource "aws_route53_zone" "app" {
 resource "aws_acm_certificate" "app" {
   count                     = local.domain_enabled && var.manage_dns ? 1 : 0
   domain_name               = var.domain_name
-  subject_alternative_names = ["www.${var.domain_name}"]
+  subject_alternative_names = [
+    "www.${var.domain_name}",
+    "finops.${var.domain_name}",
+  ]
   validation_method         = "DNS"
 
   lifecycle {
@@ -392,6 +395,20 @@ resource "aws_route53_record" "www" {
   count   = local.domain_enabled && var.manage_dns && (local.https_on || local.managed_https_on) ? 1 : 0
   zone_id = aws_route53_zone.app[0].zone_id
   name    = "www.${var.domain_name}"
+  type    = "A"
+
+  alias {
+    name                   = aws_lb.app.dns_name
+    zone_id                = aws_lb.app.zone_id
+    evaluate_target_health = true
+  }
+}
+
+# CiteAlpha FinOps product host — same ALB/target group; nginx selects FinOps shell by Host.
+resource "aws_route53_record" "finops" {
+  count   = local.domain_enabled && var.manage_dns && (local.https_on || local.managed_https_on) ? 1 : 0
+  zone_id = aws_route53_zone.app[0].zone_id
+  name    = "finops.${var.domain_name}"
   type    = "A"
 
   alias {

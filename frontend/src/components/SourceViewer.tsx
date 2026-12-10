@@ -80,6 +80,25 @@ export default function SourceViewer({ target, onClose }: Props) {
 
   useEffect(() => {
     let cancelled = false;
+    // Always refresh the dock when the caller opens another document.
+    setResolved({
+      title: target.title || t("ui.SourceViewer.defaultTitle"),
+      text: target.document_text || "",
+      quote: target.quote || "",
+      url: target.source_url || "",
+      highlightUrl:
+        target.highlight_url ||
+        (target.indexed_excerpt
+          ? ""
+          : withTextHighlight(target.source_url, target.quote) || ""),
+      spanStart: target.span_start ?? null,
+      spanEnd: target.span_end ?? null,
+      companyId: target.company_id || null,
+      citationId: target.citation_id || null,
+      excerptOnly: Boolean(target.excerpt_only),
+      indexedExcerpt: Boolean(target.indexed_excerpt),
+      error: null,
+    });
     async function load() {
       const hasText = Boolean(target.document_text);
       if (hasText && (target.span_start != null || !target.citation_id)) {

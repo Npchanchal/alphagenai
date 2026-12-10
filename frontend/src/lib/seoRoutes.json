@@ -115,6 +115,13 @@
     "sitemap": { "changefreq": "monthly", "priority": "0.5" }
   },
   {
+    "path": "/design-system",
+    "title": "CiteAlpha design system — internal reference",
+    "description": "Internal UI and UX reference for CiteAlpha paper/ink chrome, tokens, and components. Not a product surface.",
+    "robots": "noindex,nofollow",
+    "sitemap": false
+  },
+  {
     "path": "/status",
     "title": "CiteAlpha status",
     "description": "Live health of the GCI API and the latest published index file.",
@@ -276,6 +283,73 @@
     "description": "Admin map of App routes that are not primary top-nav entries.",
     "robots": "noindex,nofollow"
   },
+  {
+    "path": "/finops",
+    "title": "CiteAlpha FinOps — Cash, collections, GST and approvals for Indian businesses",
+    "description": "CiteAlpha FinOps by Ocotillo Innovation Private Limited sits on Tally, Zoho Books and your banks. Cash command centre, collections, payables, bank reconciliation, GST and human-approved writes. Not a replacement for your books.",
+    "sitemap": { "changefreq": "weekly", "priority": "0.85" }
+  },
+  {
+    "path": "/finops/modules",
+    "title": "FinOps modules — Cash, AR, AP, recon, GST, close — CiteAlpha FinOps",
+    "description": "Product modules for CiteAlpha FinOps: cash command centre, collections, payables, bank reconciliation, GST and ITC, month-end close, approvals and role-based access.",
+    "sitemap": { "changefreq": "monthly", "priority": "0.7" }
+  },
+  {
+    "path": "/finops/trust",
+    "title": "Trust and governance — CiteAlpha FinOps",
+    "description": "Consent, encryption, audit trail, maker-checker, kill switch, model monitoring and India data residency for CiteAlpha FinOps. AI may propose; only approved humans commit.",
+    "sitemap": { "changefreq": "monthly", "priority": "0.65" }
+  },
+  {
+    "path": "/finops/pilot",
+    "title": "Request a CiteAlpha FinOps pilot — Ocotillo Innovation",
+    "description": "Request a fixed-term CiteAlpha FinOps evaluation for your Indian business books, banks and GST. Sales: sales@citealpha.com.",
+    "sitemap": { "changefreq": "monthly", "priority": "0.7" }
+  },
+  {
+    "path": "/finops/app",
+    "title": "Cash Command Centre — CiteAlpha FinOps",
+    "description": "Live cash, receivables, payables and exceptions for a FinOps seat. Sample books are labeled. Not investment advice.",
+    "robots": "noindex,follow",
+    "sitemap": false
+  },
+  {
+    "path": "/finops/connectors",
+    "title": "Connectors — CiteAlpha FinOps",
+    "description": "Tally and Zoho Books sync upload, bank statements and match suggestions for CiteAlpha FinOps seats.",
+    "robots": "noindex,follow",
+    "sitemap": false
+  },
+  {
+    "path": "/finops/approvals",
+    "title": "Approvals — CiteAlpha FinOps",
+    "description": "Human-in-the-loop approvals for payments, GST packs and lender shares.",
+    "robots": "noindex,follow",
+    "sitemap": false
+  },
+  {
+    "path": "/finops/payouts",
+    "title": "Payouts — CiteAlpha FinOps",
+    "description": "Bank payout drafts that require approval before send.",
+    "robots": "noindex,follow",
+    "sitemap": false
+  },
+  {
+    "path": "/finops/gst",
+    "title": "GST — CiteAlpha FinOps",
+    "description": "ITC mismatch queue and GST filing packs. Humans file on the GST portal after approval.",
+    "robots": "noindex,follow",
+    "sitemap": false
+  },
+  {
+    "path": "/finops/lender",
+    "title": "Lender portal — CiteAlpha FinOps",
+    "description": "Consented read-only packs for lenders. FinOps does not underwrite credit.",
+    "robots": "noindex,follow",
+    "sitemap": false
+  },
+
   {
     "path": "/404",
     "title": "Page not found — CiteAlpha",

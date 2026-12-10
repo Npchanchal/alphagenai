@@ -488,6 +488,8 @@ def test_super_invoice_reports_and_system_are_read_from_stores(monkeypatch, tmp_
     assert status["guidance_review"]["market_id"] == "IN"
     assert status["guidance_review"]["date"] == "2026-10-24"
     assert "monitors" in status and "flags" in status
+    assert "pipeline" in status and "recent_runs" in status["pipeline"]
+    assert "filing_archive" in status
     assert all("INTELLENS" not in row["id"] and "INTELLENS" not in row["label"] for row in status["flags"])
     assert any(row["id"] == "guidance_review" for row in status["flags"])
 

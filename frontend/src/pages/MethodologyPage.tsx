@@ -3,11 +3,14 @@ import { Link } from "react-router-dom";
 import Disclaimer from "../components/Disclaimer";
 import { useI18n } from "../i18n";
 import { fetchProductMeta, type FilingToScoreSla } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { CONTACT_EMAIL, LEGAL_ENTITY, PRODUCT_NAME } from "../lib/legal";
+import { canSeeMethodsCompare } from "../lib/platformRole";
 
 /** Public, plain-language GCI methodology. Numbers mirror backend/app/services/gci_scoring.py. */
 export default function MethodologyPage() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const [sla, setSla] = useState<FilingToScoreSla | null>(null);
 
   useEffect(() => {
@@ -182,8 +185,12 @@ export default function MethodologyPage() {
 
       <p className="muted">
         <Link to="/">{t("method.page.back")}</Link>
-        {" · "}
-        <Link to="/methods">{t("method.page.compareLink")}</Link>
+        {canSeeMethodsCompare(user) ? (
+          <>
+            {" · "}
+            <Link to="/methods">{t("method.page.compareLink")}</Link>
+          </>
+        ) : null}
         {" · "}
         <Link to="/trust">{t("footer.trust")}</Link>
         {" · "}

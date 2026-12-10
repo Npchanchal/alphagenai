@@ -17,6 +17,7 @@ e2e/.auth/
 .env.*
 !.env.example
 !.env.production.example
+!.env.mcp.example
 .env.backup
 frontend/.env.local
 backend/tests/*.db

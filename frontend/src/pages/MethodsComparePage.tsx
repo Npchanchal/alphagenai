@@ -17,7 +17,9 @@ import {
   type MethodsStackCompanionCell,
   type MethodsStackReading,
 } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { LEGAL_ENTITY } from "../lib/legal";
+import { canSeeMethodsCompare } from "../lib/platformRole";
 import { formatScore } from "../lib/score";
 
 const STACK_COMPANION_COLS: Array<{
@@ -488,15 +490,22 @@ function MethodMatrix({
   );
 }
 
-/** Public Method compare: catalogue + Method Lab research rules + guest comments to admin. */
+/** Method compare: catalogue + Method Lab research rules + desk feedback. Admin / platform seats only. */
 export default function MethodsComparePage() {
   const { t } = useI18n();
+  const { user, loading: authLoading } = useAuth();
+  const allowed = canSeeMethodsCompare(user);
   const [data, setData] = useState<MethodsComparePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [chartCompanyId, setChartCompanyId] = useState("infy");
 
   useEffect(() => {
+    if (!allowed) {
+      setData(null);
+      setError(null);
+      return;
+    }
     let cancelled = false;
     void fetchMethodsCompare()
       .then((payload) => {
@@ -515,13 +524,44 @@ export default function MethodsComparePage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t]);
+  }, [t, allowed]);
 
   function toggle(key: string) {
     setOpenKey((prev) => (prev === key ? null : key));
   }
 
   const checks = data?.lab.checks;
+
+  if (authLoading) {
+    return (
+      <section className="page methods-compare-page" data-testid="methods-compare-page">
+        <p className="muted">{t("methods.loading")}</p>
+      </section>
+    );
+  }
+
+  if (!allowed) {
+    return (
+      <section className="page methods-compare-page" data-testid="methods-compare-page">
+        <p className="page-kicker">{LEGAL_ENTITY}</p>
+        <h1>{t("methods.title")}</h1>
+        <div className="panel" data-testid="methods-compare-denied">
+          <p className="muted">
+            Method compare and feedback is limited to organisation admins and platform admin seats.
+          </p>
+          <p>
+            <Link to="/login" state={{ from: "/methods" }} className="btn-primary">
+              Log in
+            </Link>
+            {" · "}
+            <Link to="/methodology">{t("footer.methodology")}</Link>
+            {" · "}
+            <Link to="/tracker">{t("methods.openScreener")}</Link>
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="page methods-compare-page" data-testid="methods-compare-page">

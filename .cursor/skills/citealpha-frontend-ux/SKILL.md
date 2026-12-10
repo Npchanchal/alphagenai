@@ -10,12 +10,13 @@ description: >-
 
 ## Before coding
 
-1. Read `docs/kb/06-frontend-ux.md` and `docs/prompts/PROFESSIONAL_SITE_PROMPT.md`.
-2. Keep API access in `frontend/src/lib/api.ts` only.
+1. Read `docs/DESIGN_SYSTEM.md` (or kb `21-design-system`) and `docs/kb/06-frontend-ux.md`.
+2. For full rebuild prompts: `docs/prompts/PROFESSIONAL_SITE_PROMPT.md`.
+3. Keep API access in `frontend/src/lib/api.ts` only.
 
 ## Workflow
 
-1. Match existing tokens in `styles.css` (ink / teal / paper).
+1. Match existing tokens in `styles.css` (ink / teal / paper); verify on `/design-system`.
 2. Preserve testids used by E2E (`company-table`, `evidence-table`, `gci-score`, …).
 3. Desk/Research: `?tab=` URL sync; sticky picker when multi-tab.
 4. Dossier: evidence near top; sticky TOC; Toast for review/extract.

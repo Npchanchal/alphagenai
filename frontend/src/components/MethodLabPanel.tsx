@@ -14,6 +14,8 @@ import {
   type LabRunResult,
   type LabTag,
 } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { canSeeMethodsCompare } from "../lib/platformRole";
 import { metricDisplayName } from "../lib/score";
 
 type Slot = {
@@ -96,6 +98,7 @@ function newSlot(method: string, preset: string): Slot {
 
 /** Workbench only: every GCI scoring method side by side, each configurable. Research — nothing here is published. */
 export default function MethodLabPanel() {
+  const { user } = useAuth();
   const saved = useMemo(loadSaved, []);
   const [cat, setCat] = useState<LabCatalogue | null>(null);
   const [slots, setSlots] = useState<Slot[]>(saved?.slots ?? []);
@@ -220,9 +223,11 @@ export default function MethodLabPanel() {
           your own comparison on the right. These are research calculations: nothing here is a published level, is
           stored, or ranks a company. GCI Verity is the published method.
         </p>
-        <p className="muted" data-testid="lab-methods-link">
-          <Link to="/methods">Public method compare and desk feedback →</Link>
-        </p>
+        {canSeeMethodsCompare(user) ? (
+          <p className="muted" data-testid="lab-methods-link">
+            <Link to="/methods">Method compare and desk feedback →</Link>
+          </p>
+        ) : null}
         {err && <p className="error">{err}</p>}
         {busy && <p className="muted">Calculating…</p>}
 

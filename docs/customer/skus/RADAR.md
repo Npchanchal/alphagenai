@@ -21,11 +21,12 @@ Also covers QoQ **diff briefs** and **event calendar hooks** as the SKU deepens.
 - Unified radar feed (`GET /api/radar/feed`) composing alerts + audit flags
 - Severity, period, metric, source URL when available
 - Deep links to company dossier / citations
+- Email, SMS, and browser push for a Desk seat that turns them on at Account (`/account#delivery`). A note is sent when a filing is stored, a published GCI is recorded, a guidance row is accepted, or a commitment moves. It describes the delivery record. It is not a recommendation.
 
 ## Roadmap (P2+)
 
 - Filing / concall guided-language diff brief
-- Email / Slack digest (feature-flagged)
+- Slack digest remains in CiteAlpha Analyst (already shipped)
 - Result-window calendar → open promises
 
 ## Non-goals

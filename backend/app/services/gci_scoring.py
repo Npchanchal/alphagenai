@@ -681,16 +681,25 @@ def gci_trend_series(
     *,
     version: Optional[str] = None,
 ) -> List[Dict[str, Optional[float]]]:
-    """Cumulative GCI after each period (ordered), with period-over-period change."""
+    """Cumulative GCI after each period (ordered), with period-over-period change.
+
+    When Integrity is the published headline and no ``version`` override is passed,
+    each point uses ``compute_integrity_detail`` so dossier trend matches the page.
+    """
     from app.services.changes import enrich_value_series, sort_periods
 
     ordered_periods = periods or sort_periods(list({o.period for o in outcomes}))
+    use_integrity = INTEGRITY_ENGINE_APPROVED and version is None
     ver = scorer_version(version)
     series: List[Dict[str, Any]] = []
     accumulated: List[GuidanceOutcome] = []
     for period in ordered_periods:
         accumulated.extend([o for o in outcomes if o.period == period])
-        series.append({"period": period, "gci_score": compute_company_gci(accumulated, version=ver)})
+        if use_integrity:
+            score = compute_integrity_detail(accumulated).get("gci")
+        else:
+            score = compute_company_gci(accumulated, version=ver)
+        series.append({"period": period, "gci_score": score})
     return enrich_value_series(series, period_key="period", value_key="gci_score")  # type: ignore[return-value]
 
 

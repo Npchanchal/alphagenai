@@ -3,14 +3,18 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import LabelingBoard from "../components/LabelingBoard";
 import PlanAccessGate from "../components/PlanAccessGate";
 import PlanScopeNotice from "../components/PlanScopeNotice";
+import { useAuth } from "../lib/auth";
+import { canSeeMethodsCompare } from "../lib/platformRole";
 import { useI18n } from "../i18n";
 
 /** Stage 1 — pipeline board only. Company work lives at /labeling/:companyId. */
 export default function LabelingPage() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const legacyCompany = (searchParams.get("company") || "").trim();
+  const showMethods = canSeeMethodsCompare(user);
 
   useEffect(() => {
     document.title = `${t("ui.LabelingPage.title")} · CiteAlpha`;
@@ -37,8 +41,12 @@ export default function LabelingPage() {
           {t("ui.LabelingPage.boardLede")}
         </p>
         <p className="muted" data-testid="labeling-methods-link">
-          <Link to="/methods">{t("methods.surfaceLink")}</Link>
-          {" · "}
+          {showMethods ? (
+            <>
+              <Link to="/methods">{t("methods.surfaceLink")}</Link>
+              {" · "}
+            </>
+          ) : null}
           <Link to="/org/gril" data-testid="labeling-gril-link">
             Organisation GRIL
           </Link>

@@ -137,8 +137,8 @@ def test_dossier_has_no_sentiment_field():
 def test_dual_citation_required():
     """W2.1: a closed row scores only with promise + actual citations.
 
-    Infosys FY25 operating margin has the actual (SEC 6-K) but not the promise
-    citation, so it is pending_guidance_cite — excluded from composite and context.
+    Infosys FY25 operating margin is dual-cited (Apr 2024 promise + Apr 2025 actual)
+    and enters the Integrity composite with FY24–FY26 margin.
     """
     d = client.get("/api/companies/infy/gci").json()
     op = [
@@ -147,12 +147,12 @@ def test_dual_citation_required():
         if o["period"] == "FY25" and o["metric"] == "operating_margin_pct"
     ]
     assert len(op) == 1
-    assert op[0]["label"] == "pending_guidance_cite"
-    assert op[0]["contribution_score"] is None
-    assert "operating_margin_pct" not in (d.get("by_metric") or {})
-    # FY24 margin is the cited closed row. One period, so it is context, not the composite.
-    assert d.get("context_metrics", {}).get("operating_margin_pct") == 100.0
-    assert d["gci_score"] == 80.0
+    assert op[0]["label"] == "met"
+    assert op[0]["contribution_score"] == 100.0
+    assert op[0].get("guidance_quote")
+    assert op[0].get("guidance_source_url")
+    assert d["by_metric"]["operating_margin_pct"] == 100.0
+    assert d["gci_score"] == 87.5
     for r in _companies():
         detail = client.get(f"/api/companies/{r['id']}/gci").json()
         for o in detail["outcomes"]:
@@ -207,25 +207,25 @@ def test_rankings_only_include_rankable_tiers(index: str):
 # --- W1.4 evidence-weighted composite ----------------------------------------
 
 
-def test_single_period_metric_is_context_only():
+def test_multi_period_margin_enters_composite():
     d = client.get("/api/companies/infy/gci").json()
-    # FY24 operating margin has one closed period, so it is context. FY25 stays pending.
-    assert d["context_metrics"]["operating_margin_pct"] == 100.0
-    assert "operating_margin_pct" not in d["by_metric"]
-    assert d["gci_score"] == d["by_metric"]["revenue_growth_cc_pct"]
+    # FY24–FY26 operating margin are dual-cited; margin is in the composite, not context-only.
+    assert d["by_metric"]["operating_margin_pct"] == 100.0
+    assert "operating_margin_pct" not in (d.get("context_metrics") or {})
+    assert d["gci_score"] == 87.5
 
 
 def test_context_metrics_count_toward_tier_breadth():
-    """Decision D-tier: a scored context-only metric still counts as evidence.
+    """Decision D-tier: scored metrics (composite + context) count as evidence breadth.
 
-    After the FY24 margin citation, Infosys has five dual-cited revenue years and one
-    closed margin year. Breadth is 2 and the tier is deep. The published Integrity level is 80.0.
+    Infosys has dual-cited revenue and operating-margin years. Breadth is 2 and the tier
+    is deep. Published Integrity level is 87.5 after FY25–FY26 margin cites.
     """
     infy = client.get("/api/companies/infy/gci").json()
     assert infy["metrics_scored"] == len(infy["by_metric"]) + len(infy.get("context_metrics") or {})
     assert infy["metrics_scored"] == 2
     assert infy["confidence_tier"] == TIER_DEEP
-    assert infy["gci_score"] == 80.0
+    assert infy["gci_score"] == 87.5
     cipla = client.get("/api/companies/cipla/gci").json()
     if cipla["gci_score"] is not None:
         assert cipla["metrics_scored"] == len(cipla["by_metric"]) + len(
@@ -286,7 +286,7 @@ def test_badge_is_gci_with_tier_and_as_of():
     assert "trust score" not in blob
     assert "promoter" not in blob
     assert "trust_score" not in badge
-    assert badge["gci_score"] == 80.0
+    assert badge["gci_score"] == 87.5
     assert badge["confidence_tier"] == TIER_DEEP
     assert badge["as_of"]
     svg = client.get("/api/badge/INFY/svg").text.lower()

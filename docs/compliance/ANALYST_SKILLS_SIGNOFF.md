@@ -4,7 +4,7 @@ Record of the compliance review of every CiteAlpha Analyst Skill template and ex
 `backend/tests/test_analyst_compliance_signoff.py` fails when a Skill version or the export layout
 version changes without a new row here, so nothing ships unreviewed.
 
-Export layout version: **1.1** (Excel, PowerPoint, PDF memo, Markdown; default layout and desk house style)
+Export layout version: **1.5** (Excel results_prep = Export Standard v1.5 Facts pack; other Skills keep Brief + Sources + Evidence receipt; PowerPoint, PDF memo, Markdown unchanged aside from layout version stamp)
 
 ## Review basis
 

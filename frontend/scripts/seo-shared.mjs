@@ -798,6 +798,41 @@ export function marketingBodyHtml(routePath, opts = {}) {
       </ul>
       <p><a href="${SITE}/products#plans">Packages</a> · <a href="${SITE}/blog/trust-center-checklist-institutional-buyers">Buyer checklist</a></p>
     </main>`,
+    "/finops": `<main>
+      <p>A product of Ocotillo Innovation Private Limited</p>
+      <h1 class="seo-speakable">CiteAlpha FinOps</h1>
+      <p class="seo-speakable">Cash, collections, GST, and approvals — on top of the books you already run. Sit on Tally, Zoho Books, Busy or SAP; AI drafts the work; people approve every money-moving action.</p>
+      <p><a href="${SITE}/finops/pilot"><strong>Request a FinOps pilot</strong></a> · <a href="${SITE}/finops/modules">Modules</a> · <a href="https://finops.citealpha.com/">finops.citealpha.com</a></p>
+      <h2>What you get</h2>
+      <ul>
+        <li>Cash Command Centre with runway, aging and next actions.</li>
+        <li>Collections and payables with human-approved payment batches.</li>
+        <li>Bank reconciliation suggestions and GST / ITC mismatch workpapers.</li>
+        <li>Controlled approval flow for payments, ledger postings, GST packs and lender data sharing.</li>
+      </ul>
+      <h2>Sister product</h2>
+      <p>GCI by CiteAlpha on <a href="${SITE}/">citealpha.com</a> scores listed-company guidance delivery. FinOps is for operating businesses and their accountants.</p>
+    </main>`,
+    "/finops/modules": `<main>
+      <h1>FinOps modules — Cash, AR, AP, recon, GST, close</h1>
+      <p>Application workflows for CiteAlpha FinOps, with an AI decision layer that only proposes. Writes require human approval.</p>
+      <ul>
+        <li>Cash Command Centre · Collections · Payables · Bank reconciliation</li>
+        <li>GST and ITC · Month-end close · Approvals · Role-based access</li>
+        <li>OCR, entity resolution, matching, forecast, anomaly detection, explainability</li>
+      </ul>
+      <p><a href="${SITE}/finops/pilot">Request a FinOps pilot</a> · <a href="${SITE}/finops">FinOps home</a></p>
+    </main>`,
+    "/finops/trust": `<main>
+      <h1>Trust and governance — CiteAlpha FinOps</h1>
+      <p>Consent, encryption, audit trail, maker-checker, kill switch, model monitoring and India data residency. AI may propose; only approved humans commit.</p>
+      <p><a href="${SITE}/finops/pilot">Request a FinOps pilot</a> · <a href="${SITE}/trust">GCI Trust Center</a></p>
+    </main>`,
+    "/finops/pilot": `<main>
+      <h1>Request a CiteAlpha FinOps pilot</h1>
+      <p>Fixed-term evaluation for an Indian business. Name your ERP, banks and who owns cash and GST. Contact <a href="mailto:sales@citealpha.com">sales@citealpha.com</a>.</p>
+      <p><a href="${SITE}/finops">FinOps home</a> · <a href="https://finops.citealpha.com/">finops.citealpha.com</a></p>
+    </main>`,
   };
 
   if (routePath === "/help" && glossaryPath && esc) {

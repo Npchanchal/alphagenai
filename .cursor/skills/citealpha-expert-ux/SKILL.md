@@ -14,9 +14,10 @@ Target reader: a domain expert with 30 seconds. They will trust one clearly cite
 
 ## Before coding
 
-1. Read `docs/PLAN_WORLDCLASS_GCI.md` → workstream **W3 (dossier)** / **W4 (screener & snapshot)** / **W6 (copy)** for the acceptance criteria.
-2. Grep the page's `en.json` keys; list every string a guest sees.
-3. Decide what is **public** vs **Workbench-only** using the anatomy below. Move, don't delete.
+1. Read `docs/DESIGN_SYSTEM.md` for tokens, chrome, and page composition rules (living preview `/design-system`).
+2. Read `docs/PLAN_WORLDCLASS_GCI.md` → workstream **W3 (dossier)** / **W4 (screener & snapshot)** / **W6 (copy)** for the acceptance criteria.
+3. Grep the page's `en.json` keys; list every string a guest sees.
+4. Decide what is **public** vs **Workbench-only** using the anatomy below. Move, don't delete.
 
 ## Public dossier anatomy (`/companies/:id`, guest)
 

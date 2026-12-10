@@ -11,19 +11,26 @@ from starlette.responses import RedirectResponse, Response
 
 # Analytics hosts are listed so gtag/Plausible *can* load after DPDP consent.
 # JS still does not inject those scripts until the visitor accepts.
+# HubSpot form embeds (Research Brief / Desk Demo) load after page paint from js-na2.hsforms.net.
 CSP_POLICY = (
     "default-src 'self'; "
     "base-uri 'self'; "
     "frame-ancestors 'none'; "
     "object-src 'none'; "
-    "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; "
+    "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com "
+    "https://forms.hsforms.com https://forms-na2.hsforms.com https://track.hubspot.com "
+    "https://perf.hsforms.com; "
     "style-src 'self' 'unsafe-inline'; "
     "font-src 'self' data:; "
     "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com "
-    "https://www.google-analytics.com https://plausible.io; "
+    "https://www.google-analytics.com https://plausible.io "
+    "https://js.hsforms.net https://js-na2.hsforms.net; "
     "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com "
-    "https://www.googletagmanager.com https://plausible.io; "
-    "frame-src https://www.googletagmanager.com"
+    "https://www.googletagmanager.com https://plausible.io "
+    "https://forms.hsforms.com https://forms-na2.hsforms.com https://api.hsforms.com "
+    "https://api-na2.hubapi.com; "
+    "frame-src https://www.googletagmanager.com https://forms.hsforms.com "
+    "https://forms-na2.hsforms.com https://app-na2.hubspot.com"
 )
 
 

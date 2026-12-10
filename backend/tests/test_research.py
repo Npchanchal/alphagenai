@@ -32,7 +32,10 @@ def test_snapshot_and_estimates():
     snap = research.company_snapshot("infy")
     assert snap["ticker"] == "INFY"
     assert "market" in snap and "gci" in snap
+    assert snap["product"] == "CiteAlpha Desk Snapshot"
+    assert snap["market"].get("is_demo") is True
     assert "mom_pct" in snap["market"] or "yoy_pct" in snap["market"]
+    assert snap["gci"].get("trend")
     fund = snap["fundamentals_demo"]["revenue_growth_ttm_pct"]
     assert isinstance(fund, dict) and "value" in fund
     est = research.consensus_estimates("infy")
@@ -41,6 +44,36 @@ def test_snapshot_and_estimates():
     with_change = [r for r in est["estimates"] if r.get("actual_change_pct") is not None]
     assert len(est["estimates"]) >= 1  # structure present
     _ = with_change
+
+
+def test_search_snippet_centers_on_query():
+    res = research.search_documents("constant currency", company_id="infy", limit=5)
+    assert res["count"] >= 1
+    snip = (res["results"][0].get("snippet") or "").lower()
+    assert "constant" in snip or "currency" in snip
+    assert "cin:" not in snip[:40]
+
+
+def test_filing_relevance_demotes_newspaper_notices():
+    low = research.filing_relevance_class(
+        {
+            "title": "Infosys Limited has informed the Exchange about Copy of Newspaper Publication pertaining to financial results of Q3 FY 2023.",
+            "doc_type": "exchange_filing",
+            "body": "INFOSYS LIMITED CIN: L85110KA1981PLC013115 Registered Office ...",
+        }
+    )
+    core = research.filing_relevance_class(
+        {
+            "title": "FY25 revenue_growth_cc_pct",
+            "doc_type": "guidance",
+            "body": "FY25 revenue growth guidance 1%–3% CC; actual 4.2% in constant currency.",
+        }
+    )
+    assert low == "low"
+    assert core == "core"
+    browse = research.search_documents("", company_id="infy", limit=10)
+    assert browse["count"] >= 1
+    assert all(r.get("relevance_class") in (None, "core", "supporting") for r in browse["results"])
 
 
 def test_watchlist_nonempty():

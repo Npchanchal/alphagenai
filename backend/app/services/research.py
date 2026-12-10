@@ -1,4 +1,4 @@
-"""Intellens Research — doc-store search, hybrid retrieve, cite-only chat."""
+"""CiteAlpha Research — doc-store search, hybrid retrieve, cite-only chat."""
 
 from __future__ import annotations
 
@@ -18,6 +18,23 @@ from app.services.feature_flags import (
 )
 
 _EMBED_CACHE: Dict[str, List[float]] = {}
+
+# Exchange notices that rarely carry quantified guidance — demote in Filing Search.
+_LOW_RELEVANCE_TITLE = re.compile(
+    r"newspaper publication|copy of newspaper|pertaining to financial results|"
+    r"newspaper advertisement|trading window|board meeting|record date|"
+    r"book closure|e-voting|corrigendum|intimation under regulation|"
+    r"postal of newspaper|outcome of board meeting",
+    re.I,
+)
+_GUIDANCE_HINT = re.compile(
+    r"\b(guidance|outlook|guided|we expect|we guide|constant currency|"
+    r"revenue growth|operating margin|ebitda)\b",
+    re.I,
+)
+_CORE_DOC_TYPES = frozenset(
+    {"guidance", "transcript", "concall", "results", "earnings", "ir"}
+)
 
 
 def _api_embed_scores(query: str, docs: List[Dict[str, Any]]) -> Optional[List[float]]:
@@ -105,6 +122,67 @@ def _is_sample_document(doc: Dict[str, Any]) -> bool:
     return False
 
 
+def filing_relevance_class(doc: Dict[str, Any]) -> str:
+    """core | supporting | low — Filing Search ranking, not GRIL statement classes."""
+    title = str(doc.get("title") or "")
+    dtype = str(doc.get("doc_type") or "").strip().lower()
+    body = str(doc.get("body") or doc.get("text") or "")
+    lead = body[:800]
+    if _LOW_RELEVANCE_TITLE.search(title):
+        return "low"
+    if dtype in _CORE_DOC_TYPES:
+        return "core"
+    if _GUIDANCE_HINT.search(title) or _GUIDANCE_HINT.search(body[:2500]):
+        return "supporting"
+    # Letterhead / CIN lead with no guidance language in the body.
+    lead_l = lead.lower()
+    if ("cin:" in lead_l or "registered office" in lead_l) and not _GUIDANCE_HINT.search(body[:2500]):
+        return "low"
+    if len(body.strip()) < 120 and dtype not in _CORE_DOC_TYPES:
+        return "supporting"
+    return "supporting"
+
+
+def _relevance_adjust(cls: str) -> float:
+    if cls == "core":
+        return 1.5
+    if cls == "low":
+        return -3.0
+    return 0.0
+
+
+def _snippet_around(text: str, query: str = "", *, width: int = 280) -> str:
+    """Window the extract around the query hit instead of the letterhead prefix."""
+    body = (text or "").strip()
+    if not body:
+        return ""
+    q = (query or "").strip().lower()
+    lower = body.lower()
+    at = lower.find(q) if q else -1
+    if at < 0 and q:
+        for tok in sorted((t for t in q.split() if len(t) >= 3), key=len, reverse=True):
+            at = lower.find(tok)
+            if at >= 0:
+                break
+    if at < 0:
+        # Skip common exchange/letterhead lead-ins when browsing without a query.
+        for marker in ("\n\n", ". ", "Guidance", "Revenue", "margin", "growth"):
+            hit = lower.find(marker.lower() if marker != "\n\n" else marker)
+            if hit > 40:
+                at = hit
+                break
+        if at < 0:
+            return body[:width] + ("…" if len(body) > width else "")
+    start = max(0, at - width // 3)
+    end = min(len(body), start + width)
+    snippet = body[start:end].strip()
+    if start > 0:
+        snippet = "…" + snippet
+    if end < len(body):
+        snippet = snippet + "…"
+    return snippet
+
+
 def build_documents() -> List[Dict[str, Any]]:
     ensure_doc_store_seeded()
     cos = {c["id"]: c for c in get_data()["companies"]}
@@ -113,22 +191,23 @@ def build_documents() -> List[Dict[str, Any]]:
         if _is_sample_document(d):
             continue
         c = cos.get(d["company_id"], {})
-        docs.append(
-            {
-                "id": d["doc_id"],
-                "company_id": d["company_id"],
-                "ticker": c.get("ticker", d["company_id"].upper()),
-                "name": c.get("name", d["company_id"]),
-                "doc_type": d["doc_type"],
-                "title": d["title"],
-                "date": d.get("date") or "2024-01-01",
-                "source": d.get("source"),
-                "url": d.get("url"),
-                "snippet": (d.get("text") or "")[:280],
-                "body": d.get("text") or "",
-                "review_status": d.get("review_status"),
-            }
-        )
+        text = d.get("text") or ""
+        row = {
+            "id": d["doc_id"],
+            "company_id": d["company_id"],
+            "ticker": c.get("ticker", d["company_id"].upper()),
+            "name": c.get("name", d["company_id"]),
+            "doc_type": d["doc_type"],
+            "title": d["title"],
+            "date": d.get("date") or "2024-01-01",
+            "source": d.get("source"),
+            "url": d.get("url"),
+            "snippet": _snippet_around(text),
+            "body": text,
+            "review_status": d.get("review_status"),
+        }
+        row["relevance_class"] = filing_relevance_class(row)
+        docs.append(row)
     return docs
 
 
@@ -140,8 +219,14 @@ def search_documents(
     limit: int = 25,
     hybrid: bool = True,
     in_scope: Optional[Callable[[str], bool]] = None,
+    include_low_relevance: bool = False,
 ) -> Dict[str, Any]:
-    """``in_scope`` drops companies outside the desk's markets before ranking."""
+    """``in_scope`` drops companies outside the desk's markets before ranking.
+
+    Low-relevance exchange notices (newspaper pubs, board intimations) are
+    demoted and, unless ``include_low_relevance``, dropped from empty browse
+    and from weak keyword hits so Filing Search defaults to guidance-bearing docs.
+    """
     track("research_search", {"q": query, "company_id": company_id})
     q = (query or "").strip().lower()
     docs = build_documents()
@@ -157,18 +242,34 @@ def search_documents(
 
     embed_mode = "none"
     if not q:
-        hits = [{**d, "score": 1.0} for d in filtered[:limit]]
-        engine = "intellens-browse-v1"
+        bands: List[List[Dict[str, Any]]] = [[], [], []]
+        for d in filtered:
+            cls = d.get("relevance_class")
+            idx = 0 if cls == "core" else (1 if cls == "supporting" else 2)
+            bands[idx].append(d)
+        ranked: List[Dict[str, Any]] = []
+        for band in bands:
+            ranked.extend(sorted(band, key=lambda d: str(d.get("date") or ""), reverse=True))
+        if not include_low_relevance:
+            ranked = [d for d in ranked if d.get("relevance_class") != "low"] or ranked
+        hits = [
+            {
+                **d,
+                "score": 1.0 + _relevance_adjust(str(d.get("relevance_class") or "supporting")),
+            }
+            for d in ranked[:limit]
+        ]
+        engine = "citealpha-browse-v1"
     elif hybrid:
         api_scores = _api_embed_scores(query, filtered)
         if api_scores is not None:
             scores = api_scores
             embed_mode = "api_embeddings"
-            engine = "intellens-embed-hybrid-v1"
+            engine = "citealpha-embed-hybrid-v1"
         else:
             scores = _tfidf_scores(query, filtered)
             embed_mode = "local_tfidf"
-            engine = "intellens-hybrid-v1"
+            engine = "citealpha-hybrid-v1"
         ranked = sorted(
             ({**d, "score": float(s)} for d, s in zip(filtered, scores)),
             key=lambda x: -x["score"],
@@ -180,19 +281,36 @@ def search_documents(
             for tok in q.split():
                 if tok and tok in blob:
                     h["score"] += 0.1
+            h["score"] += _relevance_adjust(str(h.get("relevance_class") or "supporting"))
         ranked.sort(key=lambda x: -x["score"])
-        hits = [h for h in ranked if h["score"] > 0][:limit]
+        hits = [h for h in ranked if h["score"] > 0]
+        if not include_low_relevance:
+            preferred = [h for h in hits if h.get("relevance_class") != "low"]
+            if preferred:
+                hits = preferred
+        hits = hits[:limit]
         if not hits:
             hits = ranked[:limit]
     else:
-        engine = "intellens-keyword-v1"
+        engine = "citealpha-keyword-v1"
         hits = []
         for d in filtered:
             blob = f"{d['title']} {d['body']}".lower()
             if q in blob or any(tok and tok in blob for tok in q.split()):
-                hits.append({**d, "score": blob.count(q) + 1})
+                score = float(blob.count(q) + 1) + _relevance_adjust(
+                    str(d.get("relevance_class") or "supporting")
+                )
+                hits.append({**d, "score": score})
         hits.sort(key=lambda x: -x["score"])
+        if not include_low_relevance:
+            preferred = [h for h in hits if h.get("relevance_class") != "low"]
+            if preferred:
+                hits = preferred
         hits = hits[:limit]
+
+    for h in hits:
+        h["snippet"] = _snippet_around(h.get("body") or "", query)
+        h["relevance_class"] = h.get("relevance_class") or filing_relevance_class(h)
 
     return {
         "query": query,
@@ -202,6 +320,7 @@ def search_documents(
         "embed_mode": embed_mode,
         "product": "CiteAlpha Search",
         "llm_mode": research_llm_enabled(),
+        "include_low_relevance": include_low_relevance,
     }
 
 
@@ -368,8 +487,12 @@ def company_snapshot(company_id: str) -> Dict[str, Any]:
             "mkt_cap_cr": mkt_cap_cr,
             "volume": 1_000_000 + (sum(ord(c) for c in detail.ticker) % 900_000),
             "as_of": "demo-eod",
-            "note": "Demo quote tape — Intellens Desk (not a live exchange feed). Changes are MoM/QoQ/YoY where series allow.",
+            "note": (
+                "Experimental quote series — not a live exchange feed. "
+                "Turn on in Account → Preferences. GCI path above uses published scores."
+            ),
             "history": price_ch.get("history", []),
+            "is_demo": True,
         },
         "gci": {
             "score": detail.gci_score,
@@ -382,8 +505,8 @@ def company_snapshot(company_id: str) -> Dict[str, Any]:
             "trend": detail.trend,
         },
         "fundamentals_demo": fundamentals,
-        "product": "Intellens Desk Snapshot",
-        "note": "Levels plus MoM/QoQ/YoY change trends — increments are primary for desk use.",
+        "product": "CiteAlpha Desk Snapshot",
+        "note": "GCI path is published delivery history. Quote tape and fundamentals are experimental until a live feed is wired.",
     }
 
 

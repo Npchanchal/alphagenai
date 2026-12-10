@@ -16,7 +16,8 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 MAX_QUOTE = 400
 # Bump on any change to fixed export copy or layout; docs/compliance/ANALYST_SKILLS_SIGNOFF.md must be re-signed.
-LAYOUT_VERSION = "1.1"
+# results_prep uses Export Standard v1.5 (export_standard.V15_LAYOUT); other Skills keep Brief layout.
+LAYOUT_VERSION = "1.5"
 
 FORMATS: Dict[str, Tuple[str, str]] = {
     "xlsx": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
@@ -31,6 +32,10 @@ _SHEET_BAD = re.compile(r"[\[\]:*?/\\]")
 
 
 def filename(run: Dict[str, Any], fmt: str) -> str:
+    from app.services.agent import export_standard
+
+    if fmt == "xlsx" and export_standard.uses_v15(run):
+        return export_standard.v15_filename(run, "xlsx")
     parts = ["citealpha", run["skill"]["id"], run.get("company_id") or "", run.get("as_of") or ""]
     slug = "-".join(p for p in (_SLUG.sub("-", str(x).lower()).strip("-") for x in parts) if p)
     return f"{slug}.{FORMATS[fmt][1]}"
@@ -130,9 +135,13 @@ def _house_lines(style: Optional[Dict[str, Any]]) -> List[str]:
 
 
 def to_xlsx(run: Dict[str, Any], base_url: str, style: Optional[Dict[str, Any]] = None) -> bytes:
+    from app.services.agent import export_standard
     from openpyxl import Workbook
     from openpyxl.comments import Comment
     from openpyxl.styles import Alignment, Font, PatternFill
+
+    if export_standard.uses_v15(run):
+        return export_standard.write_v15_xlsx(run, base_url, style)
 
     st = style or {}
     by_n = {c["n"]: c for c in run.get("citations") or []}

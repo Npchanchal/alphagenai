@@ -41,10 +41,11 @@ def test_crawl_catalog_creates_pending_and_alerts():
     assert report2["pending_new"] == 0
     assert report2["skipped_dedupe"] >= 1
 
-    alerts = list_alerts()
+    alerts = list_alerts(include_ops=True)
     pending_alerts = [a for a in alerts if a.kind == "docs_pending_review"]
     assert pending_alerts
     assert "awaiting review" in pending_alerts[0].message
+    assert not any(a.kind == "docs_pending_review" for a in list_alerts())
 
 
 def test_crawl_api(client=None):

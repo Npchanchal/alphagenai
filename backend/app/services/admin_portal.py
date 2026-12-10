@@ -241,7 +241,7 @@ def _sections_for(actor: Dict[str, Any]) -> List[Dict[str, str]]:
     if "pilot.manage" in perms:
         sections.append({"id": "pilot-requests", "label": "Pilot requests"})
     if "system.ops" in perms:
-        sections.append({"id": "system", "label": "System"})
+        sections.append({"id": "system", "label": "Pipeline / cron"})
     return sections
 
 
@@ -641,6 +641,7 @@ def portal_board(actor: Dict[str, Any]) -> Dict[str, Any]:
             }
         )
     if "system.ops" in perms:
+        from app.services import pipeline_runs
         from app.services.india_coverage import coverage_progress as india_progress
         from app.services.us_coverage import coverage_progress as us_progress
 
@@ -648,11 +649,17 @@ def portal_board(actor: Dict[str, Any]) -> Dict[str, Any]:
         us = us_progress()
         india_roll = india.get("roll") or {}
         us_roll = us.get("roll") or {}
-        running = bool(india_roll.get("running") or us_roll.get("running"))
+        live = (pipeline_runs.live_progress().get("jobs") or {})
+        running = bool(
+            india_roll.get("running")
+            or us_roll.get("running")
+            or (live.get("india_coverage") or {}).get("running")
+            or (live.get("us_coverage") or {}).get("running")
+        )
         rows.append(
             {
                 "id": "coverage",
-                "label": "Coverage roll",
+                "label": "Pipeline / cron",
                 "count": int(india.get("searched_today") or 0),
                 "running": running,
                 "section": "system",
@@ -755,6 +762,17 @@ def _coverage_brief(progress: Dict[str, Any]) -> Dict[str, Any]:
         "cohort_size": progress.get("cohort_size"),
         "searched_today": progress.get("searched_today"),
         "finished_at": roll.get("finished_at"),
+        "done": roll.get("done"),
+        "total": roll.get("total"),
+        "current": roll.get("current"),
+        "stopped": roll.get("stopped"),
+        "started_at": roll.get("started_at"),
+        "cohort": progress.get("cohort"),
+        "lookback_reached": progress.get("lookback_reached"),
+        "lookback_remaining": progress.get("lookback_remaining"),
+        "extract_enabled": progress.get("extract_enabled"),
+        "archive_pending": progress.get("archive_pending"),
+        "recent": roll.get("recent") or [],
     }
     budgets = progress.get("budgets_today")
     if isinstance(budgets, dict):
@@ -762,21 +780,55 @@ def _coverage_brief(progress: Dict[str, Any]) -> Dict[str, Any]:
     return brief
 
 
+def _merge_live_coverage(brief: Dict[str, Any], live: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Prefer EFS live progress from the worker when the API process is idle."""
+    if not live:
+        return brief
+    out = dict(brief)
+    if live.get("running") and not brief.get("running"):
+        out["running"] = True
+        for key in ("done", "total", "current", "started_at", "cohort", "extract", "recent", "new_filings"):
+            if key in live and live.get(key) is not None:
+                out[key if key != "extract" else "extract_enabled"] = live.get(key)
+    elif live.get("done") is not None and brief.get("done") is None:
+        out["done"] = live.get("done")
+        out["total"] = live.get("total")
+    return out
+
+
 def system_status() -> Dict[str, Any]:
-    from app.services import guidance_review, gril_jobs
+    from app.services import filing_archive, guidance_review, gril_jobs, pipeline_runs
     from app.services.agent import monitors as monitor_svc
+    from app.services.crawl import load_state
     from app.services.feature_flags import operator_flags
     from app.services.india_coverage import coverage_progress as india_progress
     from app.services.source_verify import load_report
     from app.services.us_coverage import coverage_progress as us_progress
 
     report = load_report()
+    pipe = pipeline_runs.observability()
+    live = pipe.get("live") or {}
+    india = _merge_live_coverage(_coverage_brief(india_progress()), live.get("india_coverage"))
+    us = _merge_live_coverage(_coverage_brief(us_progress()), live.get("us_coverage"))
+    last_refresh = (load_state() or {}).get("last_refresh") or {}
+    archive = filing_archive.status()
     return {
         "as_of": _now(),
         "guidance_review": guidance_review.last_stamp(),
         "monitors": monitor_svc.status(),
-        "india_coverage": _coverage_brief(india_progress()),
-        "us_coverage": _coverage_brief(us_progress()),
+        "india_coverage": india,
+        "us_coverage": us,
+        "filing_archive": {
+            "configured": archive.get("configured"),
+            "running": archive.get("running"),
+            "pending": archive.get("pending"),
+            "archived": archive.get("archived"),
+            "progress": archive.get("progress"),
+            "last_run": archive.get("last_run"),
+            "cron_interval_sec": archive.get("cron_interval_sec"),
+        },
+        "gci_refresh": last_refresh,
+        "pipeline": pipe,
         "source_verification": {
             "as_of": report.get("as_of"),
             "checked": int(report.get("checked") or 0),
@@ -787,7 +839,11 @@ def system_status() -> Dict[str, Any]:
         },
         "flags": operator_flags(),
         "gril_jobs": gril_jobs.catalog(),
-        "note": "Flags are shown here. Changing one is an environment change. Demo reset stays off this page.",
+        "note": (
+            "Pipeline cards read live progress from the shared data volume "
+            "(worker and API). Flags are shown here; changing one is an environment "
+            "change. Demo reset stays off this page."
+        ),
     }
 
 

@@ -108,19 +108,19 @@ def test_specification_worksheet_matches_the_scored_book_and_leaves_gci_alone():
     assert set(by_id) == {"infy", "cipla"}
 
     infy = by_id["infy"]
-    assert infy["published_gci"] == 80.0
-    assert infy["delivery"] == 37.9
-    assert infy["floor"] == 13.3
-    assert infy["ceiling"] == 78.3
+    assert infy["published_gci"] == 87.5
+    assert infy["delivery"] == 61.2
+    assert infy["floor"] == 21.4
+    assert infy["ceiling"] == 86.4
     assert infy["years_above_ceiling"] == 3
     assert infy["rubrics_on_file"] is False
-    assert [point["published"] for point in infy["path"]] == [28.8, 65.7, 65.9, 72.4, 80.0]
-    assert [point["delivery"] for point in infy["path"]] == [0.0, 29.5, 21.0, 19.6, 37.9]
+    assert [point["published"] for point in infy["path"]] == [28.8, 65.7, 65.9, 81.6, 87.5]
+    assert [point["delivery"] for point in infy["path"]] == [0.0, 29.5, 21.0, 46.4, 61.2]
     fy23 = next(row for row in infy["years"] if row["period"] == "FY23")
     assert fy23["reachable"] is False
     assert fy23["published_year"] == 95.8
     margin = next(row for row in infy["years"] if row["metric"] == "operating_margin_pct")
-    assert margin["in_composite"] is False
+    assert margin["in_composite"] is True
 
     cipla = by_id["cipla"]
     assert cipla["published_gci"] == 76.2
@@ -146,7 +146,7 @@ def test_specification_worksheet_matches_the_scored_book_and_leaves_gci_alone():
     assert any(event["kind"] == "revision" for event in infy["chronology"]["events"])
 
     detail = client.get("/api/ninja/indices/infy", headers=ONESTOP).json()
-    assert detail["calculation"]["delivery"] == 37.9
+    assert detail["calculation"]["delivery"] == 61.2
     assert detail["chronology"]["events"][0]["date"] == "2021-04-14"
     axis = client.get("/api/ninja/indices/axisbank", headers=ONESTOP).json()
     assert axis["calculation"] is None
@@ -249,14 +249,14 @@ def test_refresh_listing_score_keeps_the_composite(tmp_path, monkeypatch):
 
     path = tmp_path / "gci_listing_scores.json"
     path.write_text(
-        '{"version":2,"scores":{"infy":{"gci_score":80.0,"confidence_tier":"provisional","metrics_scored":1}}}',
+        '{"version":2,"scores":{"infy":{"gci_score":87.5,"confidence_tier":"provisional","metrics_scored":1}}}',
         encoding="utf-8",
     )
     monkeypatch.setattr(cache, "_PATH", path)
     cache.clear_memory_cache()
     try:
         row = cache.refresh_listing_score("infy")
-        assert row["gci_score"] == 80.0
+        assert row["gci_score"] == 87.5
         assert row["confidence_tier"] == "deep"
         assert row["metrics_scored"] == 2
         cache.clear_memory_cache()

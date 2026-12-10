@@ -52,7 +52,26 @@ def create_request(
     _store().append(row)
     save_data()
     _notify(row)
+    _sync_hubspot(row)
     return row
+
+
+def _sync_hubspot(row: Dict[str, Any]) -> None:
+    """Push the contact to HubSpot CRM when a Private App token is configured."""
+    try:
+        from app.services import hubspot_crm
+
+        result = hubspot_crm.sync_pilot_request(row)
+    except Exception as exc:  # noqa: BLE001 — CRM must not break intake
+        log.exception("pilot_hubspot_sync_failed")
+        result = {"status": "error", "detail": str(exc)}
+    row["hubspot"] = {
+        "status": result.get("status"),
+        "action": result.get("action"),
+        "contact_id": result.get("contact_id"),
+        "reason": result.get("reason"),
+    }
+    save_data()
 
 
 def pilot_notify_addresses() -> List[str]:

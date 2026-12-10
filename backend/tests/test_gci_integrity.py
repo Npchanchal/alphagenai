@@ -133,7 +133,7 @@ def test_integrity_route_published():
     body = client.get("/api/v1/index/integrity/infy", headers=DEMO).json()
     assert body["approved"] is True
     assert body["integrity"]["algorithm_id"] == g.INTEGRITY_ALGORITHM_ID
-    assert body["integrity"]["gci"] == 80.0
+    assert body["integrity"]["gci"] == 87.5
     assert body["integrity_diagnosis"]["part_of_gci"] is False
 
 

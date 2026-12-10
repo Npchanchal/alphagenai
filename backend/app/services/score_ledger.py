@@ -134,6 +134,9 @@ def append(row: LedgerRow) -> bool:
         _write_snapshot(row.snapshot_id, row.snapshot)
     with p.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row.to_json(), separators=(",", ":"), ensure_ascii=False) + "\n")
+    from app.services.notifications import note_ledger
+
+    note_ledger(row)
     return True
 
 
