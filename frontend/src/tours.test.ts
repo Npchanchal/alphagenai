@@ -17,7 +17,8 @@ describe("site tours", () => {
     ]);
     expect(TOUR_STORAGE_KEY).toBe("citealpha.tours.seen.v2");
     for (const t of TOURS) {
-      expect(t.steps.length).toBeGreaterThanOrEqual(3);
+      // Disclosure Explorer is a short redirect tour (search/workflows moved).
+      expect(t.steps.length).toBeGreaterThanOrEqual(t.id === "sights" ? 2 : 3);
       expect(t.startRoute).toBeTruthy();
       expect(t.group === "workbench" || t.group === "learn").toBe(true);
       for (const s of t.steps) {

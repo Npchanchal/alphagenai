@@ -40,7 +40,7 @@ describe("admin menus", () => {
     const groups = platformMenu(SUPER, SUPER_PERMS);
     const labels = groups.flatMap((g) => g.items.map((i) => i.label));
     expect(labels).toContain("Board");
-    expect(labels).toContain("Jobs and cleanup");
+    expect(labels).toContain("Pipeline / cron");
     expect(labels).toContain("Index health");
     expect(labels).toContain("Trust snapshot");
     expect(labels).toContain("Filing archive");
