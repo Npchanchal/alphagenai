@@ -15,6 +15,7 @@ Ship a credible **Guidance Credibility Index (GCI)** for Indian equity desks und
 5. Prefer small, tested changes; never invent financial actuals **or score history**.
 6. Any change that moves a published GCI follows `citealpha-index-integrity` (ledger + changelog).
 7. Public copy is for domain experts: rule `public-copy-voice`; canonical names GCI Screener · Analyst Workbench · Guidance Labeling · Filing Search · Disclosure Explorer · Public Snapshot.
+7b. UI chrome follows `docs/DESIGN_SYSTEM.md` (preview `/design-system`); extend tokens — do not invent a parallel palette.
 8. Do not duplicate a shipped owner or refetch a stored source. Rules `reuse-before-add` and `source-once`; skill `citealpha-reuse-sources`; map `docs/kb/19-reuse-and-source-once.md`.
 9. A public page must read the same to a crawler that runs no JavaScript: a prerendered body, a published GCI with its tier and data date in the title, real 404s, no build-day sitemap dates. A new top-level route also goes in `frontend/nginx.spa-routes.conf`. Rule `seo-marketing`; skill `citealpha-search-visibility`.
 

@@ -45,8 +45,11 @@ from app.models.schemas import (
     MatchRequest,
     MemberRoleRequest,
     MethodFeedbackCreate,
+    CommercialQuoteRequest,
+    EndSubscriptionRequest,
     MsaInvoiceRequest,
     MsaSignRequest,
+    PaymentRecordRequest,
     OrgInviteRequest,
     OrgOidcRequest,
     OrgRevokeRequest,
@@ -1337,6 +1340,14 @@ def trust_center() -> Dict[str, Any]:
                 "role": "Privacy-friendly analytics when enabled for the site",
                 "optional": True,
             },
+            {
+                "name": "HubSpot",
+                "role": (
+                    "Optional CRM for pilot follow-up and opt-in research brief forms; "
+                    "pilot intake does not enroll marketing lists"
+                ),
+                "optional": True,
+            },
         ],
         "incident": {
             "contact": CONTACT_EMAIL,
@@ -1535,6 +1546,7 @@ def research_search(
     doc_type: Optional[str] = None,
     limit: int = 25,
     expand: bool = False,
+    include_low_relevance: bool = False,
     reading_room: bool = False,
     authorization: Optional[str] = Header(default=None),
     citealpha_reading: Optional[str] = Cookie(default=None),
@@ -1543,6 +1555,8 @@ def research_search(
     """Filing search for one company, or all covered companies when company_id is omitted.
 
     ``expand=true`` adds India IR synonyms (e.g. "EBITDA margin" also finds "operating margin").
+    ``include_low_relevance=true`` keeps newspaper pubs and board intimations in the hit list;
+    by default they are demoted and dropped from empty browse.
     A caller without a research seat always searches one company with a published GCI,
     and this browser is counted toward 8. ``reading_room`` is accepted and not required.
     """
@@ -1590,7 +1604,12 @@ def research_search(
         in_scope = market_scope.predicate(ent)
     query = expand_query_lexicon(q) if expand else q
     out = research_svc.search_documents(
-        query, company_id=company_id, doc_type=doc_type, limit=limit, in_scope=in_scope
+        query,
+        company_id=company_id,
+        doc_type=doc_type,
+        limit=limit,
+        in_scope=in_scope,
+        include_low_relevance=include_low_relevance,
     )
     if expand:
         out.update(original_query=q, expanded_query=query)
@@ -3158,6 +3177,69 @@ def billing_msa_sign(
     if not oid:
         raise HTTPException(status_code=400, detail="No org on session")
     return billing.sign_msa(invoice_id, signer_email=body.signer_email, org_id=str(oid))
+
+
+@router.post("/api/billing/quotes")
+def billing_quote(
+    body: CommercialQuoteRequest, authorization: Optional[str] = Header(default=None)
+) -> Dict[str, Any]:
+    from app.services import billing
+    from app.services import session_auth
+
+    user = session_auth.require_session(session_auth.extract_bearer(authorization))
+    if user.get("role") not in ("owner", "admin"):
+        raise HTTPException(status_code=403, detail="Owner or admin required")
+    oid = user.get("org_id")
+    if not oid:
+        raise HTTPException(status_code=400, detail="No org on session")
+    return billing.create_quote(
+        org_id=str(oid),
+        plan=body.plan,
+        seats=body.seats,
+        amount_inr=body.amount_inr,
+        company_ids=body.company_ids,
+        redistribution_accepted=body.redistribution_accepted,
+        buyer_gstin=body.buyer_gstin,
+    )
+
+
+@router.post("/api/billing/invoices/{invoice_id}/payment")
+def billing_record_payment(
+    invoice_id: str,
+    body: PaymentRecordRequest,
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    from app.services import billing
+    from app.services import session_auth
+
+    user = session_auth.require_session(session_auth.extract_bearer(authorization))
+    if user.get("role") not in ("owner", "admin"):
+        raise HTTPException(status_code=403, detail="Owner or admin required")
+    oid = user.get("org_id")
+    if not oid:
+        raise HTTPException(status_code=400, detail="No org on session")
+    return billing.record_payment(
+        invoice_id,
+        org_id=str(oid),
+        payment_reference=body.payment_reference,
+        amount_inr=body.amount_inr,
+    )
+
+
+@router.post("/api/billing/subscription/end")
+def billing_end_subscription(
+    body: EndSubscriptionRequest, authorization: Optional[str] = Header(default=None)
+) -> Dict[str, Any]:
+    from app.services import billing
+    from app.services import session_auth
+
+    user = session_auth.require_session(session_auth.extract_bearer(authorization))
+    if user.get("role") not in ("owner", "admin"):
+        raise HTTPException(status_code=403, detail="Owner or admin required")
+    oid = user.get("org_id")
+    if not oid:
+        raise HTTPException(status_code=400, detail="No org on session")
+    return billing.end_subscription(str(oid), reason=body.reason, note=body.note)
 
 
 @router.post("/api/billing/retail/checkout")

@@ -117,7 +117,7 @@ PLAN_FEATURES: Dict[str, set] = {
 PLAN_FEATURES["one-stop"] = PLAN_FEATURES["onestop"]
 PLAN_FEATURES["one_stop"] = PLAN_FEATURES["onestop"]
 
-ALL_FEATURES: set = set().union(*PLAN_FEATURES.values())
+ALL_FEATURES: set = set().union(*PLAN_FEATURES.values()) | {"finops"}
 
 
 def normalize_plan(plan: Optional[str]) -> str:
@@ -163,6 +163,10 @@ def org_snapshot(org_id: str) -> Dict[str, Any]:
         if row.get("labeling_granted"):
             extra.add("labeling")
         features = sorted(extra)
+    if row.get("finops_granted"):
+        features = sorted(set(features) | {"finops"})
+    else:
+        features = [f for f in features if f != "finops"]
     from app.services.pilot_checklist import pilot_evaluation_ended
 
     if plan == "pilot" and pilot_evaluation_ended(org_id):

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Disclaimer from "../components/Disclaimer";
+import HubSpotFormEmbed from "../components/HubSpotFormEmbed";
 import { useI18n } from "../i18n";
 import {
   fetchMarkets,
@@ -12,6 +13,7 @@ import {
 import { useAuth } from "../lib/auth";
 import { useEntitlements } from "../lib/entitlements";
 import { DESK_GUIDES } from "../lib/deskPaths";
+import { HUBSPOT_FORM_DESK_DEMO } from "../lib/hubspotForms";
 import { CONTACT_EMAIL } from "../lib/legal";
 
 const SHOT = "/screenshots/tiers";
@@ -214,6 +216,7 @@ export default function ProductsPage() {
 
       <nav className="about-toc" aria-label={t(`${TF}.tocAria`)}>
         <a href="#surfaces">{t("products.toc.surfaces")}</a>
+        <a href="#finops">{t("products.finops.title")}</a>
         <a href="#plans">{t("products.toc.plans")}</a>
         <a href="#coverage">{t("products.coverage.title")}</a>
         <a href="#by-desk">{t("products.toc.desk")}</a>
@@ -221,6 +224,17 @@ export default function ProductsPage() {
         <a href="#names">{t("products.toc.names")}</a>
         <a href="#not-offered">{t("products.toc.notOffered")}</a>
       </nav>
+
+      <section id="finops" className="products-section" data-testid="finops-sister">
+        <p className="kicker">{t("products.finops.kicker")}</p>
+        <h2>{t("products.finops.title")}</h2>
+        <p className="muted">{t("products.finops.lede")}</p>
+        <p>
+          <a href="https://finops.citealpha.com/" rel="noopener noreferrer">
+            finops.citealpha.com
+          </a>
+        </p>
+      </section>
 
       <section id="surfaces" className="products-section" data-testid="what-you-get">
         <h2>{t("products.whatYouGet")}</h2>
@@ -285,6 +299,11 @@ export default function ProductsPage() {
             </>
           ) : null}
         </p>
+        <div className="panel" data-testid="products-desk-demo" style={{ marginTop: 24 }}>
+          <h3 style={{ marginTop: 0 }}>{t("ui.HubSpotDemo.title")}</h3>
+          <p className="muted">{t("ui.HubSpotDemo.lede")}</p>
+          <HubSpotFormEmbed formId={HUBSPOT_FORM_DESK_DEMO} source="products-demo" />
+        </div>
       </section>
 
       <section id="coverage" className="products-section" data-testid="coverage-section">

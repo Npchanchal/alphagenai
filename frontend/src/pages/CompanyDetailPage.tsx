@@ -527,8 +527,20 @@ export default function CompanyDetailPage() {
             )}
             {detail.reviewed_at && (
               <span data-testid="dossier-reviewed">
-                {t("dossier.reviewed", { date: formatDossierDate(detail.reviewed_at) })}
+                {detail.review_stamp === "batch_default"
+                  ? t("dossier.reviewedBatch", { date: formatDossierDate(detail.reviewed_at) })
+                  : t("dossier.reviewed", { date: formatDossierDate(detail.reviewed_at) })}
               </span>
+            )}
+            {detail.outcomes?.find((row) => row.guidance_source_url)?.guidance_source_url && (
+              <a
+                href={detail.outcomes.find((row) => row.guidance_source_url)?.guidance_source_url || undefined}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="dossier-open-source"
+              >
+                {t("dossier.openSource")}
+              </a>
             )}
             {!isGuest && (seatHas("pack_export") || seatHas("ic_export")) && (
               <span>
@@ -556,6 +568,12 @@ export default function CompanyDetailPage() {
               </span>
             )}
           </div>
+          <RecordSentence
+            outcomes={detail.outcomes}
+            metrics={Object.keys(detail.by_metric || {})}
+            periodsByMetric={detail.periods_by_metric || undefined}
+            coverageReason={detail.coverage_reason}
+          />
         </div>
         <div className="dossier-score-block">
           {!isGuest && companyInPlan ? (
@@ -595,12 +613,6 @@ export default function CompanyDetailPage() {
             badges={detail.audit_badges}
             deduction={detail.audit_deduction}
             note={detail.audit_note}
-          />
-          <RecordSentence
-            outcomes={detail.outcomes}
-            metrics={Object.keys(detail.by_metric || {})}
-            periodsByMetric={detail.periods_by_metric || undefined}
-            coverageReason={detail.coverage_reason}
           />
           <div style={{ marginTop: 6 }}>
             {!isPreview && hasCiteableDeltas ? (

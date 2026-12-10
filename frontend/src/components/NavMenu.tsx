@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n";
+import { useAuth } from "../lib/auth";
+import { FINOPS_SITE } from "../lib/finops";
 import { tipText } from "../lib/glossary";
+import { canSeeMethodsCompare } from "../lib/platformRole";
 
 type NavLeaf = {
   to?: string;
@@ -27,6 +30,7 @@ type NavGroup = {
 type NavEntry =
   | ({ kind: "link" } & Required<Pick<NavLeaf, "to" | "labelKey">> &
       Omit<NavLeaf, "to" | "labelKey" | "heading">)
+  | { kind: "external"; href: string; labelKey: string }
   | ({ kind: "group" } & NavGroup);
 
 /**
@@ -73,6 +77,11 @@ export const NAV_ENTRIES: NavEntry[] = [
       { to: "/ninja/tests", labelKey: "nav.ninja_tests" },
       { to: "/holdings", labelKey: "nav.ninja_holdings" },
     ],
+  },
+  {
+    kind: "external",
+    href: `${FINOPS_SITE}/`,
+    labelKey: "nav.finops",
   },
   {
     kind: "link",
@@ -146,7 +155,9 @@ function finePointerHover(): boolean {
 
 function NavDropdown({ group }: { group: NavGroup }) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const location = useLocation();
+  const showMethods = canSeeMethodsCompare(user);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -248,6 +259,7 @@ function NavDropdown({ group }: { group: NavGroup }) {
           }}
         >
           {group.children.map((child) => {
+            if (child.to === "/methods" && !showMethods) return null;
             if (child.heading) {
               return (
                 <p
@@ -299,7 +311,10 @@ const MARKETING_ENTRY_IDS = new Set(["/products#plans", "learn"]);
 export default function NavMenu({ working = false }: { working?: boolean }) {
   const { t } = useI18n();
   const entries = working
-    ? NAV_ENTRIES.filter((e) => !MARKETING_ENTRY_IDS.has(e.kind === "group" ? e.id : e.to))
+    ? NAV_ENTRIES.filter((e) => {
+        const id = e.kind === "group" ? e.id : e.kind === "link" ? e.to : e.href;
+        return !MARKETING_ENTRY_IDS.has(id);
+      })
     : NAV_ENTRIES;
 
   return (
@@ -307,6 +322,19 @@ export default function NavMenu({ working = false }: { working?: boolean }) {
       {entries.map((entry) => {
         if (entry.kind === "group") {
           return <NavDropdown key={entry.id} group={entry} />;
+        }
+        if (entry.kind === "external") {
+          return (
+            <a
+              key={entry.href}
+              href={entry.href}
+              className="nav-link"
+              rel="noopener noreferrer"
+              data-testid="nav-finops"
+            >
+              {t(entry.labelKey)}
+            </a>
+          );
         }
         return (
           <NavLink

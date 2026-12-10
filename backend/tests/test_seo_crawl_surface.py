@@ -49,7 +49,21 @@ def test_unknown_paths_404_instead_of_app_shell(conf):
 def test_images_ship_the_route_map(dockerfile):
     text = (FRONTEND / dockerfile).read_text()
     assert "COPY nginx.spa-routes.conf /etc/nginx/snippets/spa-routes.conf" in text
+    assert "nginx.finops-host.conf" in text
+    assert "/etc/nginx/snippets/finops-host.conf" in text
     assert "error_page 404 /404.html;" in (FRONTEND / "nginx.static.conf").read_text()
+
+
+@pytest.mark.parametrize("conf", SERVED_CONFS)
+def test_finops_host_server_is_wired(conf):
+    text = (FRONTEND / conf).read_text()
+    assert "include /etc/nginx/snippets/finops-host.conf;" in text
+    # FinOps is included first. Without this, citealpha.com is served by that
+    # server and GCI redirects (for example /package) never run.
+    assert "listen 80 default_server;" in text
+    finops = (FRONTEND / "nginx.finops-host.conf").read_text()
+    assert "finops.citealpha.com" in finops
+    assert "try_files /finops/index.html" in finops
 
 
 @pytest.mark.parametrize("conf", PROXY_CONFS)

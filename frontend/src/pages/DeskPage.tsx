@@ -76,6 +76,7 @@ import { deskTabVisible } from "../lib/deskTabs";
 import { formatScore, formatCompanyScore, metricDisplayName } from "../lib/score";
 import { tipText } from "../lib/glossary";
 import { useAuth } from "../lib/auth";
+import { canSeeMethodsCompare } from "../lib/platformRole";
 import { useMarketChoice } from "../lib/markets";
 import { useEntitlements } from "../lib/entitlements";
 import { useI18n } from "../i18n";
@@ -470,9 +471,11 @@ export default function DeskPage() {
         {t("desk.title")} <InfoTip termId="desk_sku" />
       </h1>
       <p className="muted lede">{t("desk.lede")}</p>
-      <p className="muted" data-testid="desk-methods-link">
-        <Link to="/methods">{t("methods.surfaceLink")}</Link>
-      </p>
+      {canSeeMethodsCompare(user) && (
+        <p className="muted" data-testid="desk-methods-link">
+          <Link to="/methods">{t("methods.surfaceLink")}</Link>
+        </p>
+      )}
       {outsidePlan > 0 &&
         (companies.length === 0 ? (
           <PlanScopeNotice subject={markets.find((m) => m.id === market)?.name || market} />

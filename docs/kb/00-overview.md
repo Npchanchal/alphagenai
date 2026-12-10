@@ -16,6 +16,8 @@
 
 Secondary: `/package`, `/products` (Score · Cite · Radar · Ledger · Data · Sights), `/sights`, `/help`, `/trust`, `/login`, `/register`, `/terms`, `/privacy`.
 
+Sister product **CiteAlpha FinOps** (cash, collections, GST, human-approved writes for operating businesses): canonical host `https://finops.citealpha.com`, apex mirror `/finops`. PRD: `docs/prd/PRD_FINOPS.md`. Not the GCI index.
+
 Portfolio catalog: `docs/PRODUCT_PORTFOLIO.md`.
 
 **Legal entity:** Ocotillo Innovation Private Limited.

@@ -53,6 +53,46 @@ def publishable_score(score: Optional[float], data_quality: Optional[str]) -> Op
     return score if is_scoreable(data_quality) else None
 
 
+def public_gci_score(score: Optional[float], data_quality: Optional[str]) -> Optional[float]:
+    """Figure on the screener and the public dossier.
+
+    The engine may still score a machine-verified extract. That figure is not
+    the published index. A public number is hand-labeled.
+    """
+    if (data_quality or "").strip().lower() != HAND_LABELED:
+        return None
+    return score
+
+
+BATCH_REVIEWER = "analyst:nv"
+BATCH_REVIEW_DAY = "2026-09-29"
+
+
+def review_stamp(outcomes: Iterable[object]) -> Optional[str]:
+    """``batch_default`` when every scored row carries the 29 Sep 2026 stamp.
+
+    A later accept by a named reviewer makes the company ``named``. Rows are
+    not rewritten here.
+    """
+    stamped: list[tuple[str, str]] = []
+    for outcome in outcomes:
+        g = outcome.get if isinstance(outcome, dict) else lambda k, d=None: getattr(outcome, k, d)
+        if g("actual_value") is None:
+            continue
+        if is_pending_guidance_cite(outcome) or excluded_from_score(outcome):
+            continue
+        reviewer = str(g("reviewed_by") or "").strip()
+        reviewed = str(g("reviewed_at") or "")[:10]
+        if not reviewer or not reviewed:
+            continue
+        stamped.append((reviewer, reviewed))
+    if not stamped:
+        return None
+    if all(reviewer == BATCH_REVIEWER and reviewed == BATCH_REVIEW_DAY for reviewer, reviewed in stamped):
+        return "batch_default"
+    return "named"
+
+
 def confidence_tier(
     *,
     closed_periods: int,

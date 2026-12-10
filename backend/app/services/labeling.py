@@ -341,7 +341,7 @@ def reject_draft(draft_id: str, *, actor: Dict[str, Any], comment: Optional[str]
 
 
 def accept_draft(draft_id: str, *, actor: Dict[str, Any]) -> Dict[str, Any]:
-    """Two-person rule: submitter ≠ accepter unless admin/owner."""
+    """Two-person rule: the submitter cannot accept, including an admin or owner."""
     from app.data.audit_log import record_label_accept
     from app.services.citation_corpus import ensure_company_citation_corpus
     from app.services import repository
@@ -353,7 +353,7 @@ def accept_draft(draft_id: str, *, actor: Dict[str, Any]) -> Dict[str, Any]:
     actor_id = str(actor.get("user_id") or actor.get("key") or "")
     submitter = str(row.get("submitter_id") or "")
     role = str(actor.get("role") or "")
-    if actor_id and submitter and actor_id == submitter and role not in ("admin", "owner"):
+    if actor_id and submitter and actor_id == submitter:
         raise HTTPException(
             status_code=403,
             detail="Two-person rule: a different reviewer must accept this label",

@@ -55,6 +55,15 @@ export default function PilotChecklistPanel({ orgId }: { orgId: string }) {
         Trojan-horse path: habit → IC citation → Desk / API convert. Next:{" "}
         <strong>{data.next_step}</strong>
       </p>
+      {data.workshop && data.workshop.length > 0 ? (
+        <ol data-testid="pilot-workshop" style={{ fontSize: 13, paddingLeft: 18 }}>
+          {data.workshop.map((step) => (
+            <li key={step.minute}>
+              {step.minute}–{step.minute + step.minutes} min. {step.step}
+            </li>
+          ))}
+        </ol>
+      ) : null}
       {data.activity ? (
         <p className="muted" style={{ fontSize: 13 }} data-testid="pilot-activity">
           Dossier opens: {data.activity.dossier_opens ?? 0} · citations copied:{" "}

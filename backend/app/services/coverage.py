@@ -23,9 +23,10 @@ OPEN_PERIOD = "open_period"
 FILING_IN_REVIEW = "filing_in_review"
 NO_QUANTIFIED_GUIDANCE = "no_quantified_guidance"
 LISTED_ONLY = "listed_only"
+AWAITING_REVIEW = "awaiting_review"
 
 COVERAGE_STATUSES = frozenset(
-    {SCORED, OPEN_PERIOD, FILING_IN_REVIEW, NO_QUANTIFIED_GUIDANCE, LISTED_ONLY}
+    {SCORED, OPEN_PERIOD, FILING_IN_REVIEW, NO_QUANTIFIED_GUIDANCE, LISTED_ONLY, AWAITING_REVIEW}
 )
 
 # Public labels — plain finance English (rule public-copy-voice). A per-company
@@ -36,6 +37,7 @@ COVERAGE_LABELS = {
     FILING_IN_REVIEW: "Filings still being read",
     NO_QUANTIFIED_GUIDANCE: "No numeric guidance",
     LISTED_ONLY: "Filings not yet read",
+    AWAITING_REVIEW: "Extract checked. Not a published GCI until a reviewer accepts the row.",
 }
 
 _CACHE: Optional[Dict[str, Any]] = None
@@ -198,7 +200,10 @@ def coverage_status_for(
     data_quality: Optional[str] = None,
 ) -> str:
     """Live status. A number always wins; persisted no-guidance only after lookback."""
-    from app.services.score_policy import is_scoreable
+    from app.services.score_policy import EXTRACTED_VERIFIED, is_scoreable
+
+    if (data_quality or "").strip().lower() == EXTRACTED_VERIFIED:
+        return AWAITING_REVIEW
 
     if score is not None and (data_quality is None or is_scoreable(data_quality)):
         return SCORED
@@ -249,10 +254,11 @@ def coverage_status_for(
 
 STATUS_SORT = {
     SCORED: 0,
-    OPEN_PERIOD: 1,
-    FILING_IN_REVIEW: 2,
-    NO_QUANTIFIED_GUIDANCE: 3,
-    LISTED_ONLY: 4,
+    AWAITING_REVIEW: 1,
+    OPEN_PERIOD: 2,
+    FILING_IN_REVIEW: 3,
+    NO_QUANTIFIED_GUIDANCE: 4,
+    LISTED_ONLY: 5,
 }
 
 
