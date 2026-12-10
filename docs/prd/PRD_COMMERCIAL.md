@@ -123,7 +123,7 @@ Only platform billing (`billing.write`) sets an org's markets, through `PUT /api
 | D2 | The evaluation block states four facts: dossiers and the snapshot with both figures on one row; eight filing searches on companies with a published GCI, counted in this browser; chat, the workbench, monitors, private notes, and the API stay on a seat; a Coverage Monitor on a seat quotes a new filing and does not change the score. |
 | D3 | The page shows illustrative list prices from `docs/customer/PRICING.md` (Desk ₹45,000 / seat / year; Enterprise API ₹25–80 lakh / year, excl. GST). The order form sets the contracted amount. Payment does not change a score or the date it updates. |
 | D4 | Guest features stay `["tracker"]`. The reading-room allowance is a limit, not a new feature flag. |
-| D5 | SKU names on the page are Score, Cite, Radar, Ledger, and Data, plus the seats that include Holdings and Financial Ninja. They are jobs on the same record, not separate scores. |
+| D5 | The public page does not show a Score · Cite · Radar · Ledger · Data live/missing SKU matrix. Surfaces and By desk name the jobs; `GET /api/products` remains the catalog for desks that need status detail. |
 | D6 | Approving a pilot invites the recorded address. The public form does not create the organisation by itself. |
 
 ## 5. What this page is not

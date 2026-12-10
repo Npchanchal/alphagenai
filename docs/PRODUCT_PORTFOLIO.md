@@ -26,7 +26,7 @@ Every SKU must:
 | **CiteAlpha Holdings** | Holdings-weighted published GCI, coverage, residual assets | MF, PMS, AIF, pension | Live · `/holdings` · admin-approved 30/45/60 day pilot, then a paid seat |
 | **Financial Ninja** | Desk valuation worksheets + delivery counts | Desk analysts | Desk module · `/ninja` · not a separate price, not a published GCI |
 
-Honest availability (live / missing / not offered) is on `GET /api/products` and the Product list on `/products`.
+Honest availability (live / missing / not offered) is on `GET /api/products`. The public `/products` page shows Surfaces, Plans, and Not offered — not the live/missing SKU matrix.
 
 One-pagers: [`docs/customer/skus/`](customer/skus/).
 

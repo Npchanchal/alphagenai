@@ -8,7 +8,6 @@ import {
   fetchProductsCatalog,
   type CoverageUnit,
   type PortfolioNotOffered,
-  type PortfolioProduct,
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useEntitlements } from "../lib/entitlements";
@@ -111,24 +110,6 @@ const SURFACES = [
 
 const PLAN_IDS = ["pilot", "desk", "enterprise"] as const;
 
-const SKU_LINKS: Record<string, string> = {
-  score: "/tracker",
-  cite: "/research",
-  sights: "/sights",
-  radar: "/tracker",
-  ledger: "/tracker",
-  data: "/developers",
-  holdings: "/holdings",
-  ninja: "/ninja",
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  live: "products.status.live",
-  partial: "products.status.partial",
-  later: "products.status.later",
-  desk_module: "products.status.deskModule",
-};
-
 function FeatureBlock({ feature }: { feature: Feature }) {
   const { t } = useI18n();
   return (
@@ -169,13 +150,12 @@ function FeatureBlock({ feature }: { feature: Feature }) {
   );
 }
 
-/** Products and plans: surfaces, buyer plans, desk pathways, live feature status, SKU names. */
+/** Products and plans: surfaces, buyer plans, desk pathways, and what is not offered. */
 export default function ProductsPage() {
   const { t } = useI18n();
   const location = useLocation();
   const { token, user } = useAuth();
   const signedIn = Boolean(token && user?.kind !== "guest");
-  const [products, setProducts] = useState<PortfolioProduct[]>([]);
   const [notOffered, setNotOffered] = useState<PortfolioNotOffered[]>([]);
   const [units, setUnits] = useState<CoverageUnit[]>([]);
   const { entitlements } = useEntitlements();
@@ -184,10 +164,7 @@ export default function ProductsPage() {
     let cancelled = false;
     fetchProductsCatalog()
       .then((catalog) => {
-        if (!cancelled) {
-          setProducts(catalog.products);
-          setNotOffered(catalog.not_offered ?? []);
-        }
+        if (!cancelled) setNotOffered(catalog.not_offered ?? []);
       })
       .catch(() => undefined);
     fetchMarkets()
@@ -204,7 +181,7 @@ export default function ProductsPage() {
     const id = location.hash.replace(/^#/, "");
     if (!id) return;
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [location.hash, products.length]);
+  }, [location.hash, notOffered.length]);
 
   return (
     <div className="page products-page" data-testid="products-page">
@@ -221,7 +198,6 @@ export default function ProductsPage() {
         <a href="#coverage">{t("products.coverage.title")}</a>
         <a href="#by-desk">{t("products.toc.desk")}</a>
         <a href="#features">{t("products.toc.features")}</a>
-        <a href="#names">{t("products.toc.names")}</a>
         <a href="#not-offered">{t("products.toc.notOffered")}</a>
       </nav>
 
@@ -374,52 +350,6 @@ export default function ProductsPage() {
             </div>
           </div>
         ))}
-      </section>
-
-      <section id="names" className="products-section" aria-label={t("products.byProduct")}>
-        <h2>{t("products.skuAppendix")}</h2>
-        <p className="muted">{t("products.skuAppendix.lede")}</p>
-        <div className="sku-grid">
-          {products.map((p) => (
-            <article key={p.id} className="sku-card" data-testid={`sku-${p.id}`}>
-              <div className="sku-status">{t(STATUS_LABEL[p.status] ?? "products.status.live")}</div>
-              <h3>{p.name}</h3>
-              <p>{p.job}</p>
-              <p className="muted">{t("products.buyer", { buyer: p.buyer })}</p>
-              {p.available && p.available.length > 0 ? (
-                <div className="sku-avail" data-testid={`sku-available-${p.id}`}>
-                  <h4>{t("products.available")}</h4>
-                  <ul>
-                    {p.available.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {p.missing && p.missing.length > 0 ? (
-                <div className="sku-avail sku-missing" data-testid={`sku-missing-${p.id}`}>
-                  <h4>{t("products.missing")}</h4>
-                  <ul>
-                    {p.missing.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {p.not_offered && p.not_offered.length > 0 ? (
-                <div className="sku-avail sku-not-offered" data-testid={`sku-not-offered-${p.id}`}>
-                  <h4>{t("products.skuNotOffered")}</h4>
-                  <ul>
-                    {p.not_offered.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <Link to={SKU_LINKS[p.id] ?? "#plans"}>{t("products.open")}</Link>
-            </article>
-          ))}
-        </div>
       </section>
 
       <section

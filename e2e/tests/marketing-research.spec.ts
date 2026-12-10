@@ -30,17 +30,19 @@ test.describe("Research Terminal — all tabs", () => {
 });
 
 test.describe("Marketing & portfolio surfaces", () => {
-  test("products page shows SKU cards and desk guides", async ({ page }) => {
+  test("products page shows plans, surfaces, and desk guides", async ({ page }) => {
     await page.goto("/products");
     await dismissOverlays(page);
     await expect(page.getByTestId("products-page")).toBeVisible();
     await expect(page.getByTestId("by-desk-section")).toBeVisible();
-    for (const sku of ["score", "cite", "radar", "ledger", "data"]) {
-      await expect(page.getByTestId(`sku-${sku}`)).toBeVisible();
-    }
+    await expect(page.getByTestId("sku-score")).toHaveCount(0);
     await expect(page.getByTestId("plans-section")).toBeVisible();
+    for (const plan of ["pilot", "desk", "enterprise"]) {
+      await expect(page.getByTestId(`plan-${plan}`)).toBeVisible();
+    }
     await expect(page.getByTestId("features-section")).toBeVisible();
     await expect(page.getByTestId("surface-analyst")).toBeVisible();
+    await expect(page.getByTestId("not-offered-section")).toBeVisible();
   });
 
   test("old package and tier URLs land on Products and plans", async ({ page }) => {
