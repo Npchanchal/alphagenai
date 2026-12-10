@@ -28,5 +28,6 @@ FROM nginx:1.27-alpine
 COPY nginx.fargate.conf /etc/nginx/conf.d/default.conf
 COPY nginx.static.conf /etc/nginx/snippets/static-cache.conf
 COPY nginx.spa-routes.conf /etc/nginx/snippets/spa-routes.conf
+COPY nginx.finops-host.conf /etc/nginx/snippets/finops-host.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

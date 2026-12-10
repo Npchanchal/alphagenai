@@ -23,6 +23,8 @@ Write the requirements the way you would brief a designer who has sat with a Hea
 | Plans and evaluation | `/products`, `/pilot` | [PRD_COMMERCIAL.md](PRD_COMMERCIAL.md) |
 | Methodology, changelog, company, trust | `/methodology`, `/changelog`, `/about`, `/trust` | [PRD_INDEX_RECORD.md](PRD_INDEX_RECORD.md) |
 | Administration | `/admin`, `/org/settings` | [PRD_ADMIN.md](../PRD_ADMIN.md) |
+| CiteAlpha FinOps (sister product) | `finops.citealpha.com` · `/finops` | [PRD_FINOPS.md](PRD_FINOPS.md) |
+| Delivery alerts (email, SMS, browser push) | `/account#delivery` | [PRD_ALERTS.md](PRD_ALERTS.md) |
 
 [PRD_TERMINAL.md](PRD_TERMINAL.md) is the confirmed pass over the screener, the dossier, the source viewer, and the header (25 October 2026). It extends the rows above. It does not replace them, and it is not a description of what already ships.
 

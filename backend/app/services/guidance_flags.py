@@ -228,7 +228,12 @@ def score_meta(
         compute_integrity_detail,
         scorer_version,
     )
-    from app.services.score_policy import confidence_tier, excluded_from_score, is_pending_guidance_cite
+    from app.services.score_policy import (
+        confidence_tier,
+        excluded_from_score,
+        is_pending_guidance_cite,
+        review_stamp,
+    )
 
     rows = list(outcomes)
     flags = applied_audit_flags(company_id)
@@ -243,6 +248,7 @@ def score_meta(
         "metrics_scored": 0,
         "as_of": None,
         "reviewed_at": None,
+        "review_stamp": None,
         "algorithm_id": algorithm_id(),
     }
     if not scoreable or not rows:
@@ -292,6 +298,7 @@ def score_meta(
             "metrics_scored": metrics_scored,
             "as_of": as_of_dates[-1] if as_of_dates else None,
             "reviewed_at": review_dates[-1] if review_dates else None,
+            "review_stamp": review_stamp(rows),
             "algorithm_id": algorithm_id(),
         }
 
@@ -323,6 +330,7 @@ def score_meta(
         "metrics_scored": metrics_scored,
         "as_of": as_of_dates[-1] if as_of_dates else None,
         "reviewed_at": review_dates[-1] if review_dates else None,
+        "review_stamp": review_stamp(rows),
         "algorithm_id": algorithm_id(),
     }
 

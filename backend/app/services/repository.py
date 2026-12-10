@@ -77,7 +77,7 @@ def _to_view(
         delta_pct=delta_pct(o.guided_value, o.actual_value),
         guided_text=o.guided_text,
         confidence=o.confidence,
-        speaker=o.speaker,
+        speaker=o.speaker or "",
         contribution_score=None if score is None else round(score, 1),
         label=classify_outcome(o).value,
         thread_id=o.thread_id,
@@ -242,13 +242,11 @@ def list_published_companies() -> List[CompanySummary]:
     """
     from app.data.india_listings import find_listing
     from app.services.guidance_flags import score_meta
-    from app.services.score_policy import is_scoreable
-
     rows: List[CompanySummary] = []
     for c in list_companies():
         if str(c.get("market_id") or "IN").upper() != "IN":
             continue
-        if not is_scoreable(c.get("data_quality")):
+        if (c.get("data_quality") or "") != "hand_labeled":
             continue
         outcomes = get_outcomes(c["id"])
         meta = score_meta(
@@ -368,6 +366,9 @@ def list_company_summaries(
                 periods_by_metric=meta.get("periods_by_metric"),
                 outcomes=outcomes,
             )
+            from app.services.score_policy import public_gci_score
+
+            score = public_gci_score(score, c.get("data_quality"))
             rows.append(
                 CompanySummary(
                     id=c["id"],
@@ -493,6 +494,9 @@ def list_company_summaries(
                     periods_by_metric=meta.get("periods_by_metric"),
                     outcomes=outcomes,
                 )
+                from app.services.score_policy import public_gci_score
+
+                score = public_gci_score(score, seeded.get("data_quality"))
                 rows.append(
                     CompanySummary(
                         id=seeded["id"],
@@ -565,6 +569,9 @@ def list_company_summaries(
         if seeded and not cached:
             quality = seeded.get("data_quality", quality)
             sector = seeded.get("sector", sector)
+        from app.services.score_policy import public_gci_score
+
+        score = public_gci_score(score, quality)
         rows.append(
             CompanySummary(
                 id=cid,
@@ -665,7 +672,9 @@ def get_company_gci(company_id: str) -> CompanyGCIDetail:
     smeta = score_meta(
         outcomes, scoreable=scoreable, company_id=company_id, data_quality=quality
     )
-    score = smeta["gci_score"]
+    from app.services.score_policy import public_gci_score
+
+    score = public_gci_score(smeta["gci_score"], quality)
     chmap = _outcome_change_map(outcomes)
     views = []
     for index, o in enumerate(outcomes):
@@ -737,6 +746,7 @@ def get_company_gci(company_id: str) -> CompanyGCIDetail:
         metrics_scored=smeta["metrics_scored"],
         as_of=smeta["as_of"],
         reviewed_at=smeta.get("reviewed_at"),
+        review_stamp=smeta.get("review_stamp"),
         algorithm_id=smeta["algorithm_id"],
         coverage_status=status,
         coverage_reason=coverage_reason(company_id, status, outcomes=outcomes),
@@ -845,7 +855,31 @@ def _resolve_company_market(company: Dict[str, Any]) -> str:
     return company_market_id(company)
 
 
-def list_alerts(market: Optional[str] = None) -> List[AlertItem]:
+def _is_material_miss(outcome: Any) -> bool:
+    """True when a miss clears the band by enough to warrant a public alert.
+
+    Percentage metrics: ≥ 2 percentage points below the low (or midpoint).
+    Level metrics: ≥ 10% of the guided midpoint below the low (or midpoint).
+    """
+    actual = outcome.actual_value
+    if actual is None:
+        return False
+    low = outcome.guided_low
+    mid = outcome.guided_value
+    floor = low if low is not None else mid
+    if floor is None:
+        return False
+    gap = float(floor) - float(actual)
+    if gap <= 0:
+        return False
+    metric = str(getattr(outcome, "metric", "") or "")
+    if metric.endswith("_pct") or "margin" in metric or "growth" in metric:
+        return gap >= 2.0
+    base = abs(float(mid if mid is not None else floor))
+    return gap >= max(base * 0.10, 1e-6)
+
+
+def list_alerts(market: Optional[str] = None, *, include_ops: bool = False) -> List[AlertItem]:
     from app.services.guidance_profile import guided_text, human_date, metric_phrase, value_text
     from app.services.guidance_flags import collect_audit_flags, AUDIT_LABELS, AUDIT_SEVERITY
     from app.services.gci_scoring import AUDIT_PENALTY_PTS
@@ -858,33 +892,34 @@ def list_alerts(market: Optional[str] = None) -> List[AlertItem]:
             return True
         return _resolve_company_market(company) == want
 
-    # Pending IR / transcript docs awaiting analyst review (crawl + ingest)
-    try:
-        from app.data import doc_store
+    # Workbench ops only — pending crawl docs are not viewer-facing alerts.
+    if include_ops:
+        try:
+            from app.data import doc_store
 
-        pending_by: Dict[str, int] = {}
-        for d in doc_store.list_documents(include_rejected=False):
-            if d.get("review_status") == "pending":
-                pending_by[d["company_id"]] = pending_by.get(d["company_id"], 0) + 1
-        cos = {c["id"]: c for c in list_companies()}
-        for cid, n in sorted(pending_by.items(), key=lambda x: -x[1]):
-            c = cos.get(cid)
-            if not c or not _in_market(c):
-                continue
-            alerts.append(
-                AlertItem(
-                    company_id=cid,
-                    ticker=c["ticker"],
-                    kind="docs_pending_review",
-                    message=(
-                        f"{_short_name(c)}: {n} {'filing' if n == 1 else 'filings'} "
-                        f"awaiting review in the Analyst Workbench."
-                    ),
-                    severity="medium",
+            pending_by: Dict[str, int] = {}
+            for d in doc_store.list_documents(include_rejected=False):
+                if d.get("review_status") == "pending":
+                    pending_by[d["company_id"]] = pending_by.get(d["company_id"], 0) + 1
+            cos = {c["id"]: c for c in list_companies()}
+            for cid, n in sorted(pending_by.items(), key=lambda x: -x[1]):
+                c = cos.get(cid)
+                if not c or not _in_market(c):
+                    continue
+                alerts.append(
+                    AlertItem(
+                        company_id=cid,
+                        ticker=c["ticker"],
+                        kind="docs_pending_review",
+                        message=(
+                            f"{_short_name(c)}: {n} {'filing' if n == 1 else 'filings'} "
+                            f"awaiting review in the Analyst Workbench."
+                        ),
+                        severity="medium",
+                    )
                 )
-            )
-    except Exception:
-        pass
+        except Exception:
+            pass
 
     for c in list_companies():
         if not _in_market(c):
@@ -970,7 +1005,7 @@ def list_alerts(market: Optional[str] = None) -> List[AlertItem]:
 
         for o in outs:
             label = classify_outcome(o).value
-            if label == "missed":
+            if label == "missed" and _is_material_miss(o):
                 alerts.append(
                     AlertItem(
                         company_id=c["id"],
@@ -1224,6 +1259,17 @@ def commit_pending_extract(
     }
 
 
+def _exchange_matches(held: Optional[str], want: str) -> bool:
+    """NSE matches NSE and NSE+BSE; BSE matches BSE and NSE+BSE."""
+    raw = (held or "").strip().upper()
+    if not raw:
+        return False
+    if raw == want:
+        return True
+    parts = {p.strip() for p in raw.replace("/", "+").split("+") if p.strip()}
+    return want in parts
+
+
 def search_entities(
     q: str,
     *,
@@ -1238,6 +1284,8 @@ def search_entities(
     Ranks hand_labeled / deep coverage above provisional shells. Adds
     doc_count, citeable_outcomes, and corpus_status honesty fields.
     Optional facet filters: exchange, sector, data_quality, corpus_status.
+    ``data_quality=not_scored`` (and legacy ``listing_provisional``) means no
+    published GCI yet. Facets alone are enough — query may be empty.
     """
     from app.data import doc_store
     from app.data.india_listings import india_equity_universe
@@ -1245,19 +1293,23 @@ def search_entities(
     from app.services.citations import CITEABLE_QUALITIES
 
     query = (q or "").strip().lower()
-    if len(query) < 1:
-        return []
     ex_f = (exchange or "").strip().upper() or None
     sec_f = (sector or "").strip().lower() or None
     dq_f = (data_quality or "").strip().lower() or None
     cs_f = (corpus_status or "").strip().lower() or None
+    if len(query) < 1 and not (ex_f or sec_f or dq_f or cs_f):
+        return []
     seed_by_id = {c["id"]: c for c in list_companies()}
+    # One pass over filing metadata. Per-company list_documents hydrates text
+    # and, with an exchange or corpus facet, walks the whole listing until the
+    # request times out.
+    doc_counts = doc_store.company_document_counts()
     hits: List[Dict[str, Any]] = []
     for row in india_equity_universe():
         blob = f"{row.get('ticker','')} {row.get('name','')} {row.get('id','')}".lower()
-        if query not in blob:
+        if query and query not in blob:
             continue
-        if ex_f and (row.get("exchange") or "").upper() != ex_f:
+        if ex_f and not _exchange_matches(row.get("exchange"), ex_f):
             continue
         if sec_f and sec_f not in (row.get("sector") or "").lower():
             continue
@@ -1281,10 +1333,12 @@ def search_entities(
         elif cached:
             score = cached.get("gci_score")
             quality = cached.get("data_quality", quality)
-        if dq_f and (quality or "").lower() != dq_f:
+        if dq_f in ("not_scored", "listing_provisional"):
+            if score is not None:
+                continue
+        elif dq_f and (quality or "").lower() != dq_f:
             continue
-        docs = doc_store.list_documents(company_id=row["id"], include_rejected=False)
-        doc_count = len(docs)
+        doc_count = doc_counts.get(row["id"], 0)
         if quality in CITEABLE_QUALITIES and citeable_n > 0:
             status = "gci_citeable"
         elif seeded or doc_count > 0:
@@ -1307,13 +1361,8 @@ def search_entities(
                 "doc_count": doc_count,
                 "citeable_outcomes": citeable_n,
                 "corpus_status": status,
-                "coverage_status": coverage_status_for(
-                    row["id"], score=score, data_quality=quality
-                ),
             }
         )
-        if len(hits) >= max(limit * 4, 40):
-            break
 
     def _rank(r: Dict[str, Any]) -> Tuple:
         q = r.get("data_quality") or ""
@@ -1334,7 +1383,12 @@ def search_entities(
         )
 
     hits.sort(key=_rank)
-    return hits[:limit]
+    chosen = hits[:limit]
+    for row in chosen:
+        row["coverage_status"] = coverage_status_for(
+            row["id"], score=row.get("gci_score"), data_quality=row.get("data_quality")
+        )
+    return chosen
 
 
 def sector_leaderboard(

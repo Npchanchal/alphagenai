@@ -358,6 +358,7 @@ def build_dataset() -> Dict[str, Any]:
                 "legal_entity": "Ocotillo Innovation Private Limited",
                 "api_key_hint": "intellens-onestop",
                 "labeling_granted": True,
+                "finops_granted": True,
             },
             "retail": {
                 "name": "CiteAlpha Retail (B2C)",

@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n";
 import { copyrightLine, LEGAL_ENTITY, PRODUCT_NAME, TAGLINE } from "../lib/legal";
 import { useAuth } from "../lib/auth";
+import { canSeeMethodsCompare } from "../lib/platformRole";
 import { SOCIAL_PROFILES } from "../lib/seoJsonLd";
 
 const PROFILE_SITES: Record<string, string> = {
@@ -52,6 +53,7 @@ const LEARN: FooterLink[] = [
 const COMPANY: FooterLink[] = [
   { to: "/about", labelKey: "footer.about" },
   { to: "/trust", labelKey: "footer.trust" },
+  { to: "/finops", labelKey: "finops.nav.home" },
   { to: "/terms", labelKey: "footer.terms" },
   { to: "/privacy", labelKey: "footer.privacy" },
 ];
@@ -99,6 +101,9 @@ export default function SiteFooter() {
   const { token, user } = useAuth();
   const signedIn = Boolean(token && user?.kind !== "guest");
   const onHome = pathname === "/";
+  const learnLinks = canSeeMethodsCompare(user)
+    ? LEARN
+    : LEARN.filter((link) => link.to !== "/methods");
 
   return (
     <footer className="site-footer" data-testid="site-footer">
@@ -106,7 +111,7 @@ export default function SiteFooter() {
         <div className="site-footer-grid">
           <FooterColumn titleKey="footer.col.product" links={PRODUCT} onHome={onHome} />
           <FooterColumn titleKey="footer.col.workspace" links={WORKSPACE} onHome={onHome} />
-          <FooterColumn titleKey="footer.col.learn" links={LEARN} onHome={onHome} />
+          <FooterColumn titleKey="footer.col.learn" links={learnLinks} onHome={onHome} />
           <FooterColumn
             titleKey="footer.col.company"
             links={COMPANY}

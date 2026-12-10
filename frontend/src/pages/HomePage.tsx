@@ -12,6 +12,7 @@ import Skeleton from "../components/Skeleton";
 import TabBar from "../components/TabBar";
 import WatchlistToggle from "../components/WatchlistToggle";
 import { useAuth } from "../lib/auth";
+import { canSeeMethodsCompare } from "../lib/platformRole";
 import { useI18n } from "../i18n";
 import {
   fetchAlerts,
@@ -31,14 +32,44 @@ import {
 } from "../lib/api";
 import { useEntitlements } from "../lib/entitlements";
 import { useGciMethodChoice } from "../lib/gciMethod";
-import { listedIndexes, marketOptionLabel, useMarketChoice } from "../lib/markets";
+import { listedIndexes, useMarketChoice } from "../lib/markets";
 import { formatScore, scoreClass, formatCompanyScore, formatDossierDate, metricDisplayName } from "../lib/score";
 import { severityLabel } from "../lib/severity";
 import { setSeoOverride } from "../lib/seoOverride";
 
 const GCI_DEEP = new Set(["IN"]);
+
+function listingHitToSummary(h: {
+  id: string;
+  name: string;
+  ticker: string;
+  sector?: string;
+  gci_score: number | null;
+  data_quality?: string;
+  exchange?: string;
+  coverage_status?: string | null;
+  market_id?: string;
+}): CompanySummary {
+  return {
+    id: h.id,
+    name: h.name,
+    ticker: h.ticker,
+    sector: h.sector || "",
+    gci_score: h.gci_score,
+    data_quality: h.data_quality,
+    exchange: h.exchange,
+    coverage_status: (h.coverage_status as CompanySummary["coverage_status"]) ?? null,
+    market_id: h.market_id ?? "IN",
+  };
+}
 const PAGE_SIZE = 100;
-const COVERAGE_SENTENCES = new Set(["open_period", "filing_in_review", "no_quantified_guidance", "listed_only"]);
+const COVERAGE_SENTENCES = new Set([
+  "open_period",
+  "filing_in_review",
+  "no_quantified_guidance",
+  "listed_only",
+  "awaiting_review",
+]);
 
 type SortKey = "name" | "gci" | "delta" | "sector" | "tier" | "primary_metric" | "gaps";
 type HomeTab = "universe" | "sectors";
@@ -55,7 +86,7 @@ export default function HomePage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { preferences, updatePreferences } = useAuth();
+  const { preferences, updatePreferences, user } = useAuth();
   const { entitlements, scoped, inPlan, marketAccess } = useEntitlements();
   const { method, isPreview, canSelect: canPreviewMethod } = useGciMethodChoice();
   const [methodOverlay, setMethodOverlay] = useState<Record<string, CoreBulkRow>>({});
@@ -95,7 +126,7 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [loading, setLoading] = useState(true);
-  const { markets, market, setMarket, ready: marketsReady } = useMarketChoice();
+  const { markets, market, ready: marketsReady } = useMarketChoice();
   const marketName = markets.find((m) => m.id === market)?.name || market;
   const [indexes, setIndexes] = useState<MarketIndex[]>([]);
   const [index, setIndex] = useState(preferences?.default_index ?? "SENSEX");
@@ -118,6 +149,9 @@ export default function HomePage() {
       sector?: string;
     }>
   >([]);
+  // null = the index page. An array = exchange / quality / corpus / name search.
+  const [listingHits, setListingHits] = useState<CompanySummary[] | null>(null);
+  const [listingLoading, setListingLoading] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>("gci");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [sectorLens, setSectorLens] = useState(searchParams.get("sector") || "");
@@ -191,12 +225,24 @@ export default function HomePage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = viewRows;
+    let list = listingHits ?? viewRows;
     if (packed.length > 0) {
       list = list.filter((c) => packed.includes(c.id.toLowerCase()));
     }
-    if (scoredOnly) {
+    // Quality and exchange facets filter the universe table (not only typeahead).
+    if (entityQuality === "not_scored") {
+      list = list.filter((c) => c.gci_score == null);
+    } else if (entityQuality === "hand_labeled" || entityQuality === "demo_structured") {
+      list = list.filter((c) => c.data_quality === entityQuality);
+    } else if (scoredOnly) {
       list = list.filter((c) => c.gci_score != null);
+    }
+    if (market === "IN" && entityExchange) {
+      const want = entityExchange.toUpperCase();
+      list = list.filter((c) => {
+        const ex = (c.exchange || "").toUpperCase();
+        return ex === want || ex.includes(want);
+      });
     }
     if (sectorLens) {
       list = list.filter((c) => c.sector === sectorLens);
@@ -247,7 +293,7 @@ export default function HomePage() {
           return (na(a.gci_score) - na(b.gci_score)) * dir;
       }
     });
-  }, [viewRows, query, sortKey, sortDir, scoredOnly, packed, sectorLens, metricLens]);
+  }, [viewRows, listingHits, query, sortKey, sortDir, scoredOnly, packed, sectorLens, metricLens, entityQuality, entityExchange, market]);
 
   useEffect(() => {
     if (!isPreview || !canPreviewMethod || method === "classic") {
@@ -304,6 +350,12 @@ export default function HomePage() {
   useEffect(() => {
     if (preferences?.default_index) setIndex(preferences.default_index);
   }, [preferences?.default_index]);
+
+  useEffect(() => {
+    if (market === "IN") return;
+    setEntityExchange("");
+    setEntityCorpus("");
+  }, [market]);
 
   useEffect(() => {
     if (!marketsReady) return;
@@ -371,20 +423,42 @@ export default function HomePage() {
 
   useEffect(() => {
     const q = entityQuery.trim();
-    if (q.length < 2) {
+    const faceted = Boolean(entityExchange || entityQuality || entityCorpus);
+    // Name and facet search covers the NSE/BSE listing. Other countries use the
+    // index table, which already follows the header market.
+    if (market !== "IN" || (q.length < 2 && !faceted)) {
       setEntityHits([]);
+      setListingHits(null);
+      setListingLoading(false);
       return;
     }
+    setListingLoading(true);
+    let cancelled = false;
     const handle = window.setTimeout(() => {
-      searchCompanies(q, 12, {
+      searchCompanies(q, 50, {
         exchange: (market === "IN" && entityExchange) || undefined,
         data_quality: entityQuality || undefined,
         corpus_status: entityCorpus || undefined,
       })
-        .then((r) => setEntityHits(r.results || []))
-        .catch(() => setEntityHits([]));
+        .then((r) => {
+          if (cancelled) return;
+          const results = r.results || [];
+          setEntityHits(q.length >= 2 ? results : []);
+          setListingHits(results.map(listingHitToSummary));
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setEntityHits([]);
+          setListingHits([]);
+        })
+        .finally(() => {
+          if (!cancelled) setListingLoading(false);
+        });
     }, 220);
-    return () => window.clearTimeout(handle);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
   }, [entityQuery, entityExchange, entityQuality, entityCorpus, market]);
 
   function setScored(next: boolean) {
@@ -397,11 +471,6 @@ export default function HomePage() {
       },
       { replace: true },
     );
-  }
-
-  function onMarketChange(m: string) {
-    setPage(0);
-    void setMarket(m);
   }
 
   function onIndexChange(ix: string) {
@@ -441,25 +510,16 @@ export default function HomePage() {
         <strong>{t("ui.HomePage.citeable")}</strong> {t("ui.HomePage.preferTail")}{" "}
         <InfoTip termId="corpus_status" />
       </p>
-      <p className="muted" data-testid="screener-methods-link">
-        <Link to="/methods">{t("methods.surfaceLink")}</Link>
-      </p>
+      {canSeeMethodsCompare(user) && (
+        <p className="muted" data-testid="screener-methods-link">
+          <Link to="/methods">{t("methods.surfaceLink")}</Link>
+        </p>
+      )}
 
       <div className="universe-filters" data-testid="universe-filters">
-        <label>
-          {t("common.market")} <InfoTip termId="market" />
-          <select
-            value={market}
-            onChange={(e) => onMarketChange(e.target.value)}
-            data-testid="market-select"
-          >
-            {markets.map((m) => (
-              <option key={m.id} value={m.id}>
-                {marketOptionLabel(m.name, marketAccess(m.id), t)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="muted" data-testid="market-static" style={{ margin: 0, alignSelf: "end" }}>
+          {t("common.market")}: <strong>{marketName || "India"}</strong>
+        </p>
         <div className="index-chips" role="group" aria-label={t("common.index")}>
           {(indexes.length ? indexes : [{ id: index, name: index }]).map((ix) => (
             <button
@@ -484,37 +544,48 @@ export default function HomePage() {
             autoComplete="off"
           />
           <div className="entity-facets" data-testid="entity-facets">
+            <select
+              value={entityQuality}
+              onChange={(e) => {
+                const next = e.target.value;
+                setEntityQuality(next);
+                if (next === "not_scored") setScored(false);
+                else if (next === "hand_labeled" || next === "demo_structured") setScored(false);
+              }}
+              aria-label={t("ui.HomePage.qualityFacet")}
+              data-testid="quality-facet"
+            >
+              <option value="">{t("ui.HomePage.allQuality")}</option>
+              <option value="hand_labeled">{t("ui.HomePage.handLabeled")}</option>
+              <option value="demo_structured">{t("ui.HomePage.demo")}</option>
+              <option value="not_scored">{t("ui.HomePage.notScored")}</option>
+            </select>
             {market === "IN" && (
+              <>
               <select
                 value={entityExchange}
                 onChange={(e) => setEntityExchange(e.target.value)}
                 aria-label={t("ui.HomePage.exchangeFacet")}
+                data-testid="exchange-facet"
               >
                 <option value="">{t("ui.HomePage.allExchanges")}</option>
                 <option value="NSE">NSE</option>
                 <option value="BSE">BSE</option>
               </select>
-            )}
-            <select
-              value={entityQuality}
-              onChange={(e) => setEntityQuality(e.target.value)}
-              aria-label={t("ui.HomePage.qualityFacet")}
-            >
-              <option value="">{t("ui.HomePage.allQuality")}</option>
-              <option value="hand_labeled">{t("ui.HomePage.handLabeled")}</option>
-              <option value="demo_structured">{t("ui.HomePage.demo")}</option>
-              <option value="listing_provisional">{t("ui.HomePage.notScored")}</option>
-            </select>
             <select
               value={entityCorpus}
               onChange={(e) => setEntityCorpus(e.target.value)}
               aria-label={t("ui.HomePage.corpusFacet")}
+              title={t("ui.HomePage.searchFacetHint")}
+              data-testid="corpus-facet"
             >
               <option value="">{t("ui.HomePage.allCorpus")}</option>
               <option value="gci_citeable">{t("ui.HomePage.citeableOpt")}</option>
               <option value="gci_available">{t("ui.HomePage.inCorpus")}</option>
               <option value="listed_not_in_corpus">{t("ui.HomePage.listedOnly")}</option>
             </select>
+              </>
+            )}
           </div>
           {entityHits.length > 0 && (
             <ul className="entity-search-results" data-testid="entity-search-results">
@@ -602,15 +673,19 @@ export default function HomePage() {
             <div className="panel-head">
               <h2>{t("home.universe")}</h2>
               <span className="muted" style={{ fontSize: 13 }}>
-                {loading
+                {loading || listingLoading
                   ? t("common.loading")
-                  : total > 0
-                    ? `${t("home.names", { n: total })} · ${page + 1}/${pageCount}`
-                    : "—"}
+                  : listingHits
+                    ? t("home.names", { n: filtered.length })
+                    : total > 0
+                      ? `${t("home.names", { n: total })} · ${page + 1}/${pageCount}`
+                      : "—"}
               </span>
             </div>
             {error && <p className="error">{error}</p>}
-            {loading && !error && <Skeleton rows={8} label={t("common.loading")} />}
+            {(loading || listingLoading) && !error && (
+              <Skeleton rows={8} label={t("common.loading")} />
+            )}
             {!loading && !error && rows.length > 0 && (
               <div className="screener-scope" data-testid="screener-scope">
                 <div className="index-chips" role="group" aria-label="Scored names">
@@ -669,16 +744,18 @@ export default function HomePage() {
                 </div>
               </div>
             )}
-            {!loading && !error && filtered.length === 0 && (
+            {!loading && !listingLoading && !error && filtered.length === 0 && (
               <div className="empty">
-                {query
-                  ? t("home.noSearchResults", { query })
-                  : scoredOnly && rows.length > 0
-                    ? t("screener.filter.noneScored")
-                    : t("home.noCompanies")}
+                {listingHits
+                  ? t("home.noListingMatches")
+                  : query
+                    ? t("home.noSearchResults", { query })
+                    : scoredOnly && rows.length > 0
+                      ? t("screener.filter.noneScored")
+                      : t("home.noCompanies")}
               </div>
             )}
-            {!loading && filtered.length > 0 && (
+            {!loading && !listingLoading && filtered.length > 0 && (
               <div className="table-scroll table-scroll-tall">
                 <table className="table" data-testid="company-table">
                   <thead>
@@ -907,7 +984,7 @@ export default function HomePage() {
                 </table>
               </div>
             )}
-            {total > PAGE_SIZE && (
+            {listingHits == null && total > PAGE_SIZE && (
               <div className="pager" data-testid="universe-pager">
                 <button
                   type="button"
@@ -944,6 +1021,11 @@ export default function HomePage() {
               <h2>
                 {t("common.alerts")} <InfoTip termId="alerts" />
               </h2>
+              {user && user.kind !== "guest" && (
+                <Link to="/account#delivery" data-testid="delivery-alerts-link">
+                  {t("ui.DeliveryAlerts.railLink")}
+                </Link>
+              )}
             </div>
             {loading && alerts.length === 0 ? (
               <Skeleton rows={4} />

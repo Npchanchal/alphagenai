@@ -63,7 +63,8 @@ export type CoverageStatus =
   | "open_period"
   | "filing_in_review"
   | "no_quantified_guidance"
-  | "listed_only";
+  | "listed_only"
+  | "awaiting_review";
 
 export type ConfidenceTier = "provisional" | "established" | "deep";
 
@@ -160,6 +161,7 @@ export type CompanyGCIDetail = {
   metrics_scored?: number;
   as_of?: string | null;
   reviewed_at?: string | null;
+  review_stamp?: "batch_default" | "named" | null;
   algorithm_id?: string | null;
   method_label?: string | null;
   coverage_status?: CoverageStatus | null;
@@ -277,6 +279,8 @@ export type ResearchDoc = {
   snippet: string;
   body?: string;
   score?: number;
+  /** core | supporting | low — Filing Search ranking class */
+  relevance_class?: string | null;
 };
 
 export type CitationRecord = {
@@ -551,6 +555,8 @@ export function searchCompanies(
     doc_count?: number;
     citeable_outcomes?: number;
     corpus_status?: string;
+    coverage_status?: string | null;
+    market_id?: string;
   }>;
 }> {
   const params = new URLSearchParams({ q, limit: String(limit) });
@@ -789,6 +795,7 @@ export function fetchPilotChecklist(orgId: string): Promise<{
     citations_copied?: number;
     dossier_opens?: number;
   };
+  workshop?: Array<{ minute: number; minutes: number; step: string }>;
 }> {
   return getJson(`/api/orgs/${encodeURIComponent(orgId)}/pilot-checklist`, {
     headers: { "X-API-Key": API_KEY },
@@ -1656,6 +1663,130 @@ export function fetchSectorBenchmark(sector: string): Promise<{
 export function fetchAlerts(market?: string): Promise<AlertItem[]> {
   const qs = market ? `?market=${encodeURIComponent(market)}` : "";
   return getJson(`/api/alerts${qs}`);
+}
+
+export type NotifySubscription = {
+  subscription_id: string;
+  scope: "company" | "watchlist" | "coverage" | "item" | string;
+  company_id?: string | null;
+  item_ref?: string | null;
+  events: string[];
+  channels: string[];
+  email?: string | null;
+  created_at?: string;
+};
+
+export type NotifyDelivery = {
+  id: string;
+  kind?: string;
+  channel: string;
+  company_id?: string | null;
+  subject?: string;
+  body?: string;
+  status: string;
+  detail?: string | null;
+  created_at?: string;
+  sent_at?: string | null;
+};
+
+export type NotifySchedule = {
+  company_id: string;
+  cadence: "daily" | "weekly" | string;
+  last_sent_at?: string | null;
+};
+
+export type NotifySnapshot = {
+  phone?: string | null;
+  email?: string | null;
+  push_configured: boolean;
+  vapid_public_key?: string | null;
+  browsers: number;
+  ios_registered?: boolean;
+  android_registered?: boolean;
+  ios_tail?: string | null;
+  android_tail?: string | null;
+  schedules?: NotifySchedule[];
+  subscriptions: NotifySubscription[];
+  deliveries: NotifyDelivery[];
+  kinds: string[];
+  disclaimer: string;
+  hourly_cap: number;
+};
+
+export function fetchNotifications(): Promise<NotifySnapshot> {
+  return getJson("/api/notifications");
+}
+
+export function putNotifyPreferences(body: {
+  email?: string | null;
+  phone?: string | null;
+  ios_token?: string | null;
+  android_token?: string | null;
+  stocks: Array<{ company_id: string; cadence: "daily" | "weekly" }>;
+}): Promise<NotifySnapshot> {
+  return getJson("/api/notifications/preferences", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function putNotifyPhone(phone: string | null): Promise<{ phone: string | null }> {
+  return getJson("/api/notifications/profile", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export function postNotifySubscription(body: {
+  scope: string;
+  channels: string[];
+  company_id?: string;
+  events?: string[];
+  item_kind?: string;
+  period?: string;
+  metric?: string;
+  commitment_id?: string;
+  phone?: string;
+}): Promise<NotifySubscription> {
+  return getJson("/api/notifications/subscriptions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteNotifySubscription(id: string): Promise<{ deleted: string }> {
+  return getJson(`/api/notifications/subscriptions/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function postNotifyPush(body: {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}): Promise<{ endpoint_id: string; updated: boolean }> {
+  return getJson("/api/notifications/push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteNotifyPush(endpoint: string): Promise<{ deleted: boolean }> {
+  return getJson("/api/notifications/push", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint }),
+  });
+}
+
+export function postNotifyCheck(channels: string[]): Promise<{ deliveries: NotifyDelivery[]; record_changed: boolean }> {
+  return getJson("/api/notifications/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ channels }),
+  });
 }
 
 export type PortfolioProduct = {
@@ -2959,7 +3090,7 @@ export function fetchReadingRoom(): Promise<{
 export function fetchResearchSearch(
   q: string,
   companyId?: string,
-  opts: { expand?: boolean; readingRoom?: boolean } = {}
+  opts: { expand?: boolean; readingRoom?: boolean; includeLowRelevance?: boolean } = {}
 ): Promise<{
   results: ResearchDoc[];
   count: number;
@@ -2971,6 +3102,7 @@ export function fetchResearchSearch(
   if (companyId) params.set("company_id", companyId);
   if (opts.expand) params.set("expand", "true");
   if (opts.readingRoom) params.set("reading_room", "true");
+  if (opts.includeLowRelevance) params.set("include_low_relevance", "true");
   return getJson(`/api/research/search?${params}`);
 }
 
@@ -4812,6 +4944,48 @@ export function postSignOrgInvoice(
   );
 }
 
+export function postCommercialQuote(
+  token: string,
+  body: {
+    plan: string;
+    seats: number;
+    amount_inr: number;
+    company_ids: string[];
+    redistribution_accepted: boolean;
+    buyer_gstin?: string;
+  },
+): Promise<Record<string, unknown>> {
+  return authJson("/api/billing/quotes", { method: "POST", body: JSON.stringify(body) }, token);
+}
+
+export function postPaymentReference(
+  invoiceId: string,
+  token: string,
+  paymentReference: string,
+  amountInr?: number,
+): Promise<Record<string, unknown>> {
+  return authJson(
+    `/api/billing/invoices/${encodeURIComponent(invoiceId)}/payment`,
+    {
+      method: "POST",
+      body: JSON.stringify({ payment_reference: paymentReference, amount_inr: amountInr }),
+    },
+    token,
+  );
+}
+
+export function postEndSubscription(
+  token: string,
+  reason: string,
+  note = "",
+): Promise<Record<string, unknown>> {
+  return authJson(
+    "/api/billing/subscription/end",
+    { method: "POST", body: JSON.stringify({ reason, note }) },
+    token,
+  );
+}
+
 export function fetchOrgPilotChecklist(orgId: string, token: string): Promise<{
   org_id: string;
   progress: { done: number; total: number; pct: number };
@@ -5334,4 +5508,147 @@ export function patchFeedback(
     headers: authHeaders(),
     body: JSON.stringify({ status }),
   });
+}
+
+/* —— CiteAlpha FinOps —— */
+
+export type FinOpsCashCentre = {
+  org_id: string;
+  data_quality: string;
+  kill_switch: boolean;
+  as_of: string;
+  last_sync_at: string | null;
+  currency: string;
+  cash_balance: number;
+  receivables_total: number;
+  payables_total: number;
+  net_working_capital_proxy: number;
+  runway_days_estimate: number | null;
+  aging: Record<string, number>;
+  banks: { id: string; name: string; balance: number; as_of: string; currency: string }[];
+  unmatched_bank_lines: number;
+  pending_approvals: number;
+  msme_overdue_count: number;
+  connectors: Record<string, { status: string; last_sync_at?: string | null; company_name?: string | null }>;
+  alerts: string[];
+};
+
+export type FinOpsApproval = {
+  id: string;
+  kind: string;
+  status: string;
+  amount: number | null;
+  summary: string;
+  maker: string;
+  checker: string | null;
+  require_checker: boolean;
+  created_at: string;
+};
+
+export function fetchFinOpsCash(token?: string | null): Promise<FinOpsCashCentre> {
+  return authJson("/api/finops/cash", { method: "GET" }, token);
+}
+
+export function fetchFinOpsApprovals(
+  status?: string,
+  token?: string | null,
+): Promise<{ approvals: FinOpsApproval[]; kill_switch: boolean }> {
+  const q = status ? `?status=${encodeURIComponent(status)}` : "";
+  return authJson(`/api/finops/approvals${q}`, { method: "GET" }, token);
+}
+
+export function postFinOpsConnector(
+  connector: "tally" | "zoho",
+  body: { company_name: string; snapshot?: Record<string, unknown> },
+  token?: string | null,
+): Promise<{ connector: string; status: string; data_quality: string; company_name?: string }> {
+  return authJson(`/api/finops/connectors/${connector}`, { method: "POST", body: JSON.stringify(body) }, token);
+}
+
+export function postFinOpsBankStatement(
+  body: { bank_id: string; lines: Record<string, unknown>[] },
+  token?: string | null,
+): Promise<{ added: number; bank_lines: number }> {
+  return authJson("/api/finops/bank-statements", { method: "POST", body: JSON.stringify(body) }, token);
+}
+
+export function postFinOpsAcceptMatch(lineId: string, token?: string | null): Promise<{ match_status: string }> {
+  return authJson("/api/finops/matches/accept", { method: "POST", body: JSON.stringify({ line_id: lineId }) }, token);
+}
+
+export function postFinOpsPayout(
+  body: { beneficiary: string; amount: number; note?: string; require_checker?: boolean },
+  token?: string | null,
+): Promise<{ payout: Record<string, unknown>; approval: FinOpsApproval }> {
+  return authJson("/api/finops/payouts", { method: "POST", body: JSON.stringify(body) }, token);
+}
+
+export function fetchFinOpsPayouts(token?: string | null): Promise<{ payouts: Record<string, unknown>[]; kill_switch: boolean }> {
+  return authJson("/api/finops/payouts", { method: "GET" }, token);
+}
+
+export function postFinOpsApprovalDecision(
+  approvalId: string,
+  decision: "approve" | "reject",
+  token?: string | null,
+): Promise<FinOpsApproval> {
+  return authJson(
+    `/api/finops/approvals/${encodeURIComponent(approvalId)}/decision`,
+    { method: "POST", body: JSON.stringify({ decision }) },
+    token,
+  );
+}
+
+export function fetchFinOpsGst(token?: string | null): Promise<{
+  data_quality: string;
+  periods: Record<string, unknown>[];
+  mismatches: Record<string, unknown>[];
+  filing_packs: Record<string, unknown>[];
+  kill_switch: boolean;
+}> {
+  return authJson("/api/finops/gst", { method: "GET" }, token);
+}
+
+export function postFinOpsGstResolve(mismatchId: string, note: string, token?: string | null): Promise<Record<string, unknown>> {
+  return authJson(
+    `/api/finops/gst/mismatches/${encodeURIComponent(mismatchId)}/resolve`,
+    { method: "POST", body: JSON.stringify({ note }) },
+    token,
+  );
+}
+
+export function postFinOpsGstPack(period: string, token?: string | null): Promise<{ pack: Record<string, unknown>; approval: FinOpsApproval }> {
+  return authJson("/api/finops/gst/filing-packs", { method: "POST", body: JSON.stringify({ period }) }, token);
+}
+
+export function fetchFinOpsLender(token?: string | null): Promise<{
+  consents: Record<string, unknown>[];
+  packs: Record<string, unknown>[];
+  access_log: Record<string, unknown>[];
+  kill_switch: boolean;
+}> {
+  return authJson("/api/finops/lender", { method: "GET" }, token);
+}
+
+export function postFinOpsLenderConsent(
+  body: { lender_name: string; scope?: string[]; days?: number },
+  token?: string | null,
+): Promise<{ consent: Record<string, unknown>; token: string; portal_path: string }> {
+  return authJson("/api/finops/lender/consents", { method: "POST", body: JSON.stringify(body) }, token);
+}
+
+export function postFinOpsLenderPack(consentId: string, token?: string | null): Promise<{ pack: Record<string, unknown>; approval: FinOpsApproval }> {
+  return authJson("/api/finops/lender/packs", { method: "POST", body: JSON.stringify({ consent_id: consentId }) }, token);
+}
+
+export function fetchFinOpsLenderPortal(packToken: string): Promise<Record<string, unknown>> {
+  return getJson(`/api/finops/lender/pack/${encodeURIComponent(packToken)}`);
+}
+
+export function postFinOpsKillSwitch(enabled: boolean, token?: string | null): Promise<{ kill_switch: boolean }> {
+  return authJson("/api/finops/kill-switch", { method: "POST", body: JSON.stringify({ enabled }) }, token);
+}
+
+export function fetchFinOpsWorkspace(token?: string | null): Promise<Record<string, unknown>> {
+  return authJson("/api/finops/workspace", { method: "GET" }, token);
 }

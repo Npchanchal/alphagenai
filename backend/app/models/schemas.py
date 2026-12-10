@@ -110,6 +110,25 @@ class MsaSignRequest(BaseModel):
     signer_email: str
 
 
+class CommercialQuoteRequest(BaseModel):
+    plan: str
+    seats: int = 5
+    amount_inr: float
+    company_ids: List[str]
+    redistribution_accepted: bool = False
+    buyer_gstin: Optional[str] = None
+
+
+class PaymentRecordRequest(BaseModel):
+    payment_reference: str
+    amount_inr: Optional[float] = None
+
+
+class EndSubscriptionRequest(BaseModel):
+    reason: str
+    note: str = ""
+
+
 class RetailCheckoutRequest(BaseModel):
     pass
 
@@ -379,6 +398,7 @@ class CompanyGCIDetail(BaseModel):
     coverage_status: Optional[str] = None
     coverage_reason: Optional[str] = None
     reviewed_at: Optional[str] = None
+    review_stamp: Optional[str] = None
     gci_change_horizon: Optional[str] = None
     by_metric_changes: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
     # Audit / red-alert layer (v3 deductions — not forensic Beneish)
@@ -571,6 +591,50 @@ class AlertItem(BaseModel):
     source_url: Optional[str] = None
     audit_flag: Optional[str] = None
     deduction_pts: Optional[float] = None
+
+
+class NotifySubscriptionRequest(BaseModel):
+    scope: str
+    channels: List[str]
+    company_id: Optional[str] = None
+    events: Optional[List[str]] = None
+    item_kind: Optional[str] = None
+    period: Optional[str] = None
+    metric: Optional[str] = None
+    commitment_id: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+
+
+class NotifyProfileRequest(BaseModel):
+    phone: Optional[str] = None
+
+
+class NotifyStockCadence(BaseModel):
+    company_id: str
+    cadence: str
+
+
+class NotifyPreferencesRequest(BaseModel):
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    ios_token: Optional[str] = None
+    android_token: Optional[str] = None
+    stocks: List[NotifyStockCadence] = Field(default_factory=list)
+
+
+class NotifyPushRequest(BaseModel):
+    endpoint: str
+    p256dh: str
+    auth: str
+
+
+class NotifyPushDelete(BaseModel):
+    endpoint: str
+
+
+class NotifyCheckRequest(BaseModel):
+    channels: List[str]
 
 
 class PitPoint(BaseModel):

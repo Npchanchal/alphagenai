@@ -76,7 +76,7 @@ PRODUCTS: List[Dict[str, Any]] = [
         "buyer": "PMs, risk, IR-watch desks",
         "endpoints": ["/api/radar/feed", "/api/alerts"],
         "ui": ["/tracker", "/desk", "/analyst"],
-        "delivery": "Weekly digest and webhook/Slack/Teams delivery through CiteAlpha Analyst (/api/analyst/digest, /api/analyst/destinations)",
+        "delivery": "Email, SMS, and browser push on Account for a Desk seat (/api/notifications). Weekly digest and Slack/Teams stay in CiteAlpha Analyst.",
         "docs": "docs/customer/skus/RADAR.md",
         "phase": "P2",
         "endpoints_extended": [
@@ -85,6 +85,7 @@ PRODUCTS: List[Dict[str, Any]] = [
         ],
         "available": [
             "Change / miss / drop feed and alerts on the Screener and Workbench",
+            "Email, SMS, and browser push when a Desk seat follows a company, a watchlist, a market, or one item",
             "Filing-day digests and Slack/Teams destinations in CiteAlpha Analyst",
         ],
         "missing": [
@@ -164,7 +165,7 @@ PRODUCTS: List[Dict[str, Any]] = [
     {
         "id": "sights",
         "name": "CiteAlpha Sights",
-        "job": "India disclosure compare — themes, street context, field evidence, grid, deep dive",
+        "job": "India disclosure compare hub; advanced modules when SIGHTS_ADVANCED is on",
         "status": "partial",
         "buyer": "India equity research desks (alongside Score/Cite)",
         "endpoints": [
@@ -183,9 +184,11 @@ PRODUCTS: List[Dict[str, Any]] = [
             "/api/sights/enterprise",
         ],
         "available": [
-            "Disclosure Explorer: themes, street context, field evidence, compare grid, deep dive",
+            "Disclosure Explorer hub linking Screener, Filing Search, and company dossiers",
+            "Themes, street, field, grid, and deep dive when SIGHTS_ADVANCED is enabled",
         ],
         "missing": [
+            "Advanced modules default-on for every desk",
             "Licensed street content and Office add-ins (counsel-gated)",
         ],
         "not_offered": [
@@ -223,11 +226,11 @@ PRODUCTS: List[Dict[str, Any]] = [
         "name": "Financial Ninja",
         "job": "Desk valuation worksheets with cited notes and delivery counts",
         "status": "desk_module",
-        "buyer": "Desk analysts on a Pilot or paid seat",
+        "buyer": "Desk analysts on a Desk seat",
         "endpoints": ["/api/ninja/worksheets", "/api/ninja/indices", "/api/ninja/observations"],
         "ui": ["/ninja"],
         "docs": "docs/kb/13-commercial.md",
-        "note": "Included on a desk seat. Not a separate price and not a published GCI.",
+        "note": "Included on a Desk seat (and during an admin-approved pilot window with Holdings). Not a separate price and not a published GCI.",
         "available": [
             "Valuation worksheets, layer notes, and counts of the published delivery record",
         ],

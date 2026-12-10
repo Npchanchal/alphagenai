@@ -6,6 +6,8 @@ import os
 from app.api.analyst_routes import router as analyst_router
 from app.api.connector_routes import router as connector_router
 from app.api.ninja_routes import router as ninja_router
+from app.api.finops_routes import router as finops_router
+from app.api.notify_routes import router as notify_router
 from app.api.routes import router
 from app.services.guest_lock import GuestWriteMiddleware
 from app.services.head_requests import HeadAsGetMiddleware
@@ -46,6 +48,8 @@ app.include_router(router)
 app.include_router(analyst_router)
 app.include_router(connector_router)
 app.include_router(ninja_router)
+app.include_router(finops_router)
+app.include_router(notify_router)
 
 # Public contract only (W8.5). Workbench, auth, billing, and ops routes stay
 # callable; they are omitted from /openapi.json so the published spec is the

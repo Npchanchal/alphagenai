@@ -33,6 +33,7 @@ ROLE_FEATURES: Dict[str, Set[str]] = {
         "analytics_experimental",
         "holdings",
         "ninja",
+        "finops",
     },
     "labeler": {
         "tracker",
@@ -62,10 +63,11 @@ ROLE_FEATURES: Dict[str, Set[str]] = {
         "analytics_experimental",
         "holdings",
         "ninja",
+        "finops",
         "org_audit",
     },
     # Role-only. Not on any plan. Kept after the plan ∩ role cut.
-    "pm": {"tracker", "research", "read_api", "feedback", "holdings", "alerts"},
+    "pm": {"tracker", "research", "read_api", "feedback", "holdings", "alerts", "finops"},
     "data": {"tracker", "research", "read_api", "feedback", "em_export"},
     "oversight": {"tracker", "research", "read_api", "feedback", "org_audit"},
     "ir": {"tracker", "research", "read_api", "feedback", "pack_export"},

@@ -12,6 +12,10 @@ PRIVACY_VERSION = "2026-12-05"
 CONTACT_EMAIL = "sales@citealpha.com"
 PRIVACY_EMAIL = "privacy@citealpha.com"
 PUBLIC_DOMAIN = "citealpha.com"
+REDISTRIBUTION_CLAUSE = (
+    "A licensee must not present a Guidance Credibility Index figure as investment advice, "
+    "a rating, a target price, or a Buy, Hold, or Sell call."
+)
 
 COPYRIGHT_LINE = (
     f"© {COPYRIGHT_YEAR} {LEGAL_ENTITY}. All rights reserved. "
@@ -127,7 +131,8 @@ def terms_document() -> Dict[str, Any]:
                     "We grant a limited, non-exclusive, non-transferable right to use "
                     f"{PRODUCT_NAME} per your plan. Redistribution of API outputs, "
                     "bulk exports, or embeds outside licensed seats/systems requires "
-                    "Enterprise rights as documented in the commercial package."
+                    "Enterprise or One-Stop rights on the order. "
+                    f"{REDISTRIBUTION_CLAUSE}"
                 ),
             },
             {

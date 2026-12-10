@@ -15,12 +15,14 @@ import ConsentBanner from "./components/ConsentBanner";
 import SeoHead from "./components/SeoHead";
 import { useAuth } from "./lib/auth";
 import { useI18n } from "./i18n";
+import { isFinopsHost } from "./lib/finops";
 import AdminMenuBar from "./components/AdminMenuBar";
 import NavMenu, { isWorkingRoute } from "./components/NavMenu";
 import CommandPalette from "./components/CommandPalette";
 import SightsLayout from "./pages/sights/SightsLayout";
 import SightsHubPage from "./pages/sights/SightsHubPage";
 import SightsAdvancedGate from "./pages/sights/SightsAdvancedGate";
+import FinOpsApp from "./pages/finops/FinOpsApp";
 
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const MethodologyPage = lazy(() => import("./pages/MethodologyPage"));
@@ -43,6 +45,7 @@ const AnswersPage = lazy(() => import("./pages/AnswersPage"));
 const ProductsPage = lazy(() => import("./pages/ProductsPage"));
 const WorkflowsPage = lazy(() => import("./pages/WorkflowsPage"));
 const DevelopersPage = lazy(() => import("./pages/DevelopersPage"));
+const DesignSystemPage = lazy(() => import("./pages/DesignSystemPage"));
 const StatusPage = lazy(() => import("./pages/StatusPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const ResearchPage = lazy(() => import("./pages/ResearchPage"));
@@ -104,13 +107,25 @@ const AccountSettingsPage = lazy(() => import("./pages/AccountSettingsPage"));
 const OrgSettingsPage = lazy(() => import("./pages/OrgSettingsPage"));
 const OrgGrilPage = lazy(() => import("./pages/OrgGrilPage"));
 const OrgRoutesPage = lazy(() => import("./pages/OrgRoutesPage"));
+const FinOpsHomePage = lazy(() => import("./pages/finops/FinOpsHomePage"));
+const FinOpsModulesPage = lazy(() => import("./pages/finops/FinOpsModulesPage"));
+const FinOpsTrustPage = lazy(() => import("./pages/finops/FinOpsTrustPage"));
+const FinOpsPilotPage = lazy(() => import("./pages/finops/FinOpsPilotPage"));
+const FinOpsCashPage = lazy(() => import("./pages/finops/FinOpsCashPage"));
+const FinOpsConnectorsPage = lazy(() => import("./pages/finops/FinOpsConnectorsPage"));
+const FinOpsApprovalsPage = lazy(() => import("./pages/finops/FinOpsApprovalsPage"));
+const FinOpsPayoutsPage = lazy(() => import("./pages/finops/FinOpsPayoutsPage"));
+const FinOpsGstPage = lazy(() => import("./pages/finops/FinOpsGstPage"));
+const FinOpsLenderPage = lazy(() => import("./pages/finops/FinOpsLenderPage"));
+const FinOpsApexLayout = lazy(() => import("./pages/finops/FinOpsApexLayout"));
 
 export default function App() {
   const { t } = useI18n();
   const { user, preferences } = useAuth();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
-  const working = isWorkingRoute(location.pathname);
+  const finopsHost = isFinopsHost();
+  const working = !finopsHost && isWorkingRoute(location.pathname);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || "");
 
   useEffect(() => {
@@ -128,6 +143,10 @@ export default function App() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+
+  if (finopsHost) {
+    return <FinOpsApp />;
+  }
 
   return (
     <div className="app-shell">
@@ -219,6 +238,18 @@ export default function App() {
             </Route>
             <Route path="/package" element={<Navigate to="/products#plans" replace />} />
             <Route path="/pilot" element={<PilotRequestPage />} />
+            <Route path="/finops" element={<FinOpsApexLayout />}>
+              <Route index element={<FinOpsHomePage />} />
+              <Route path="modules" element={<FinOpsModulesPage />} />
+              <Route path="trust" element={<FinOpsTrustPage />} />
+              <Route path="pilot" element={<FinOpsPilotPage />} />
+              <Route path="app" element={<FinOpsCashPage />} />
+              <Route path="connectors" element={<FinOpsConnectorsPage />} />
+              <Route path="approvals" element={<FinOpsApprovalsPage />} />
+              <Route path="payouts" element={<FinOpsPayoutsPage />} />
+              <Route path="gst" element={<FinOpsGstPage />} />
+              <Route path="lender" element={<FinOpsLenderPage />} />
+            </Route>
             <Route path="/answers" element={<AnswersPage />} />
             <Route path="/methodology" element={<MethodologyPage />} />
             <Route path="/methods" element={<MethodsComparePage />} />
@@ -227,6 +258,7 @@ export default function App() {
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/workflows" element={<WorkflowsPage />} />
             <Route path="/developers" element={<DevelopersPage />} />
+            <Route path="/design-system" element={<DesignSystemPage />} />
             <Route path="/status" element={<StatusPage />} />
             <Route path="/rankings" element={<RankingsPage />} />
             <Route path="/about" element={<AboutPage />} />

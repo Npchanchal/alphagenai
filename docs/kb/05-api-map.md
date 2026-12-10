@@ -9,7 +9,15 @@ Base: FastAPI `backend/app/api/routes.py`. Public OpenAPI (`/docs`, `/openapi.js
 | GET | `/health` | Liveness |
 | GET | `/api/meta` | Version, gaps, `gci_algorithm`, `pending_depth`, flags; `gci_scored_count` (scoreable quality with a score), `gci_listing_unscored_count`, `sensex_scored_count` / `sensex_count`; `gci_coverage` tallies; `filing_to_score` (W2.8 target + observed median); `published_gci_count` / `published_ranked_count`: India rows with a score from the same `score_meta` call as the screener (the one count every public page states; `PublishedCountLine`). One payload is reused for `META_CACHE_SECONDS` (default 60) |
 
-**Score policy:** only `hand_labeled` companies carry a public `gci_score`. Listings and demo companies return `score: null` with status `not_yet_scored` (see `services/score_policy.py`). Outcome rows may include `revisions[]`, `revision_direction` (raised/cut/unchanged), `final_guided_low/high` and a context-only `final_label`; the score always uses the opening band.
+**Score policy:** only `hand_labeled` companies carry a public `gci_score`. `extracted_verified` returns `coverage_status=awaiting_review` and a null score. Listings and demo companies return `score: null` (see `services/score_policy.py`). Outcome rows may include `revisions[]`, `revision_direction` (raised/cut/unchanged), `final_guided_low/high` and a context-only `final_label`; the score always uses the opening band.
+
+Commercial orders (session owner or admin; no payment provider):
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/billing/quotes` | Plan `desk`, `enterprise`, or `onestop`. `amount_inr` is typed. Each company must be hand-labeled and Established or Deep. Enterprise and One-Stop also need citeable point-in-time history. `redistribution_accepted` is required to sign. |
+| POST | `/api/billing/invoices/{id}/payment` | Records a payment reference a person typed. |
+| POST | `/api/billing/subscription/end` | `{reason, note}`. A reason is required. `other` needs a note. |
 | GET | `/api/ops/pending-depth` | Depth backlog + optional `?bootstrap=true` |
 | POST | `/api/ops/pending-depth/bootstrap` | Nifty M2 enqueue + PIT warehouse ensure |
 | GET | `/api/ops/corpus-coverage` | Sensex hand_labeled Tier-1 gate rollup |
@@ -40,7 +48,9 @@ Base: FastAPI `backend/app/api/routes.py`. Public OpenAPI (`/docs`, `/openapi.js
 | GET | `/api/companies/{id}/changes` | WoW/MoM/QoQ/YoY — numeric only when `series_kind == "citeable_pit"` (≥ 4 reviewed dates); else `null` + `note` |
 | GET | `/api/companies/{id}/analytics` · `/api/stocks/{id}/history` | **Seat-only** (`analytics_experimental`). Experimental — synthetic inputs; `401`/`403` for guests |
 | GET | `/api/companies/{id}/wordmap` | **Seat-only** (`wordmap`) |
-| GET | `/api/alerts` | Misses / dropped |
+| GET | `/api/alerts` | Misses / dropped. The screener rail. Not the delivery inbox |
+| GET · PUT | `/api/notifications` · `/api/notifications/preferences` | Any signed-in seat. Email, mobile, iOS or Android token, and companies marked daily or weekly. |
+| PUT · POST · DELETE | `/api/notifications/profile` · `/subscriptions` · `/push` · `/check` | Desk `alerts` seat. Immediate email, SMS, and browser push. Not in the public OpenAPI allowlist. PRD: `docs/prd/PRD_ALERTS.md` |
 | GET | `/api/products` | Portfolio SKU catalog (Score / Cite / Radar / Ledger / Data / Sights / Holdings) |
 | POST | `/api/holdings/lookthrough` | Dated holdings file → covered published GCI, gaps, residual, delivery tilt, and scheme change from values in the file. Feature `holdings`: paid desk, or an admin-approved pilot inside 30/45/60 days. An approved term that has ended closes the pilot desk. |
 | GET | `/api/holdings/latest` | Last holdings file for the caller's org, plus `last_opened_at` and `since_last_open` (accepted filings ingested since that time, open guidance, published misses; three filings per name) |
@@ -54,6 +64,15 @@ Base: FastAPI `backend/app/api/routes.py`. Public OpenAPI (`/docs`, `/openapi.js
 | GET | `/api/ninja/profile/{company_id}` | Cited layer text for the dossier. No index level and no rating score. Empty for a guest |
 | GET | `/api/ninja/tests` | Counts on the published delivery record, with the rows behind each count. A thin comparison withholds the miss share. |
 | GET | `/api/ninja/taxonomy` | Sectors already stored on companies |
+| GET | `/api/finops/cash` | Cash Command Centre. Feature `finops`. Sample books labeled `sample_books`. |
+| POST | `/api/finops/connectors/{tally\|zoho}` | Register ERP + optional ledger snapshot |
+| POST | `/api/finops/bank-statements` | Ingest bank lines; suggest AR/AP matches |
+| POST | `/api/finops/matches/accept` | Accept a suggested bank match |
+| GET/POST | `/api/finops/approvals` · `/approvals/{id}/decision` | HITL queue; maker-checker when required |
+| GET/POST | `/api/finops/payouts` | Draft payout → approval → sent |
+| GET/POST | `/api/finops/gst` · mismatches resolve · filing-packs | ITC queue; packs never auto-file |
+| GET/POST | `/api/finops/lender` · consents · packs | Consent + share; `GET /api/finops/lender/pack/{token}` read-only portal |
+| POST | `/api/finops/kill-switch` | Admin/owner freezes outbound writes |
 | POST | `/api/analyst/projects/{project_id}/models` | Analyst-owned model figure on a project |
 | GET | `/api/radar/feed` | CiteAlpha Radar change feed |
 | GET | `/api/ledger/{company_id}` | CiteAlpha Ledger promise dossier |

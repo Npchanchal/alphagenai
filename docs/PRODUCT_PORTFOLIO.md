@@ -19,7 +19,7 @@ Every SKU must:
 |---|---|---|---|
 | **CiteAlpha Score** | GCI 0–100 + peer delivery benchmarks | Buy-side / sell-side | Live (core) · India only; most Sensex still unscored |
 | **CiteAlpha Cite** | Mandatory primary citations + Research Terminal | Research ops / AI copilots | Live (core) · vernacular digest still missing as a packaged product |
-| **CiteAlpha Radar** | Guidance change / miss / drop / withdrawal feed | PMs, risk, IR-watch | Live alerts · digests/webhooks live in Analyst (Radar digest APIs retired) |
+| **CiteAlpha Radar** | Guidance change / miss / drop / withdrawal feed | PMs, risk, IR-watch | Live alerts on the screener. A Desk seat can add email, SMS, and browser push on Account. Digests and Slack/Teams stay in Analyst (Radar digest APIs retired) |
 | **CiteAlpha Ledger** | Promise ledger / accountability dossier | Compliance, credit, IR, board | Partial · board pack and Narrative Consistency still missing |
 | **CiteAlpha Data** | PIT guidance-outcome dataset + factor export | Quant / alt-data | Live PIT · KPI dictionary depth still thin |
 | **CiteAlpha Sights** | Disclosure Explorer (themes, street, field, grid, deep dive) | India equity desks | Partial · `/sights` · Search/Ask/Boards/Agents retired into Research/Analyst |

@@ -17,7 +17,7 @@
 |---|---|---|
 | Score | GCI + peers | Live · India published scores only |
 | Cite | Citations + Research | Live · vernacular digests still missing as a package |
-| Radar | Change feed | Live · digests/destinations in Analyst; Radar digest APIs retired |
+| Radar | Change feed | Live · screener rail, plus email / SMS / browser push on Account for a Desk seat (`alerts`). Digests and Slack/Teams stay in Analyst. Radar digest APIs retired |
 | Ledger | Promise dossier | Partial · board pack / Narrative Consistency still missing |
 | Data | PIT / factor license, plus the guidance evaluation file (`em_export`) | Live |
 | Sights | Disclosure Explorer (`/sights`) | Partial · Search/Ask/Agents retired into Research/Analyst |

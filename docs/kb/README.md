@@ -9,7 +9,7 @@ Canonical project memory for humans and Cursor agents. Prefer these pages over r
 | Any agent / new session | [00-overview](00-overview.md) → [AGENT_ROUTING](AGENT_ROUTING.md) |
 | Product / GTM | [01-product-gci](01-product-gci.md) · [13-commercial](13-commercial.md) |
 | Backend / scoring | [03-scoring](03-scoring.md) · [04-pipeline](04-pipeline.md) · [05-api-map](05-api-map.md) |
-| Frontend / UX | [06-frontend-ux](06-frontend-ux.md) |
+| Frontend / UX | [06-frontend-ux](06-frontend-ux.md) · [21-design-system](21-design-system.md) · [`docs/DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) |
 | Research Terminal | [07-research-terminal](07-research-terminal.md) |
 | Labeling / data | [08-data-labeling](08-data-labeling.md) |
 | Auth / i18n / markets | [09-i18n-auth-markets](09-i18n-auth-markets.md) |

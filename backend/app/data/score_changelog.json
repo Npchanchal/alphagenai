@@ -2,6 +2,12 @@
   "note": "Public GCI changelog. Mirrors the Methodology changelog table in docs/kb/03-scoring.md. Every entry that moves a published number has matching rows in score_ledger.jsonl.",
   "entries": [
     {
+      "date": "2026-12-10",
+      "reason": "display_fix",
+      "companies": [],
+      "change": "A machine-verified extract is no longer shown as a public GCI. The figure stays provisional and unranked until a reviewer accepts the row. Hand-labeled levels are unchanged."
+    },
+    {
       "date": "2026-12-05",
       "reason": "methodology",
       "companies": [],

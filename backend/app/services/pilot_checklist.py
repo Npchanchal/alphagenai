@@ -67,6 +67,17 @@ def pilot_evaluation_ended(org_id: str) -> bool:
     return not pilot_term_open(org_id)
 
 
+# A second person can run this without the founder in the room. Minutes sum to 120.
+WORKSHOP_SCRIPT: List[Dict[str, Any]] = [
+    {"minute": 0, "minutes": 15, "step": "Open the screener. Read the tier and the as-of date next to one published number."},
+    {"minute": 15, "minutes": 20, "step": "Open that company. Use Open the guidance source in the header. Confirm the quote is on the filing."},
+    {"minute": 35, "minutes": 15, "step": "Open the result cite on the same row. Confirm the actual is a later filing."},
+    {"minute": 50, "minutes": 20, "step": "Each analyst stars three names they already cover. Say out loud if a name has no published number."},
+    {"minute": 70, "minutes": 20, "step": "Copy one evidence row into a note the desk already uses. The note does not say Buy, Hold, or Sell."},
+    {"minute": 90, "minutes": 15, "step": "Open alerts. A company with no stored change should not have produced a line."},
+    {"minute": 105, "minutes": 15, "step": "Write whether the desk would cite a row, and the seat price they would pay. Stop at two hours."},
+]
+
 CHECKLIST_ITEMS: List[Dict[str, str]] = [
     {
         "id": "access",
@@ -272,6 +283,7 @@ def get_pilot_checklist(org_id: str) -> Dict[str, Any]:
             "open_critical_bugs_gt_5d": 0,
         },
         "activity": activity,
+        "workshop": WORKSHOP_SCRIPT,
     }
 
 

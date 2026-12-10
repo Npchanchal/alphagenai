@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useI18n } from "../i18n";
+import {
+  FINOPS_PRODUCT_NAME,
+  finopsAbsoluteUrl,
+  finopsCanonicalPath,
+  isFinopsHost,
+} from "../lib/finops";
 import { resolveSeo } from "../lib/seo";
 import { getSeoOverride, subscribeSeoOverride } from "../lib/seoOverride";
 import { SITE } from "../lib/seoJsonLd";
@@ -63,11 +69,23 @@ export default function SeoHead() {
   useEffect(() => subscribeSeoOverride(() => setOverrideTick((n) => n + 1)), []);
 
   useEffect(() => {
-    const base = resolveSeo(pathname);
+    const onFinops = isFinopsHost() || pathname === "/finops" || pathname.startsWith("/finops/");
+    const seoPath = onFinops
+      ? pathname.startsWith("/finops")
+        ? pathname
+        : pathname === "/"
+          ? "/finops"
+          : `/finops${pathname === "/" ? "" : pathname}`
+      : pathname;
+    const base = resolveSeo(seoPath);
     const over = getSeoOverride();
     const seo = over && over.path === pathname ? { ...base, ...over } : base;
-    const url = `${SITE}${seo.path === "/" ? "/" : seo.path}`;
+    const short = finopsCanonicalPath(pathname, isFinopsHost() || pathname.startsWith("/finops"));
+    const url = onFinops
+      ? finopsAbsoluteUrl(short)
+      : `${SITE}${seo.path === "/" ? "/" : seo.path}`;
     const ogImage = seo.ogImage ?? `${SITE}/og-image.png`;
+    const siteName = onFinops ? FINOPS_PRODUCT_NAME : "CiteAlpha";
 
     document.documentElement.lang = lang === "en" ? "en-IN" : lang;
 
@@ -77,7 +95,7 @@ export default function SeoHead() {
       document.head.querySelector('meta[name="robots"]')?.getAttribute("content") ?? "";
     const canonicalNow =
       document.head.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? "";
-    const expectedUrl = `${SITE}${seo.path === "/" ? "/" : seo.path}`;
+    const expectedUrl = url;
     const sameDocument = canonicalNow === expectedUrl || canonicalNow === `${expectedUrl}/`;
     let robots = seo.robots ?? "index,follow";
     // Prerendered dossiers are index,follow in the first HTML byte. Do not stamp noindex
@@ -96,7 +114,7 @@ export default function SeoHead() {
     upsertMeta("name", "description", seo.description);
     upsertMeta("name", "robots", robots);
     upsertMeta("property", "og:type", seo.type ?? "website");
-    upsertMeta("property", "og:site_name", "CiteAlpha");
+    upsertMeta("property", "og:site_name", siteName);
     upsertMeta("property", "og:title", seo.title);
     upsertMeta("property", "og:description", seo.description);
     upsertMeta("property", "og:url", url);
