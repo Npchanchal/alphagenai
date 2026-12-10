@@ -185,6 +185,23 @@ def run_gci_refresh(
         "interval_hours": refresh_interval_hours(),
     }
     save_state(state)
+    try:
+        from app.services import pipeline_runs
+
+        pipeline_runs.record_run(
+            "gci_refresh",
+            {
+                "ok": bool(report.get("ok", True)),
+                "finished_at": crawl.get("as_of") or state["last_refresh"]["as_of"],
+                "live": live_run,
+                "pending_new": crawl.get("pending_new"),
+                "extract_batches": extracted_batches,
+                "interval_hours": refresh_interval_hours(),
+                "label": "GCI refresh",
+            },
+        )
+    except Exception:
+        pass
     return report
 
 

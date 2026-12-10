@@ -47,8 +47,9 @@ def connect() -> Iterator[Any]:
         with psycopg.connect(url) as conn:
             yield conn
         return
-    _DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(sqlite_path()))
+    path = sqlite_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path))
     conn.row_factory = sqlite3.Row
     try:
         yield conn

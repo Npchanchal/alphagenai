@@ -10,6 +10,8 @@ locals {
   effective_cert_arn = var.acm_certificate_arn != "" ? var.acm_certificate_arn : ""
   https_on           = local.effective_cert_arn != ""
   managed_https_on   = local.domain_enabled && var.manage_dns
+  # Weekly ledger digest recipients: explicit list, else alarm inbox.
+  ledger_digest_recipients = trimspace(var.ledger_digest_to) != "" ? trimspace(var.ledger_digest_to) : trimspace(var.alarm_email)
 }
 
 data "aws_caller_identity" "current" {}
@@ -771,8 +773,8 @@ resource "aws_ecs_task_definition" "app" {
           { name = "INTELLENS_FILING_S3_BSE", value = aws_s3_bucket.filings["bse"].bucket },
           { name = "INTELLENS_FILING_S3_INTL", value = aws_s3_bucket.filings["intl"].bucket }
         ] : [],
-        var.ledger_digest_to != "" ? [
-          { name = "INTELLENS_LEDGER_DIGEST_TO", value = var.ledger_digest_to }
+        local.ledger_digest_recipients != "" ? [
+          { name = "INTELLENS_LEDGER_DIGEST_TO", value = local.ledger_digest_recipients }
         ] : []
       )
       secrets = local.secrets_enabled ? local.api_secret_refs : []

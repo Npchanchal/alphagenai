@@ -291,6 +291,9 @@ else
     -target=aws_iam_role_policy.ecs_task_filings_s3
     -target=aws_ecs_task_definition.app
     -target=aws_ecs_service.app
+    -target=aws_cloudwatch_log_group.worker
+    -target=aws_ecs_task_definition.worker
+    -target=aws_ecs_service.worker
   )
   terraform apply -input=false -auto-approve "${TF_VAR_FILES[@]}" "${TF_TARGETS[@]}"
   echo "== Tip: TF_FULL_APPLY=1 for ALB/HTTPS/ACM; needs Route53 NS live =="
@@ -300,6 +303,11 @@ fi
 echo "== Force ECS redeploy =="
 aws ecs update-service --region "$REGION" --cluster "$CLUSTER" \
   --service "$SERVICE" --force-new-deployment >/dev/null
+WORKER="$(terraform output -raw ecs_worker_service_name 2>/dev/null || true)"
+if [[ -n "${WORKER:-}" ]]; then
+  aws ecs update-service --region "$REGION" --cluster "$CLUSTER" \
+    --service "$WORKER" --force-new-deployment >/dev/null || true
+fi
 
 echo "== Waiting for ECS rollout =="
 for i in $(seq 1 60); do
@@ -308,14 +316,31 @@ for i in $(seq 1 60); do
     --query 'services[0].deployments[?status==`PRIMARY`].[runningCount,rolloutState] | [0]' \
     --output text 2>/dev/null || echo "0 IN_PROGRESS")"
   if [[ "${RUNNING:-0}" -ge 1 && "${ROLLOUT:-}" == "COMPLETED" ]]; then
-    echo "ECS steady after ~$((i * 5))s"
+    echo "ECS API steady after ~$((i * 5))s"
     break
   fi
   sleep 5
   if [[ "$i" -eq 60 ]]; then
-    echo "Timed out waiting for ECS rollout — continuing health check anyway"
+    echo "Timed out waiting for ECS API rollout — continuing health check anyway"
   fi
 done
+if [[ -n "${WORKER:-}" ]]; then
+  echo "== Waiting for pipeline worker =="
+  for i in $(seq 1 60); do
+    read -r WRUNNING WROLLOUT <<<"$(aws ecs describe-services --region "$REGION" --cluster "$CLUSTER" \
+      --services "$WORKER" \
+      --query 'services[0].deployments[?status==`PRIMARY`].[runningCount,rolloutState] | [0]' \
+      --output text 2>/dev/null || echo "0 IN_PROGRESS")"
+    if [[ "${WRUNNING:-0}" -ge 1 && "${WROLLOUT:-}" == "COMPLETED" ]]; then
+      echo "ECS worker steady after ~$((i * 5))s"
+      break
+    fi
+    sleep 5
+    if [[ "$i" -eq 60 ]]; then
+      echo "Timed out waiting for worker — check CloudWatch /ecs/${CLUSTER%-*}-worker"
+    fi
+  done
+fi
 
 echo "== Waiting for ALB /health =="
 APP_URL="$(cd "$AWS_DIR" && terraform output -raw app_url 2>/dev/null || true)"

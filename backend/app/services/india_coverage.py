@@ -337,6 +337,21 @@ def roll_daily(
         running=True, cohort=cohort, started_at=_now(), total=len(ids), done=0,
         current=None, current_started_at=None, recent=[], extract=do_extract,
     )
+    from app.services import pipeline_runs
+
+    pipeline_runs.set_progress(
+        "india_coverage",
+        {
+            "running": True,
+            "label": "India coverage walk",
+            "cohort": cohort,
+            "started_at": _PROGRESS["started_at"],
+            "total": len(ids),
+            "done": 0,
+            "extract": do_extract,
+        },
+        force=True,
+    )
 
     def _record(cid: str, *, live: bool, discover: bool, extract: bool) -> bool:
         """Process one name. False means the model budget stopped the walk."""
@@ -361,6 +376,22 @@ def roll_daily(
         _PROGRESS["done"] = len(processed)
         _PROGRESS["recent"] = ([step] + _PROGRESS["recent"])[:10]
         print(json.dumps({"india_coverage_step": {**step, "n": len(processed), "of": len(ids)}}), flush=True)
+        pipeline_runs.set_progress(
+            "india_coverage",
+            {
+                "running": True,
+                "label": "India coverage walk",
+                "cohort": cohort,
+                "started_at": _PROGRESS.get("started_at"),
+                "total": len(ids),
+                "done": len(processed),
+                "current": cid,
+                "extract": do_extract,
+                "recent": _PROGRESS["recent"][:5],
+                "new_filings": sum(p["new_filings"] for p in processed),
+                "llm_calls": sum(int(p.get("llm_calls") or 0) for p in _PROGRESS["recent"]),
+            },
+        )
         if capped:
             stopped = "model_budget"
             return False
@@ -402,7 +433,8 @@ def roll_daily(
         ),
     )
     counts = coverage_counts([p["company_id"] for p in processed])
-    return {
+    finished = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    report = {
         "ok": True,
         "cohort": cohort,
         "processed": len(processed),
@@ -411,9 +443,25 @@ def roll_daily(
         "extract": do_extract,
         "ledger_rows": ledger_rows,
         "coverage": counts,
-        "as_of": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "as_of": finished,
         "results": processed,
     }
+    pipeline_runs.record_run(
+        "india_coverage",
+        {
+            "ok": True,
+            "started_at": _PROGRESS.get("started_at"),
+            "finished_at": finished,
+            "cohort": cohort,
+            "processed": len(processed),
+            "new_filings": report["new_filings"],
+            "stopped": stopped,
+            "extract": do_extract,
+            "ledger_rows": ledger_rows,
+            "label": "India coverage walk",
+        },
+    )
+    return report
 
 
 def _now() -> str:

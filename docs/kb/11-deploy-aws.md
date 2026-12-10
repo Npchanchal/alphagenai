@@ -28,8 +28,8 @@ curl -sf http://127.0.0.1:8000/health
 | `ANALYST_EVENT_FILINGS` | off | NSE event announcements for the India event Skills. Not wired in `main.tf`; add to the task environment to turn on |
 | `PUBLIC_API_RPM` | 60 | Per-key limit on `/api/v1` + `/api/mcp`. Not wired in `main.tf` |
 | `RADAR_DIGEST` | — | No effect since 2026-10-17 (digest and webhooks moved to CiteAlpha Analyst); still set by `main.tf` |
-| `INTELLENS_GUIDANCE_REVIEW` | **0 on API task** | Overnight review + archive cron starve the single Uvicorn worker (ALB latency >50s). Run on a separate worker task. |
-| `INTELLENS_INDIA_COVERAGE` / `US` | **0 on API task** | Same reason — walks block labeling and `/api/meta`. |
+| `INTELLENS_GUIDANCE_REVIEW` | **0 on API task** · **1 on worker** | Overnight review + archive cron starve the single Uvicorn worker (ALB latency >50s). Dedicated ECS service `intellens-gci-aws-worker` runs `python -m app.jobs.pipeline_worker`. |
+| `INTELLENS_INDIA_COVERAGE` / `US` | **0 on API task** · **1 on worker** | Same reason — walks run on the worker task that shares the EFS data volume. |
 | `META_CACHE_SECONDS` | 300 | Homepage meta payload cache; rebuild is expensive on one worker. |
 | `INTELLENS_GRIL` | 1 | Needed GRIL gate (non-relevant / conditional / personal-governance). |
 | `INTELLENS_GRIL_EXTENDED` | 1 | Direct/Indirect, formula links, §5 metrics, Discovery annotate (does not flip published Integrity). |
@@ -50,7 +50,7 @@ Keys: `text/<company>/<doc_type>/<date>_<hash16>.txt` (extracted body) and `raw/
 
 Filing reads use gpt-oss-120b (`INTELLENS_DISCLOSURE_MODEL=openai.gpt-oss-120b-1:0`) on Bedrock in `ap-south-1`. Preferred auth is the ECS task role (`deploy/aws/bedrock.tf`: `Converse` + `InvokeModel`). An optional runtime key `AWS_BEARER_TOKEN_BEDROCK` in Secrets Manager (`bedrock_api_key`) overrides IAM when set and valid. Research embeddings use Amazon Titan (`amazon.titan-embed-text-v2:0`). Web search for new issuer links stays on Gemini when the process provider is not `bedrock`. India extract is on (`INTELLENS_INDIA_COVERAGE_EXTRACT=1`). A missing volume text file is read back from the NSE or BSE bucket.
 
-Daily on AWS (`INTELLENS_GUIDANCE_REVIEW=1` in the API task): `jobs/guidance_review.serve()` walks India + US, then copies pending filings to S3, then reviews one market, then sleeps until 02:30 IST. A separate archive timer also copies every `INTELLENS_FILING_ARCHIVE_INTERVAL_SEC` (production `7200`, two hours) so a long India walk does not leave a backlog until the next morning. Manual: `/admin?section=filings` (system.ops) or `python -m app.jobs.archive_filings [--dry-run] [--limit N]`. The admin page shows last walk and S3 status (lookback reached, budgets, pending, last upload).
+Daily on AWS (`INTELLENS_GUIDANCE_REVIEW=1` on the **worker** task, not the API): `python -m app.jobs.pipeline_worker` runs `jobs/guidance_review.serve()` — India + US coverage walks, S3 filing archive, one-market guidance review, sleep until 02:30 IST — plus a side thread that POSTs `/api/ingest/refresh` every `INTELLENS_REFRESH_HOURS`. A separate archive timer also copies every `INTELLENS_FILING_ARCHIVE_INTERVAL_SEC` (production `7200`, two hours) so a long India walk does not leave a backlog until the next morning. Manual: `/admin?section=filings` (system.ops) or `python -m app.jobs.archive_filings [--dry-run] [--limit N]`. The admin page shows last walk and S3 status (lookback reached, budgets, pending, last upload).
 
 ## Mail (SES)
 

@@ -20,6 +20,7 @@ Commercial orders (session owner or admin; no payment provider):
 | POST | `/api/billing/subscription/end` | `{reason, note}`. A reason is required. `other` needs a note. |
 | GET | `/api/ops/pending-depth` | Depth backlog + optional `?bootstrap=true` |
 | POST | `/api/ops/pending-depth/bootstrap` | Nifty M2 enqueue + PIT warehouse ensure |
+| POST | `/api/ops/pipeline/daily` | Write key. Guidance review + India/US coverage on the API store (compose scheduler `--via-api`) |
 | GET | `/api/ops/corpus-coverage` | Sensex hand_labeled Tier-1 gate rollup |
 | GET | `/api/public/seo-dossiers` | Hand-labeled dossiers with a published GCI: title (GCI · tier · data date), description, delivery sentence and dual-cited `evidence` rows for prerender, sitemap and `llms-full.txt` (W5.2) |
 | HEAD | `/api/v1/*` · `/api/public/*` · `/api/og/*` · `/api/meta` · `/health` · `/openapi.json` | Answered as GET without a body (`services/head_requests.py`); HEAD elsewhere stays 405 |
@@ -150,7 +151,7 @@ Requires `platform_admin_role` on session user or API key. See `docs/ADMIN_PORTA
 | GET | `/api/admin/portal/board` | any platform role. Queue counts the role can open |
 | GET | `/api/admin/portal/labeling` | `audit.read`. Open queue, pending extracts, source-check failures |
 | GET | `/api/admin/portal/commitments` | `audit.read`. Unreviewed commitments |
-| GET | `/api/admin/portal/system` | `system.ops` |
+| GET | `/api/admin/portal/system` | `system.ops` (super). Pipeline live progress + recent runs, coverage, archive, refresh, flags |
 | GET | `/api/admin/portal/filings` | `filings.read` (super, ops, compliance). Stored filings with `q`, `exchange` (`nse` \| `bse` \| `intl`), `doc_type`, `company_id`, `date_from`, `date_to`, `in_s3`, `limit` ≤ 200, `offset`. Returns facets and archive status |
 | GET | `/api/admin/portal/filings/{doc_id}` · `/original` | `filings.read`. Full extracted text and S3 paths; `/original` streams the file as served from the data volume, else S3. 404 when it was not kept |
 | POST | `/api/admin/portal/filings/archive` | `system.ops`. Starts one background pass copying stored filings not yet in S3 |

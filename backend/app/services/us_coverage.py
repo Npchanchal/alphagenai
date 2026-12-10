@@ -136,6 +136,19 @@ def roll_daily(*, max_companies: Optional[int] = None) -> Dict[str, Any]:
     processed: List[Dict[str, Any]] = []
     stopped = "walked_all"
     _PROGRESS.update(running=True, started_at=_now(), total=len(ids), done=0, recent=[])
+    from app.services import pipeline_runs
+
+    pipeline_runs.set_progress(
+        "us_coverage",
+        {
+            "running": True,
+            "label": "US coverage walk",
+            "started_at": _PROGRESS["started_at"],
+            "total": len(ids),
+            "done": 0,
+        },
+        force=True,
+    )
     try:
         for cid in ids:
             if max_companies is not None and len(processed) >= max_companies:
@@ -157,22 +170,50 @@ def roll_daily(*, max_companies: Optional[int] = None) -> Dict[str, Any]:
             _PROGRESS["done"] = len(processed)
             _PROGRESS["recent"] = ([step] + _PROGRESS["recent"])[:10]
             print(json.dumps({"us_coverage_step": {**step, "n": len(processed), "of": len(ids)}}), flush=True)
+            pipeline_runs.set_progress(
+                "us_coverage",
+                {
+                    "running": True,
+                    "label": "US coverage walk",
+                    "started_at": _PROGRESS.get("started_at"),
+                    "total": len(ids),
+                    "done": len(processed),
+                    "current": cid,
+                    "recent": _PROGRESS["recent"][:5],
+                    "new_filings": sum(int(p.get("new_filings") or 0) for p in processed),
+                },
+            )
     finally:
         _PROGRESS.update(running=False, finished_at=_now(), stopped=stopped)
     ledger_rows = disclosures.log_moves(
         [p["company_id"] for p in processed],
         lead="Filing walk read SEC results releases since 2022 and matched promises to reported results.",
     )
-    return {
+    finished = _now()
+    report = {
         "ok": True,
         "market": "US",
         "processed": len(processed),
         "stopped": stopped,
         "ledger_rows": ledger_rows,
         "coverage": coverage_counts([p["company_id"] for p in processed]),
-        "as_of": _now(),
+        "as_of": finished,
         "results": processed,
     }
+    pipeline_runs.record_run(
+        "us_coverage",
+        {
+            "ok": True,
+            "started_at": _PROGRESS.get("started_at"),
+            "finished_at": finished,
+            "processed": len(processed),
+            "new_filings": sum(int(p.get("new_filings") or 0) for p in processed),
+            "stopped": stopped,
+            "ledger_rows": ledger_rows,
+            "label": "US coverage walk",
+        },
+    )
+    return report
 
 
 def coverage_progress() -> Dict[str, Any]:

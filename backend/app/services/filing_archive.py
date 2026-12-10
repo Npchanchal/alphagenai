@@ -249,6 +249,22 @@ def archive_pending(
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     _STATE.update(running=True, started_at=started, uploaded=0, failed=0)
     try:
+        from app.services import pipeline_runs
+
+        pipeline_runs.set_progress(
+            "filing_archive",
+            {
+                "running": True,
+                "label": "Filing archive (S3)",
+                "started_at": started,
+                "uploaded": 0,
+                "failed": 0,
+            },
+            force=True,
+        )
+    except Exception:
+        pass
+    try:
         todo = pending(limit)
         plan: List[Tuple[str, Dict[str, Any]]] = []
         skipped = 0
@@ -287,6 +303,22 @@ def archive_pending(
                 uploaded += len(done)
                 _record(done)
                 _STATE.update(uploaded=uploaded, failed=failed)
+                try:
+                    from app.services import pipeline_runs
+
+                    pipeline_runs.set_progress(
+                        "filing_archive",
+                        {
+                            "running": True,
+                            "label": "Filing archive (S3)",
+                            "started_at": started,
+                            "uploaded": uploaded,
+                            "failed": failed,
+                            "pending": max(0, len(plan) - uploaded - failed),
+                        },
+                    )
+                except Exception:
+                    pass
         run = {
             "started_at": started,
             "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -295,6 +327,23 @@ def archive_pending(
             "no_bucket": skipped,
         }
         _record({}, run)
+        try:
+            from app.services import pipeline_runs
+
+            pipeline_runs.record_run(
+                "filing_archive",
+                {
+                    "ok": failed == 0,
+                    "started_at": started,
+                    "finished_at": run["finished_at"],
+                    "uploaded": uploaded,
+                    "failed": failed,
+                    "no_bucket": skipped,
+                    "label": "Filing archive (S3)",
+                },
+            )
+        except Exception:
+            pass
         return {"status": "ok", **run, "errors": errors}
     finally:
         _STATE.update(running=False)

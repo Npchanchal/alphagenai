@@ -3821,6 +3821,54 @@ def ops_coverage_progress(_auth=Depends(resolve_api_key)) -> Dict[str, Any]:
     return {**coverage_progress(), "us": us_progress()}
 
 
+@router.post("/api/ops/pipeline/daily")
+def ops_pipeline_daily(_auth=Depends(resolve_api_key)) -> Dict[str, Any]:
+    """Run today's guidance review + coverage rolls on the API store (scheduler via-api)."""
+    from app.services import pipeline_runs
+    from app.services.guidance_review import run_daily
+    from app.services.india_coverage import run_daily_from_env as run_india
+    from app.services.us_coverage import run_daily_from_env as run_us
+
+    started = pipeline_runs.now_iso()
+    pipeline_runs.set_progress(
+        "pipeline_daily",
+        {"running": True, "label": "Pipeline daily (via-api)", "started_at": started},
+        force=True,
+    )
+    out: Dict[str, Any] = {"ok": True}
+    try:
+        out["guidance_review"] = run_daily()
+    except Exception as exc:  # noqa: BLE001 — report and continue the other legs
+        out["guidance_review"] = {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:500]}
+        out["ok"] = False
+    try:
+        india = run_india()
+        out["india_coverage"] = india if india is not None else {"skipped": True, "reason": "INTELLENS_INDIA_COVERAGE off"}
+    except Exception as exc:  # noqa: BLE001
+        out["india_coverage"] = {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:500]}
+        out["ok"] = False
+    try:
+        us = run_us()
+        out["us_coverage"] = us if us is not None else {"skipped": True, "reason": "INTELLENS_US_COVERAGE off"}
+    except Exception as exc:  # noqa: BLE001
+        out["us_coverage"] = {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:500]}
+        out["ok"] = False
+    finished = pipeline_runs.now_iso()
+    pipeline_runs.record_run(
+        "pipeline_daily",
+        {
+            "ok": bool(out.get("ok")),
+            "started_at": started,
+            "finished_at": finished,
+            "label": "Pipeline daily (via-api)",
+            "guidance_review": (out.get("guidance_review") or {}).get("ok"),
+            "india_processed": (out.get("india_coverage") or {}).get("processed"),
+            "us_processed": (out.get("us_coverage") or {}).get("processed"),
+        },
+    )
+    return out
+
+
 @router.get("/api/ops/throughput")
 def ops_throughput(auth=Depends(resolve_api_key)) -> Dict[str, Any]:
     from app.services.throughput import desk_throughput

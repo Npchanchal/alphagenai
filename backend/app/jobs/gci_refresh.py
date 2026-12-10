@@ -18,6 +18,27 @@ from typing import Any, Dict, List, Optional
 from app.services.refresh import refresh_interval_hours, run_gci_refresh
 
 
+def _maybe_pipeline_via_api(base_url: str) -> None:
+    """Run review + coverage on the API container store (shared volume not required)."""
+    url = base_url.rstrip("/") + "/api/ops/pipeline/daily"
+    key = (
+        os.environ.get("INTELLENS_API_KEY")
+        or os.environ.get("API_KEY")
+        or "intellens-demo"
+    )
+    req = urllib.request.Request(
+        url,
+        data=b"{}",
+        headers={"Content-Type": "application/json", "X-API-Key": key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=900) as resp:
+            print(json.dumps({"pipeline_daily": json.loads(resp.read().decode("utf-8"))}), flush=True)
+    except Exception as exc:  # noqa: BLE001 — pipeline must not stop the refresh loop
+        print(json.dumps({"pipeline_daily": "error", "detail": type(exc).__name__}), flush=True)
+
+
 def _maybe_guidance_review() -> None:
     flag = os.environ.get("INTELLENS_GUIDANCE_REVIEW", "").strip().lower()
     if flag not in ("1", "true", "yes"):
@@ -164,8 +185,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             except Exception as exc:  # noqa: BLE001
                 report = {"ok": False, "error": type(exc).__name__, "detail": str(exc)}
             print(json.dumps(report, indent=2), flush=True)
-            _maybe_guidance_review()
-            _maybe_india_coverage()
+            if via:
+                _maybe_pipeline_via_api(via)
+            else:
+                _maybe_guidance_review()
+                _maybe_india_coverage()
             _maybe_ledger_digest()
             ok = bool(report.get("ok"))
             # Full cadence on success; short backoff on failure so a blip doesn't wait 6h

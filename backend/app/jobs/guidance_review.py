@@ -8,10 +8,12 @@ Markets rotate by calendar day (India, United States, United Kingdom, …).
 The job copies a citation only when that sentence is already in an accepted filing.
 It does not invent a quote or an actual. Rows with no matching filing stay unscored.
 
-On AWS the API task runs ``serve()`` when ``INTELLENS_GUIDANCE_REVIEW=1``: each day it
-walks India and US filings, copies new stored filings to S3, then reviews one market.
-A separate archive timer also copies to S3 on an interval so a long walk does not leave
-a backlog until the next morning.
+On AWS the dedicated worker task (``python -m app.jobs.pipeline_worker``) runs
+``serve()`` with ``INTELLENS_GUIDANCE_REVIEW=1``: each day it walks India and US
+filings, copies new stored filings to S3, then reviews one market. The API task
+keeps review/coverage off so ALB latency stays low. A separate archive timer also
+copies to S3 on an interval so a long walk does not leave a backlog until the next
+morning.
 """
 
 from __future__ import annotations

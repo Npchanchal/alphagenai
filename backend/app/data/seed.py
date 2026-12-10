@@ -469,7 +469,13 @@ def _restore_tenant_state(data: Dict[str, Any]) -> None:
         return
     from app.db import auth_db
 
-    for key, value in auth_db.load_tenant_state().items():
+    try:
+        items = auth_db.load_tenant_state().items()
+    except Exception:
+        # Scheduler / one-shot jobs may lack a writable auth DB; keep seed data.
+        return
+
+    for key, value in items:
         if key not in TENANT_KEYS:
             continue
         _TENANT_SAVED[key] = _tenant_blob(value)

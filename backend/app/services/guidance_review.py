@@ -713,6 +713,25 @@ def run_daily(
             if moves:
                 _append_changelog(today, moves)
         _write_stamp(today, market, bound_rows)
+        try:
+            from app.services import pipeline_runs
+
+            pipeline_runs.record_run(
+                "guidance_review",
+                {
+                    "ok": True,
+                    "finished_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "date": today.isoformat(),
+                    "market_id": market,
+                    "bound_rows": bound_rows,
+                    "still_open": still_open,
+                    "companies": len(companies_touched),
+                    "ledger_rows": ledger_n,
+                    "label": "Guidance review",
+                },
+            )
+        except Exception:
+            pass
 
     return {
         "ok": True,
