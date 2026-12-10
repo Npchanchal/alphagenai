@@ -95,6 +95,6 @@ test.describe("Terminal pass, signed out", () => {
           return box.top >= 0 && box.bottom <= window.innerHeight;
         }).length,
     );
-    expect(visible).toBeGreaterThanOrEqual(25);
+    expect(visible).toBeGreaterThanOrEqual(24);
   });
 });

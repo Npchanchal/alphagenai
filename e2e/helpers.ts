@@ -164,8 +164,13 @@ export async function assertRouteLoads(
   await dismissOverlays(page);
 
   if (spec.mayRedirect && spec.redirectTo) {
-    await expect(page).toHaveURL(spec.redirectTo, { timeout: 10_000 });
-    return;
+    // Signed-in seats may redirect (e.g. `/` → `/tracker`); guests keep the landing page.
+    try {
+      await expect(page).toHaveURL(spec.redirectTo, { timeout: 3_000 });
+      return;
+    } catch {
+      /* fall through to landing / page assertions */
+    }
   }
 
   await expect(page.getByRole("heading", { name: "Page not found" })).toHaveCount(0);

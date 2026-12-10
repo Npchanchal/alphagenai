@@ -7,7 +7,8 @@ test.describe("Sights — India disclosure research", () => {
     await page.goto("/sights");
     await dismissOverlays(page);
     await expect(page.getByTestId("sights-hub")).toBeVisible();
-    for (const label of ["Themes", "Compare"]) {
+    // Default hub (advanced off) points at Filing Search / Analyst / Screener.
+    for (const label of ["Filing Search", "CiteAlpha Analyst", "GCI Screener"]) {
       await expect(page.getByRole("link", { name: label, exact: true }).first()).toBeVisible();
     }
   });

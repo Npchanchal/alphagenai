@@ -76,7 +76,7 @@ test.describe("Guest user journey", () => {
     await expect(page.getByTestId("landing-independence")).toContainText(
       "payment never influences a score",
     );
-    await expect(page.getByTestId("coverage-pit")).toContainText("design partners");
+    await expect(page.getByTestId("coverage-pit")).toContainText("Point-in-time history");
     await expect(page.locator('a[href="/api/meta"]')).toHaveCount(0);
     await expect(page.getByTestId("landing-page")).not.toContainText("Nifty names by guidance");
 

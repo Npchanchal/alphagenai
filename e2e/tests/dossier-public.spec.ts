@@ -35,9 +35,7 @@ test("guest dossier has no synthetic analytics and shows tier + as-of", async ({
   await expect(page.getByTestId("confidence-tier")).toBeVisible();
   await expect(page.getByTestId("tier-badge")).toHaveText(/Provisional|Established|Deep/);
   await expect(page.getByTestId("dossier-as-of")).toContainText(/Data as of \d{1,2} \w{3} \d{4}/);
-  await expect(page.getByTestId("dossier-reviewed")).toContainText(
-    /Checked against the source documents/,
-  );
+  await expect(page.getByTestId("dossier-reviewed")).toContainText(/Reviewed/);
   await expect(page.getByTestId("dossier-record")).toBeVisible();
   await expect(page.getByTestId("delivery-record")).toBeVisible();
   await expect(page.getByTestId("revision-panel")).toBeVisible();
