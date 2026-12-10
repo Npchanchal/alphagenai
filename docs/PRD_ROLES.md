@@ -246,7 +246,7 @@ Recent companies are the last few ids this browser opened, kept in local storage
 
 Declined: saved screens as palette commands, and a ticker box fixed in the header.
 
-Marketing routes (`/`, `/products`, `/blog`, `/about`, `/trust`, `/press`, `/pilot`, `/methodology`, `/changelog`, `/help`) keep today’s header. Working routes (`/tracker`, `/companies`, `/research`, `/analyst`, `/rankings`, `/desk`, `/sights`, `/ninja`, `/holdings`) use a short frame: mark, palette hint, account. Pricing, Blog, and Learn are not in that frame. A text link “CiteAlpha” returns home. A signed-out reader on a working route sees the short frame plus Sign in, and is not sent to a login wall. There is no `/console` prefix and no separate host.
+Marketing routes (`/`, `/products`, `/blog`, `/about`, `/trust`, `/press`, `/pilot`, `/methodology`, `/changelog`, `/help`) keep today’s header. Working routes (`/tracker`, `/companies`, `/research`, `/analyst`, `/rankings`, `/desk`, `/sights`, `/ninja`, `/holdings`) use a short frame: mark, product rooms, Pricing, Learn, palette hint, account. FinOps is not in the primary nav. A text link “CiteAlpha” returns home. A signed-out reader on a working route sees the short frame plus Sign in, and is not sent to a login wall. There is no `/console` prefix and no separate host.
 
 Admin and organisation settings keep the admin bar. This pass does not redraw them. Seat landings in section 3 use these same routes. A bookmark is not redirected.
 

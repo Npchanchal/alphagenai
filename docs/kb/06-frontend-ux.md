@@ -12,13 +12,17 @@
 | Filing Search (`/research`) | `ResearchPage.tsx` | Modes via `?tab=`; cite-only chat |
 | Package / Help | `PackagePage`, `HelpPage` | Tours, glossary, source policy, and captures of the screener, search, evidence, and period documents |
 | About / Trust | `AboutPage`, `TrustPage` | Company story · procurement posture |
-| Nav | `NavMenu.tsx` | Jobs, left to right: GCI Screener · Research (Filing Search, CiteAlpha Analyst, Public Snapshot) · Workspace (Analyst Workbench, Disclosure Explorer, Financial Ninja, Holdings) · Pricing · Learn (Workflows, methodology, changelog, blog, help, FAQ, about, Trust, API, status, press). Billing stays in the account menu. An admin bar (`AdminMenuBar`) sits under this nav only for an organisation owner, organisation admin, or platform role. |
+| Nav | `NavMenu.tsx` | Jobs, left to right: GCI Screener · Research (Filing Search, CiteAlpha Analyst, Public Snapshot) · Workspace (Analyst Workbench, Disclosure Explorer, Financial Ninja, Holdings) · Pricing · Learn (Workflows, methodology, changelog, blog, help, FAQ, about, Trust, API, status, press). Pricing and Learn stay on working routes. FinOps is not in this nav (Products / footer only). Billing stays in the account menu. An admin bar (`AdminMenuBar`) sits under this nav only for an organisation owner, organisation admin, or platform role. |
 | Top bar | `SessionMenu` + `GciMethodSelect` | Market, **GCI method** (desk/labeling/analytics seat), language, account. Method select is a **preview preference** (`preferences.gci_method`); Classic stays the published index. Non-Classic shows `GciMethodPreviewBanner` and overlays Screener / dossier header via Core bulk/detail. **Prefer this method** writes `preferred_gci_method` for CiteAlpha review. |
 | Blog | `BlogIndexPage`, `BlogPostPage` | SEO research articles (`/blog`) |
 
 ## Next development
 
 Role seats and the screens they open are specified in `docs/BRD_ROLES.md`, `docs/PRD_ROLES.md`, and `docs/TRD_ROLES.md`. The 28 Oct 2026 walk that fed them is `docs/PLAN_ROLE_UX.md`. Density, the year pivot, and the docked citation pane stay in `docs/prd/PRD_TERMINAL.md`. This page stays the map of what ships today.
+
+## Design system
+
+Full reference: [`docs/DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) · living preview `/design-system` · kb [21-design-system](21-design-system.md). Extend tokens in `styles.css`; do not invent a parallel palette.
 
 ## Design rules (institutional)
 
@@ -27,8 +31,8 @@ Role seats and the screens they open are specified in `docs/BRD_ROLES.md`, `docs
 3. Fonts: Source Serif 4 + IBM Plex Sans (not Inter/Roboto defaults).
 4. Paper/ink palette — no purple SaaS glow, no Buy/Hold chrome.
 5. Cards only for interactive containers; prefer panels + typography.
-6. Always show **level + Δ** (MoM/QoQ/YoY/PoP) when history exists.
-7. Quality badges always visible (Hand-labeled vs Demo).
+6. Always show **level + confidence tier + as-of**; show Δ (MoM/QoQ/YoY/PoP) **only** when the series is citeable.
+7. Quality badges always visible (Hand-labeled vs sample data).
 8. SEBI-oriented disclaimer on GCI and vernacular surfaces.
 
 ## Crawler and answer-engine view

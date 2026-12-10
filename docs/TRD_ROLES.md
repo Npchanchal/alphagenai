@@ -189,7 +189,7 @@ PRD section 7. Extend the owners below. Do not add a component, a context, a rou
 
 **Chip.** `TierBadge.tsx`. “Not scored” where the tier cell is empty. Existing tier colours. No emoji. Deep stays.
 
-**Palette and frame.** `NavMenu.tsx` and `App.tsx`. Cmd+K / Ctrl+K, and `/` when focus is outside a field. Company hits go through `GET /api/companies/search` (`searchCompanies` in `api.ts`). Tool hits are the nav routes that already exist. Recent company ids live in `localStorage` and are not a watchlist. Marketing routes keep the current header. Working routes (`/tracker`, `/companies`, `/research`, `/analyst`, `/rankings`, `/desk`, `/sights`, `/ninja`, `/holdings`) render the short frame: mark, palette hint, account, and Sign in when signed out. No `/console` routes. No second host.
+**Palette and frame.** `NavMenu.tsx` and `App.tsx`. Cmd+K / Ctrl+K, and `/` when focus is outside a field. Company hits go through `GET /api/companies/search` (`searchCompanies` in `api.ts`). Tool hits are the nav routes that already exist. Recent company ids live in `localStorage` and are not a watchlist. Marketing routes keep the current header. Working routes (`/tracker`, `/companies`, `/research`, `/analyst`, `/rankings`, `/desk`, `/sights`, `/ninja`, `/holdings`) render the short frame: mark, product rooms, Pricing, Learn, palette hint, account, and Sign in when signed out. FinOps is not in the primary nav. No `/console` routes. No second host.
 
 **Tests.** Dossier evidence (year row, pending cell, track), screener URL round-trip, source viewer dock and Escape, palette search, public-copy check. `tests/test_score_consistency.py` still runs and is expected to stay green, because this step does not touch the scorer.
 

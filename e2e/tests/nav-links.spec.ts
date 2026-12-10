@@ -6,7 +6,7 @@ const NAV_TARGETS: { label: RegExp; url: RegExp; menu?: RegExp; from?: string }[
   { label: /^Filing Search$/i, url: /\/research/, menu: /^Research$/i },
   { label: /^Analyst Workbench$/i, url: /\/desk/, menu: /^Workspace$/i },
   { label: /^Overview$/i, url: /\/sights$/, menu: /^Workspace$/i },
-  { label: /^Pricing$/i, url: /\/products/, from: "/methodology" },
+  { label: /^Pricing$/i, url: /\/products/ },
 ];
 
 const FOOTER_TARGETS: { label: RegExp; url: RegExp }[] = [
@@ -43,7 +43,9 @@ test.describe("Navigation & footer links", () => {
   test("working route uses the short frame", async ({ page }) => {
     const header = page.locator("header.topbar");
     await expect(header).toHaveAttribute("data-frame", "short");
-    await expect(header.getByRole("link", { name: /^Pricing$/i })).toHaveCount(0);
+    await expect(header.getByRole("link", { name: /^Pricing$/i })).toBeVisible();
+    await expect(header.getByRole("button", { name: /^Learn$/i })).toBeVisible();
+    await expect(header.getByRole("link", { name: /FinOps/i })).toHaveCount(0);
     await expect(page.getByTestId("palette-hint")).toBeVisible();
   });
 

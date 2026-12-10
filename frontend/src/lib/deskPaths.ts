@@ -47,11 +47,11 @@ export const DESK_GUIDES: DeskGuide[] = [
     hash: "desk-quant",
     title: "Quant / data",
     blurb:
-      "Point-in-time guidance outcomes and factor export — backtestable, not a tip sheet.",
+      "Point-in-time guidance outcomes and factor export — backtestable, not a tip sheet. Enterprise API / Data list price ₹25–80 lakh / year (illustrative).",
     skus: ["Data", "Score"],
     primary: { to: "/developers", label: "API and data exports" },
     links: [
-      { to: "/products#plans", label: "Enterprise API plan" },
+      { to: "/products#plans", label: "Enterprise API plan (₹25–80 lakh)" },
       { to: "/help", label: "API help" },
     ],
   },

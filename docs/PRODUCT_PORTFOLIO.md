@@ -18,7 +18,7 @@ Every SKU must:
 | Bundle | Hero job | Primary buyer | Status |
 |---|---|---|---|
 | **CiteAlpha Score** | GCI 0–100 + peer delivery benchmarks | Buy-side / sell-side | Live (core) · India only; most Sensex still unscored |
-| **CiteAlpha Cite** | Mandatory primary citations + Research Terminal | Research ops / AI copilots | Live (core) · vernacular digest still missing as a packaged product |
+| **CiteAlpha Cite** | Mandatory primary citations + Filing Search | Research ops / AI copilots | Live (core) · vernacular digest still missing as a packaged product |
 | **CiteAlpha Radar** | Guidance change / miss / drop / withdrawal feed | PMs, risk, IR-watch | Live alerts on the screener. A Desk seat can add email, SMS, and browser push on Account. Digests and Slack/Teams stay in Analyst (Radar digest APIs retired) |
 | **CiteAlpha Ledger** | Promise ledger / accountability dossier | Compliance, credit, IR, board | Partial · board pack and Narrative Consistency still missing |
 | **CiteAlpha Data** | PIT guidance-outcome dataset + factor export | Quant / alt-data | Live PIT · KPI dictionary depth still thin |
@@ -48,7 +48,7 @@ Implementation phases: [`PORTFOLIO_ROADMAP.md`](PORTFOLIO_ROADMAP.md).
 | # | Line | One-line |
 |---|---|---|
 | 3 | Citation-as-a-Service | Answer APIs with mandatory primary citations |
-| 4 | Research Terminal | Search, cite-only chat, snapshot, watchlist |
+| 4 | Filing Search | Search, cite-only chat, snapshot, watchlist |
 | 5 | Vernacular Earnings Digest | Regional factual digests with source links |
 
 ### Inside Radar

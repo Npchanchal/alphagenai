@@ -130,7 +130,7 @@ The palette does not search API keys. Point-in-time keys stay on the developer a
 
 The screener stays open to a guest. A signed-out reader on `/tracker` is not sent to a login wall.
 
-**Q7-A.** Two frames on the same host. Marketing routes (`/`, `/products`, `/blog`, `/about`, `/trust`, `/press`, `/pilot`, `/methodology`, `/changelog`, `/help`) keep today’s header. Working routes (`/tracker`, `/companies`, `/research`, `/analyst`, `/rankings`, `/desk`, `/sights`, `/ninja`, `/holdings`) use a short frame: mark, palette hint, account. Pricing, Blog, and Learn are not in that frame. A text link “CiteAlpha” returns to `/`. Signed-out readers on a working route see the short frame plus Sign in. No `/console` prefix and no `app.` host.
+**Q7-A.** Two frames on the same host. Marketing routes (`/`, `/products`, `/blog`, `/about`, `/trust`, `/press`, `/pilot`, `/methodology`, `/changelog`, `/help`) keep today’s header. Working routes (`/tracker`, `/companies`, `/research`, `/analyst`, `/rankings`, `/desk`, `/sights`, `/ninja`, `/holdings`) use a short frame: mark, product rooms, Pricing, Learn, palette hint, account. FinOps is not in the primary nav. A text link “CiteAlpha” returns to `/`. Signed-out readers on a working route see the short frame plus Sign in. No `/console` prefix and no `app.` host.
 
 Admin and organisation settings keep the admin bar they already have. This pass does not redraw them.
 

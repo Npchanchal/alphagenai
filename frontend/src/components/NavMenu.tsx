@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n";
 import { useAuth } from "../lib/auth";
-import { FINOPS_SITE } from "../lib/finops";
 import { tipText } from "../lib/glossary";
 import { canSeeMethodsCompare } from "../lib/platformRole";
 
@@ -30,12 +29,12 @@ type NavGroup = {
 type NavEntry =
   | ({ kind: "link" } & Required<Pick<NavLeaf, "to" | "labelKey">> &
       Omit<NavLeaf, "to" | "labelKey" | "heading">)
-  | { kind: "external"; href: string; labelKey: string }
   | ({ kind: "group" } & NavGroup);
 
 /**
  * Primary jobs, in the order a desk uses them:
  * GCI Screener · Research · Workspace · Pricing · Learn.
+ * FinOps is a sister product — linked from Products / footer, not this nav.
  * Tool names stay canonical. Entitlements gate each route, not the menu.
  */
 export const NAV_ENTRIES: NavEntry[] = [
@@ -77,11 +76,6 @@ export const NAV_ENTRIES: NavEntry[] = [
       { to: "/ninja/tests", labelKey: "nav.ninja_tests" },
       { to: "/holdings", labelKey: "nav.ninja_holdings" },
     ],
-  },
-  {
-    kind: "external",
-    href: `${FINOPS_SITE}/`,
-    labelKey: "nav.finops",
   },
   {
     kind: "link",
@@ -300,41 +294,24 @@ function NavDropdown({ group }: { group: NavGroup }) {
 
 const WORKING_PREFIXES = ["/tracker", "/companies", "/research", "/analyst", "/rankings", "/desk", "/labeling", "/sights", "/ninja", "/holdings"];
 
-/** Working routes get the short frame: product rooms only, no Pricing or Learn. */
+/** Working routes get the short frame chrome (palette hint); nav jobs stay the same. */
 export function isWorkingRoute(pathname: string): boolean {
   return WORKING_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-const MARKETING_ENTRY_IDS = new Set(["/products#plans", "learn"]);
-
-/** Primary topnav with dropdown groups. ``working`` drops the marketing entries. */
-export default function NavMenu({ working = false }: { working?: boolean }) {
+/**
+ * Primary topnav with dropdown groups.
+ * Pricing and Learn stay on every route so seat users are not locked out of plans or docs.
+ * ``working`` is accepted for the short-frame chrome; it does not hide nav entries.
+ */
+export default function NavMenu(_props: { working?: boolean } = {}) {
   const { t } = useI18n();
-  const entries = working
-    ? NAV_ENTRIES.filter((e) => {
-        const id = e.kind === "group" ? e.id : e.kind === "link" ? e.to : e.href;
-        return !MARKETING_ENTRY_IDS.has(id);
-      })
-    : NAV_ENTRIES;
 
   return (
     <>
-      {entries.map((entry) => {
+      {NAV_ENTRIES.map((entry) => {
         if (entry.kind === "group") {
           return <NavDropdown key={entry.id} group={entry} />;
-        }
-        if (entry.kind === "external") {
-          return (
-            <a
-              key={entry.href}
-              href={entry.href}
-              className="nav-link"
-              rel="noopener noreferrer"
-              data-testid="nav-finops"
-            >
-              {t(entry.labelKey)}
-            </a>
-          );
         }
         return (
           <NavLink

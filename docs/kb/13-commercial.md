@@ -16,7 +16,7 @@
 | SKU | Role | Honest status on `/products` |
 |---|---|---|
 | Score | GCI + peers | Live · India published scores only |
-| Cite | Citations + Research | Live · vernacular digests still missing as a package |
+| Cite | Citations + Filing Search | Live · vernacular digests still missing as a package |
 | Radar | Change feed | Live · screener rail, plus email / SMS / browser push on Account for a Desk seat (`alerts`). Digests and Slack/Teams stay in Analyst. Radar digest APIs retired |
 | Ledger | Promise dossier | Partial · board pack / Narrative Consistency still missing |
 | Data | PIT / factor license, plus the guidance evaluation file (`em_export`) | Live |
@@ -28,7 +28,9 @@
 
 Effective access is plan **intersect** role (never union). Tracker read is on every plan including guest. Research chat / Desk writes start at Pilot. Label workbench: One-Stop, or Desk/Enterprise **reviewer+**, or Pilot when `labeling_granted`. EM/Data file export: Enterprise / One-Stop. Partner feedback: Pilot+.
 
-See `backend/app/services/entitlements.py` and `/package`.
+Public `/products#plans` ( `/package` redirects there ) shows three plans with illustrative list prices from `docs/customer/PRICING.md`: Pilot complimentary; Desk ₹45,000 / seat / year; Enterprise API ₹25–80 lakh / year. Contracted amount is on the order form.
+
+See `backend/app/services/entitlements.py` and `/products#plans`.
 
 ## Markets and exchanges (priced separately)
 

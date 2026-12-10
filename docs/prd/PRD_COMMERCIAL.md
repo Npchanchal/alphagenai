@@ -119,9 +119,9 @@ Only platform billing (`billing.write`) sets an org's markets, through `PUT /api
 
 | # | Decision |
 |---|---|
-| D1 | Plans on the page are Pilot (complimentary, term set on approval), Desk, Enterprise API, and One-Stop. Retail checkout stays closed until counsel attests. |
+| D1 | Plans on the public page are Pilot (complimentary, term set on approval), Desk seat, and Enterprise API / Data. A fuller platform bundle may appear on the order form; it is not a fourth public card. Retail checkout stays closed until counsel attests. |
 | D2 | The evaluation block states four facts: dossiers and the snapshot with both figures on one row; eight filing searches on companies with a published GCI, counted in this browser; chat, the workbench, monitors, private notes, and the API stay on a seat; a Coverage Monitor on a seat quotes a new filing and does not change the score. |
-| D3 | The price line says the rupee amount is on the order form, and that payment does not change a score or the date it updates. |
+| D3 | The page shows illustrative list prices from `docs/customer/PRICING.md` (Desk ₹45,000 / seat / year; Enterprise API ₹25–80 lakh / year, excl. GST). The order form sets the contracted amount. Payment does not change a score or the date it updates. |
 | D4 | Guest features stay `["tracker"]`. The reading-room allowance is a limit, not a new feature flag. |
 | D5 | SKU names on the page are Score, Cite, Radar, Ledger, and Data, plus the seats that include Holdings and Financial Ninja. They are jobs on the same record, not separate scores. |
 | D6 | Approving a pilot invites the recorded address. The public form does not create the organisation by itself. |
@@ -130,7 +130,7 @@ Only platform billing (`billing.write`) sets an org's markets, through `PUT /api
 
 - A shopping cart or a card checkout.
 - A credit meter the reader tops up.
-- A promise of a public dollar or rupee price.
+- A binding public rate card or self-serve checkout price (list prices on the page are illustrative).
 - The admin billing screen.
 
 ## 6. Behaviour
@@ -144,7 +144,7 @@ Only platform billing (`billing.write`) sets an org's markets, through `PUT /api
 
 ## 7. Stories
 
-**CM-1.** Given a visitor opens `/products#plans`, when the page loads, then the evaluation block is visible and it names eight searches, the seat boundary, and the order-form price.
+**CM-1.** Given a visitor opens `/products#plans`, when the page loads, then the evaluation block is visible and it names eight searches, the seat boundary, the illustrative Desk and Enterprise list prices, and that the order form sets the contracted amount.
 
 **CM-2.** Given a guest reads entitlements, when the payload returns, then features are only `tracker` and chat limit is 0.
 

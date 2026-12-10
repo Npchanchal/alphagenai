@@ -45,7 +45,7 @@ PRODUCTS: List[Dict[str, Any]] = [
     {
         "id": "cite",
         "name": "CiteAlpha Cite",
-        "job": "Mandatory primary citations + Research Terminal",
+        "job": "Mandatory primary citations + Filing Search",
         "status": "live",
         "buyer": "Research ops / AI copilots",
         "endpoints": [
@@ -153,6 +153,7 @@ PRODUCTS: List[Dict[str, Any]] = [
         "available": [
             "Point-in-time GCI history and factor export under /api/v1",
             "Guidance evaluation file with both citations required",
+            "Enterprise API / Data list price ₹25–80 lakh / year (illustrative, excl. GST)",
         ],
         "missing": [
             "India sector KPI dictionary depth beyond the first ontology pass",
@@ -165,7 +166,7 @@ PRODUCTS: List[Dict[str, Any]] = [
     {
         "id": "sights",
         "name": "CiteAlpha Sights",
-        "job": "India disclosure compare hub; advanced modules when SIGHTS_ADVANCED is on",
+        "job": "India disclosure compare hub; advanced modules when enabled for the desk",
         "status": "partial",
         "buyer": "India equity research desks (alongside Score/Cite)",
         "endpoints": [
@@ -185,7 +186,7 @@ PRODUCTS: List[Dict[str, Any]] = [
         ],
         "available": [
             "Disclosure Explorer hub linking Screener, Filing Search, and company dossiers",
-            "Themes, street, field, grid, and deep dive when SIGHTS_ADVANCED is enabled",
+            "Themes, street, field, grid, and deep dive when advanced Disclosure Explorer is enabled",
         ],
         "missing": [
             "Advanced modules default-on for every desk",
@@ -208,7 +209,7 @@ PRODUCTS: List[Dict[str, Any]] = [
         "docs": "docs/customer/skus/HOLDINGS.md",
         "note": (
             "Reads published company scores. A missing score stays out of the weighted figure. "
-            "Open during an admin-approved 30, 45, or 60 day pilot, and on a paid desk after that."
+            "Open during an admin-approved 30, 45, or 60 day Pilot, and on Desk or Enterprise after that."
         ),
         "available": [
             "Paste a book; weighted GCI on the weight that has a published score",
@@ -226,11 +227,11 @@ PRODUCTS: List[Dict[str, Any]] = [
         "name": "Financial Ninja",
         "job": "Desk valuation worksheets with cited notes and delivery counts",
         "status": "desk_module",
-        "buyer": "Desk analysts on a Desk seat",
+        "buyer": "Desk analysts on a Desk or Enterprise seat",
         "endpoints": ["/api/ninja/worksheets", "/api/ninja/indices", "/api/ninja/observations"],
         "ui": ["/ninja"],
         "docs": "docs/kb/13-commercial.md",
-        "note": "Included on a Desk seat (and during an admin-approved pilot window with Holdings). Not a separate price and not a published GCI.",
+        "note": "Included on Desk and Enterprise (and during an admin-approved Pilot window with Holdings). Not a separate price and not a published GCI.",
         "available": [
             "Valuation worksheets, layer notes, and counts of the published delivery record",
         ],
