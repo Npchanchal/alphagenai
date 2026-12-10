@@ -786,13 +786,26 @@ export default function CompanyDetailPage() {
         ) : null}
       </nav>
 
-      {showWorkbench ? (
-        <p className="muted" data-testid="dossier-workbench-link">
-          <Link to={`/desk?tab=review&company=${encodeURIComponent(detail.id)}`} className="inline-link">
-            {t("dossier.workbench")}
-          </Link>
-        </p>
-      ) : null}
+      <p className="muted" data-testid="dossier-mgmt-link">
+        <Link
+          to={`/companies/${encodeURIComponent(detail.id)}/management`}
+          className="inline-link"
+        >
+          {t("dossier.management")}
+        </Link>
+        {showWorkbench ? (
+          <>
+            {" · "}
+            <Link
+              to={`/desk?tab=review&company=${encodeURIComponent(detail.id)}`}
+              className="inline-link"
+              data-testid="dossier-workbench-link"
+            >
+              {t("dossier.workbench")}
+            </Link>
+          </>
+        ) : null}
+      </p>
 
       <div className="panel" id="record" data-testid="delivery-record">
         <div className="panel-head">

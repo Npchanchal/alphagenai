@@ -29,6 +29,7 @@ const MethodologyPage = lazy(() => import("./pages/MethodologyPage"));
 const MethodsComparePage = lazy(() => import("./pages/MethodsComparePage"));
 const ChangelogPage = lazy(() => import("./pages/ChangelogPage"));
 const CompanyDetailPage = lazy(() => import("./pages/CompanyDetailPage"));
+const ManagementDossierPage = lazy(() => import("./pages/ManagementDossierPage"));
 const DeskPage = lazy(() => import("./pages/DeskPage"));
 const LabelingPage = lazy(() => import("./pages/LabelingPage"));
 const LabelingCompanyPage = lazy(() => import("./pages/LabelingCompanyPage"));
@@ -208,6 +209,7 @@ export default function App() {
             <Route path="/tracker" element={<HomePage />} />
             <Route path="/c/:citationId" element={<CitationPage />} />
             <Route path="/companies/:id" element={<CompanyDetailPage />} />
+            <Route path="/companies/:id/management" element={<ManagementDossierPage />} />
             <Route path="/desk" element={<DeskPage />} />
             <Route path="/labeling" element={<LabelingPage />} />
             <Route path="/labeling/:companyId/hand" element={<LabelingHandPage />} />

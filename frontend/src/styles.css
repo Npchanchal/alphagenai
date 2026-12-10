@@ -4211,6 +4211,95 @@ h2 .info-tip {
   scroll-margin-top: calc(var(--header-h) + 48px);
 }
 
+
+.mgmt-page .mgmt-grid {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 960px) {
+  .mgmt-page .mgmt-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mgmt-page .mgmt-grid > .panel#speakers,
+  .mgmt-page .mgmt-grid > .panel#companions,
+  .mgmt-page .mgmt-grid > .panel#diagnostics {
+    grid-column: 1 / -1;
+  }
+}
+
+.mgmt-chart-pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+  margin: 12px 0 8px;
+}
+
+@media (min-width: 720px) {
+  .mgmt-chart-pair {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.mgmt-subhead {
+  margin: 16px 0 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.mgmt-speaker-list,
+.mgmt-companion-list,
+.mgmt-divergence-list,
+.mgmt-pattern-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.mgmt-speaker-list li,
+.mgmt-companion-list li,
+.mgmt-pattern-list li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.mgmt-speaker-list li:first-child,
+.mgmt-companion-list li:first-child,
+.mgmt-pattern-list li:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.mgmt-speaker-list p,
+.mgmt-companion-list p,
+.mgmt-pattern-list p {
+  margin: 4px 0 0;
+}
+
+.mgmt-diag-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 720px) {
+  .mgmt-diag-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.mgmt-diag-block ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.mgmt-page .chart-caption {
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
+
 .help-search {
   margin: 0 0 16px;
   max-width: 320px;

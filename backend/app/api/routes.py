@@ -249,6 +249,13 @@ def company_gci(
     )
 
 
+@router.get("/api/v1/companies/{company_id}/management")
+@router.get("/api/companies/{company_id}/management")
+def company_management_dossier(company_id: str) -> Dict[str, Any]:
+    """Stock Management Dossier — speaker record, companions, charts. Descriptive only."""
+    return repository.get_company_management_dossier(company_id)
+
+
 @router.post("/api/companies/{company_id}/audit-flags")
 def company_set_audit_flag(
     company_id: str,

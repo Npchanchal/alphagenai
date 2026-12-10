@@ -279,3 +279,48 @@ def test_companions_do_not_move_gci():
     companion_indexes(rows, as_of="2026-01-01")
     guidance_diagnostics(rows)
     assert compute_gci_v3_detail(rows, version="v4").gci == before
+
+
+from app.services.guidance_profile import management_dossier, speaker_records  # noqa: E402
+
+
+def test_speaker_records_group_roles():
+    rows = [
+        _replace(_row("FY22", "revenue_growth_pct", 5.0, 7.0, 9.0), speaker="CFO"),
+        _replace(_row("FY23", "revenue_growth_pct", 5.0, 7.0, 9.0), speaker="Chief Financial Officer"),
+        _replace(_row("FY24", "revenue_growth_pct", 5.0, 7.0, 2.0), speaker="CEO"),
+    ]
+    speakers = speaker_records(rows)
+    by_key = {s["speaker"]: s for s in speakers}
+    assert by_key["CFO"]["closed_figures"] == 2 and by_key["CFO"]["exceeded"] == 2
+    assert by_key["CEO"]["missed"] == 1
+    assert all(s["part_of_gci"] is False for s in speakers)
+
+
+def test_management_dossier_does_not_move_gci():
+    rows = [
+        _replace(_row(f"FY{20 + i}", "revenue_growth_pct", 5.0, 7.0, 9.0), speaker="CFO")
+        for i in range(4)
+    ]
+    before = compute_gci_v3_detail(rows, version="v4").gci
+    body = management_dossier(rows, as_of="2026-01-01", gci=before)
+    assert body["part_of_gci"] is False
+    assert body["charts"]["delivery_timeline"]
+    assert len(body["companions"]["indexes"]) == len(COMPANION_IDS)
+    assert compute_gci_v3_detail(rows, version="v4").gci == before
+
+
+def test_management_dossier_api():
+    client = TestClient(app)
+    body = client.get("/api/companies/infy/management").json()
+    assert body["company_id"] == "infy"
+    assert body["part_of_gci"] is False
+    assert "speakers" in body and "charts" in body
+    assert set(body["charts"]) >= {
+        "delivery_timeline",
+        "surprise_series",
+        "metric_delivery",
+        "companion_bars",
+        "revision_direction",
+        "results_vs_range",
+    }

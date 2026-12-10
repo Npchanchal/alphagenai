@@ -77,6 +77,7 @@ export const OFF_NAV_GROUPS: OffNavGroup[] = [
     routes: [
       { path: "/", note: "Marketing landing (logo)", linkable: true },
       { path: "/companies/:id", note: "Company dossier", linkable: false },
+      { path: "/companies/:id/management", note: "Stock management dossier", linkable: false },
       { path: "/c/:citationId", note: "Citation permalink", linkable: false },
       { path: "/blog/:slug", note: "Blog post", linkable: false },
       { path: "/labeling/:companyId", note: "Labeling company board", linkable: false },

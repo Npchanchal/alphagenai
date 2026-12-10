@@ -755,6 +755,78 @@ def get_company_gci(company_id: str) -> CompanyGCIDetail:
     )
 
 
+def get_company_management_dossier(company_id: str) -> Dict[str, Any]:
+    """Stock Management Dossier: speaker slices, companions, charts. Never moves GCI."""
+    from app.data.markets import company_market_id
+    from app.jobs.validation_gates import _scored_companies, core_inputs
+    from app.services.coverage import coverage_reason as cov_reason
+    from app.services.coverage import coverage_status_for
+    from app.services.guidance_profile import management_dossier, setting_reference
+    from app.services.score_policy import public_gci_score
+
+    company = next((c for c in list_companies() if c["id"] == company_id), None)
+    if company is None:
+        from app.data.india_listings import find_listing
+        from app.data.us_listings import find_world_listing
+
+        listing = find_listing(company_id) or find_world_listing(company_id)
+        if listing is None:
+            raise HTTPException(status_code=404, detail="Company not found")
+        empty = management_dossier(
+            [],
+            as_of="",
+            coverage_status=coverage_status_for(listing["id"], score=None),
+            coverage_reason=cov_reason(listing["id"], coverage_status_for(listing["id"], score=None)),
+        )
+        return {
+            "company_id": listing["id"],
+            "name": listing["name"],
+            "ticker": listing["ticker"],
+            "sector": listing.get("sector") or "Equity",
+            "confidence_tier": None,
+            "data_quality": listing.get("data_quality") or "market_scaffold",
+            **empty,
+        }
+
+    quality = company.get("data_quality", "demo_structured")
+    kw = core_inputs(company_id)
+    outcomes = kw["outcomes"]
+    smeta = score_meta(
+        outcomes,
+        scoreable=is_scoreable(quality),
+        company_id=company_id,
+        data_quality=quality,
+    )
+    score = public_gci_score(smeta["gci_score"], quality)
+    status = coverage_status_for(
+        company_id, score=score, outcomes=outcomes, data_quality=quality
+    )
+    body = management_dossier(
+        outcomes,
+        market_id=kw.get("market_id") or company_market_id(company),
+        fy_end_mmdd=kw.get("fy_end_mmdd"),
+        commitments=kw.get("commitments") or (),
+        as_of=kw.get("as_of") or smeta.get("as_of") or "",
+        setting_ref=setting_reference(_scored_companies()),
+        audit_flags=kw.get("audit_flags"),
+        coverage_status=status,
+        coverage_reason=cov_reason(company_id, status, outcomes=outcomes),
+        gci=score,
+    )
+    return {
+        "company_id": company_id,
+        "name": company["name"],
+        "ticker": company["ticker"],
+        "sector": company.get("sector") or "Equity",
+        "confidence_tier": smeta.get("confidence_tier"),
+        "data_quality": quality,
+        "closed_periods": smeta.get("closed_periods"),
+        "metrics_scored": smeta.get("metrics_scored"),
+        "algorithm_id": smeta.get("algorithm_id"),
+        **body,
+    }
+
+
 def pit_history(company_id: str) -> List[PitPoint]:
     company = next((c for c in list_companies() if c["id"] == company_id), None)
     if company is None:

@@ -1373,6 +1373,97 @@ export function fetchCompanionIndexes(companyId: string): Promise<CompanionIndex
   return getJson(`/api/v1/index/companions/${encodeURIComponent(companyId)}`, { headers: authHeaders() });
 }
 
+export type ManagementSpeaker = {
+  speaker: string;
+  closed_figures: number;
+  exceeded: number;
+  met: number;
+  missed: number;
+  met_or_beat_share: number | null;
+  periods: string[];
+  metrics: string[];
+  sentence: string;
+  part_of_gci: boolean;
+};
+
+export type ManagementDossier = {
+  company_id: string;
+  name: string;
+  ticker: string;
+  sector: string;
+  confidence_tier?: ConfidenceTier | null;
+  data_quality?: string;
+  closed_periods?: number;
+  metrics_scored?: number;
+  algorithm_id?: string;
+  as_of: string;
+  closed_figures: number;
+  gci: number | null;
+  part_of_gci: boolean;
+  note: string;
+  speakers: ManagementSpeaker[];
+  delivery_mix: {
+    exceeded: number;
+    met: number;
+    missed: number;
+    closed: number;
+  };
+  profile: GuidanceProfile;
+  companions: {
+    as_of: string;
+    closed_figures: number;
+    indexes: CompanionIndex[];
+    note: string;
+  };
+  diagnostics: GuidanceDiagnostics;
+  integrity_diagnosis: IntegrityDiagnosis;
+  charts: {
+    delivery_timeline: Array<{
+      period: string;
+      exceeded: number;
+      met: number;
+      missed: number;
+      closed: number;
+    }>;
+    surprise_series: Array<{
+      period: string;
+      parameter: string;
+      speaker: string;
+      surprise: number;
+      label: string;
+    }>;
+    metric_delivery: Array<{
+      parameter: string;
+      closed_figures: number;
+      exceeded: number;
+      met: number;
+      missed: number;
+      met_or_beat_share: number | null;
+    }>;
+    companion_bars: Array<{
+      id: string;
+      name: string;
+      value: number | null;
+      rows?: number;
+    }>;
+    revision_direction: {
+      toward_weaker: number;
+      toward_stronger: number;
+      revised: number;
+      closed: number;
+    };
+    results_vs_range: {
+      above: number;
+      inside: number;
+      below: number;
+    };
+  };
+};
+
+export function fetchManagementDossier(companyId: string): Promise<ManagementDossier> {
+  return getJson(`/api/companies/${encodeURIComponent(companyId)}/management`);
+}
+
 export function fetchIntegrityStack(companyId: string): Promise<{
   company_id: string;
   integrity: IntegrityDetail;

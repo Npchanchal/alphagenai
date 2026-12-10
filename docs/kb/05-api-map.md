@@ -43,6 +43,7 @@ Commercial orders (session owner or admin; no payment provider):
 | GET | `/api/companies/count` | Pagination |
 | GET | `/api/entitlements/me` | Plan × role intersection (`features`, `limits`). Guest: `tracker` only |
 | GET | `/api/companies/{id}/gci` | Full dossier payload; guest sessions cap at 15 opens (`403` `guest_dossier_cap` — paywall modal, not GCI change). Carries `coverage_status`, `coverage_reason` (plain sentence when there is no number, e.g. "First guided year (FY27) closes Mar 2027"), `confidence_tier`, `closed_periods`, `metrics_scored`, `as_of`, `algorithm_id`, `by_metric` (composite) + `context_metrics` (< 2 closed periods). No `sentiment`. |
+| GET | `/api/companies/{id}/management` · `/api/v1/companies/{id}/management` | Stock Management Dossier: speaker tenure slices, delivery mix, companion indexes, revision/surprise charts, integrity patterns, diagnostics. Descriptive only (`part_of_gci: false`). UI: `/companies/:id/management`. |
 | GET | `/api/v1/companies/{id}/gci/algorithms` | Workbench seat (`desk` / `labeling` / `analytics_experimental`): Classic v2–v4 and Core methods with side-by-side levels. Comparison only — does not change the published dossier number. |
 | GET | `/api/companies/{id}/gci/history` | PIT points + Δ (citeable outcome as-of only) |
 | GET | `/api/companies/{id}/changes` | WoW/MoM/QoQ/YoY — numeric only when `series_kind == "citeable_pit"` (≥ 4 reviewed dates); else `null` + `note` |

@@ -1117,3 +1117,222 @@ def guidance_profile(outcomes: Sequence[GuidanceOutcome], *, market_id: str = "I
         "divergences": divergences(rows),
         "note": "Describes the delivery record. Not part of the GCI.",
     }
+
+
+# ── Management dossier (descriptive; never feeds GCI) ───────────────────────
+
+
+def _speaker_key(raw: Optional[str]) -> str:
+    text = (raw or "").strip()
+    if not text:
+        return "Management"
+    upper = text.upper()
+    if upper in ("CEO", "CFO", "COO", "CTO", "MD", "CHAIRMAN", "CHAIR"):
+        return upper if upper != "CHAIR" else "Chair"
+    if "CHIEF EXECUTIVE" in upper or upper == "MANAGING DIRECTOR":
+        return "CEO"
+    if "CHIEF FINANCIAL" in upper:
+        return "CFO"
+    if upper in ("MANAGEMENT", "MGMT", "IR", "SPOKEPERSON", "SPOKESPERSON"):
+        return "Management"
+    return text
+
+
+def speaker_records(outcomes: Sequence[GuidanceOutcome]) -> List[Dict[str, Any]]:
+    """Closed dual-cited figures grouped by speaker role or name. Descriptive only."""
+    from app.services.changes import sort_periods
+
+    buckets: Dict[str, List[GuidanceOutcome]] = defaultdict(list)
+    for o in closed_rows(outcomes):
+        buckets[_speaker_key(o.speaker)].append(o)
+
+    records: List[Dict[str, Any]] = []
+    for key, rows in sorted(buckets.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        labels = [classify_outcome(o) for o in rows]
+        exceeded = labels.count(OutcomeLabel.EXCEEDED)
+        met = labels.count(OutcomeLabel.MET)
+        missed = labels.count(OutcomeLabel.MISSED)
+        periods = sort_periods(list({o.period for o in rows}))
+        metrics = sorted({o.metric for o in rows})
+        n = len(rows)
+        delivered = exceeded + met
+        if n == 1:
+            side = "met or beat" if delivered else "missed"
+            sentence = f"Under {key}: the one closed figure {side} guidance."
+        else:
+            sentence = (
+                f"Under {key}: met or beat in {delivered} of {n} closed figures"
+                f"{f'; missed {missed}' if missed else ''}."
+            )
+            if periods:
+                sentence += f" Coverage spans {periods[0]}–{periods[-1]}."
+        records.append(
+            {
+                "speaker": key,
+                "closed_figures": n,
+                "exceeded": exceeded,
+                "met": met,
+                "missed": missed,
+                "met_or_beat_share": round(100.0 * delivered / n, 1) if n else None,
+                "periods": periods,
+                "metrics": metrics,
+                "sentence": sentence,
+                "part_of_gci": False,
+            }
+        )
+    return records
+
+
+def _delivery_timeline(rows: Sequence[GuidanceOutcome]) -> List[Dict[str, Any]]:
+    from app.services.changes import sort_periods
+
+    by_period: Dict[str, List[OutcomeLabel]] = defaultdict(list)
+    for o in rows:
+        by_period[o.period].append(classify_outcome(o))
+    out: List[Dict[str, Any]] = []
+    for period in sort_periods(list(by_period)):
+        labels = by_period[period]
+        out.append(
+            {
+                "period": period,
+                "exceeded": labels.count(OutcomeLabel.EXCEEDED),
+                "met": labels.count(OutcomeLabel.MET),
+                "missed": labels.count(OutcomeLabel.MISSED),
+                "closed": len(labels),
+            }
+        )
+    return out
+
+
+def _surprise_series(rows: Sequence[GuidanceOutcome]) -> List[Dict[str, Any]]:
+    from app.services.changes import sort_periods
+
+    items: List[Dict[str, Any]] = []
+    for o in rows:
+        s = normalized_surprise(o)
+        if s is None:
+            continue
+        items.append(
+            {
+                "period": o.period,
+                "parameter": o.metric,
+                "speaker": _speaker_key(o.speaker),
+                "surprise": round(s, 3),
+                "label": classify_outcome(o).value,
+            }
+        )
+    order = {p: i for i, p in enumerate(sort_periods(list({i["period"] for i in items})))}
+    return sorted(items, key=lambda i: (order.get(i["period"], 0), i["parameter"]))
+
+
+def _metric_delivery(rows: Sequence[GuidanceOutcome]) -> List[Dict[str, Any]]:
+    by_metric: Dict[str, List[OutcomeLabel]] = defaultdict(list)
+    for o in rows:
+        by_metric[o.metric].append(classify_outcome(o))
+    out: List[Dict[str, Any]] = []
+    for metric, labels in sorted(by_metric.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        n = len(labels)
+        exceeded = labels.count(OutcomeLabel.EXCEEDED)
+        met = labels.count(OutcomeLabel.MET)
+        missed = labels.count(OutcomeLabel.MISSED)
+        out.append(
+            {
+                "parameter": metric,
+                "closed_figures": n,
+                "exceeded": exceeded,
+                "met": met,
+                "missed": missed,
+                "met_or_beat_share": round(100.0 * (exceeded + met) / n, 1) if n else None,
+            }
+        )
+    return out
+
+
+def management_dossier(
+    outcomes: Sequence[GuidanceOutcome],
+    *,
+    market_id: str = "IN",
+    fy_end_mmdd: Optional[str] = None,
+    commitments: Sequence[Dict[str, Any]] = (),
+    as_of: str,
+    setting_ref: Optional[Dict[str, float]] = None,
+    audit_flags: Optional[Sequence[str]] = None,
+    coverage_status: Optional[str] = None,
+    coverage_reason: Optional[str] = None,
+    gci: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Full management-record payload for the Stock Management Dossier page.
+
+    Companions, speaker slices, charts, and diagnosis describe the record.
+    Nothing here feeds ``compute_company_gci`` (``test_management_dossier_does_not_move_gci``).
+    """
+    rows = closed_rows(outcomes)
+    profile = guidance_profile(outcomes, market_id=market_id)
+    companions = companion_indexes(
+        outcomes,
+        market_id=market_id,
+        fy_end_mmdd=fy_end_mmdd,
+        commitments=commitments,
+        as_of=as_of,
+        setting_ref=setting_ref,
+    )
+    diagnosis = integrity_diagnosis(
+        outcomes,
+        coverage_status=coverage_status,
+        coverage_reason=coverage_reason,
+        audit_flags=audit_flags,
+        commitments=commitments,
+        setting_ref=setting_ref,
+        market_id=market_id,
+        fy_end_mmdd=fy_end_mmdd,
+        as_of=as_of,
+        gci=gci,
+    )
+    labels = [classify_outcome(o) for o in rows]
+    delivery_mix = {
+        "exceeded": labels.count(OutcomeLabel.EXCEEDED),
+        "met": labels.count(OutcomeLabel.MET),
+        "missed": labels.count(OutcomeLabel.MISSED),
+        "closed": len(labels),
+    }
+    return {
+        "as_of": as_of,
+        "closed_figures": len(rows),
+        "gci": gci,
+        "part_of_gci": False,
+        "note": (
+            "Management dossier describes who set guidance and how the record reads "
+            "beside the published GCI. Companion indexes and patterns never move the headline."
+        ),
+        "speakers": speaker_records(outcomes),
+        "delivery_mix": delivery_mix,
+        "profile": profile,
+        "companions": companions,
+        "diagnostics": guidance_diagnostics(outcomes, commitments=commitments),
+        "integrity_diagnosis": diagnosis,
+        "charts": {
+            "delivery_timeline": _delivery_timeline(rows),
+            "surprise_series": _surprise_series(rows),
+            "metric_delivery": _metric_delivery(rows),
+            "companion_bars": [
+                {
+                    "id": ix["id"],
+                    "name": ix["name"],
+                    "value": ix.get("value"),
+                    "rows": ix.get("rows"),
+                }
+                for ix in companions.get("indexes") or []
+            ],
+            "revision_direction": {
+                "toward_weaker": (profile.get("in_year_revisions") or {}).get("toward_weaker") or 0,
+                "toward_stronger": (profile.get("in_year_revisions") or {}).get("toward_stronger") or 0,
+                "revised": (profile.get("in_year_revisions") or {}).get("revised") or 0,
+                "closed": len(rows),
+            },
+            "results_vs_range": {
+                "above": (profile.get("results_vs_range") or {}).get("above") or 0,
+                "inside": (profile.get("results_vs_range") or {}).get("inside") or 0,
+                "below": (profile.get("results_vs_range") or {}).get("below") or 0,
+            },
+        },
+    }
