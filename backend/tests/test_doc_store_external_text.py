@@ -45,7 +45,8 @@ def test_company_reads_full_text_corpus_reads_preview():
     assert doc_store.set_review_status(doc_id, "accepted")["text"] == text
 
 
-def test_inline_overlay_migrates_on_load(_data_dir):
+def test_inline_overlay_migrates_on_load(_data_dir, monkeypatch):
+    monkeypatch.setenv("INTELLENS_DOC_EXTERNALISE_ON_LOAD", "1")
     text = _long("Gamma")
     inline = {
         "documents": [

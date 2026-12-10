@@ -37,9 +37,28 @@ def _outcome(**kw):
 def test_credibility_drift_fires_on_consecutive_gci_declines():
     data = get_data()
     rows = data["outcomes"]["infy"]
-    # Two later periods with heavy misses drag cumulative GCI down twice in a row
-    rows.append(_outcome(period="FY27", actual_value=4.0, as_of="2026-05-01"))
-    rows.append(_outcome(period="FY28", actual_value=3.0, as_of="2027-05-01"))
+    # Two later closed periods with heavy misses drag cumulative GCI down twice in a row.
+    # Dual cites required so Integrity includes the rows; use FY28/FY29 (FY27 already open).
+    for period, actual, as_of, guide_as in (
+        ("FY28", 4.0, "2028-04-20", "2027-04-20"),
+        ("FY29", 3.0, "2029-04-20", "2028-04-20"),
+    ):
+        rows.append(
+            _outcome(
+                period=period,
+                metric="revenue_growth_cc_pct",
+                thread_id="infy-rev-cc",
+                actual_value=actual,
+                as_of=as_of,
+                source_url=f"https://www.sec.gov/Archives/edgar/data/1067491/{period.lower()}-actual.htm",
+                quote_span=f"growth of {actual}% in constant currency",
+                guidance_source_url=f"https://www.sec.gov/Archives/edgar/data/1067491/{period.lower()}-guide.htm",
+                guidance_quote="Revenue growth of 9%-11% in constant currency",
+                guidance_as_of=guide_as,
+                reviewed_by="analyst:nv",
+                reviewed_at="2026-09-29",
+            )
+        )
     save_data()
 
     alerts = list_alerts()

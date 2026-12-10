@@ -139,9 +139,13 @@ class FakeBedrock:
 def _bedrock(monkeypatch, **kw):
     monkeypatch.setenv("INTELLENS_LLM_PROVIDER", "bedrock")
     monkeypatch.setenv("INTELLENS_LLM_MODEL", "openai.gpt-oss-120b-1:0")
+    monkeypatch.delenv("AWS_BEARER_TOKEN_BEDROCK", raising=False)
+    monkeypatch.delenv("INTELLENS_BEDROCK_API_KEY", raising=False)
+    monkeypatch.setattr(llm_client, "bedrock_api_key", lambda: None)
     fake = FakeBedrock(**kw)
     monkeypatch.setattr(llm_client, "_bedrock", lambda timeout: fake)
     monkeypatch.setattr(llm_client, "_post_json", lambda *a, **k: pytest.fail("HTTP path used under bedrock"))
+    monkeypatch.setattr(llm_client, "_bedrock_bearer_chat", lambda **a: pytest.fail("bearer path used under fake bedrock"))
     return fake
 
 

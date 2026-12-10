@@ -367,8 +367,10 @@ def research_chat(
     citations = []
     for c in search["results"][:5]:
         blob = f"{c.get('title', '')} {c.get('body', '')} {c.get('snippet', '')}".lower()
+        # Cite-only requires a lexical hit. Embed/hybrid scores alone can rank
+        # unrelated filings highly for nonsense queries and must not invent an answer.
         overlap = [t for t in q_toks if len(t) > 3 and t in blob]
-        if overlap or float(c.get("score") or 0) >= 0.25:
+        if overlap:
             citations.append(c)
         if len(citations) >= 3:
             break

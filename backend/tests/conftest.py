@@ -22,3 +22,5 @@ os.environ.setdefault(
     "AUTH_SQLITE_PATH",
     os.path.join(os.path.dirname(__file__), "_test_auth.db"),
 )
+# Suite expects GRIL extended off unless a test turns it on (.env may set =1 locally).
+os.environ["INTELLENS_GRIL_EXTENDED"] = "0"
